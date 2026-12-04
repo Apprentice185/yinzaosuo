@@ -234,6 +234,15 @@ function renderStaticText(html) {
     .trim();
 }
 
+// The Chinese site is hidden (reversibly) from 2026-12-04: every page the
+// Chinese build emits carries a noindex robots meta, and no page on either
+// site declares an EN<->ZH hreflang alternate any more. English pages are
+// otherwise untouched.
+function applyZhNoindex(html) {
+  if (!isChineseBuild || /<meta name="robots" content="noindex/i.test(html)) return html;
+  return html.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
+}
+
 function renderStaticArticle(item, collection, template) {
   const isEnglish = !isChineseBuild;
   const title = item.seo_title || item.title;
@@ -271,11 +280,7 @@ function renderStaticArticle(item, collection, template) {
   html = html.replace(/<meta property="og:description" content="[^"]*"[^>]*>/i, `<meta property="og:description" content="${escapeHtml(description)}">`);
   html = html.replace(/<meta property="og:url" content="[^"]*"[^>]*>/i, `<meta property="og:url" content="${escapeHtml(canonicalUrl)}">`);
   html = html.replace(/<link rel="canonical" href="[^"]*"[^>]*>/i, `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`);
-  if (item.hasCounterpart) {
-    const englishUrl = `${siteUrl}/articles/${encodeURIComponent(item.slug)}/`;
-    const chineseUrl = `${siteUrl}/zh/articles/${encodeURIComponent(item.slug)}/`;
-    html = html.replace('</head>', `<link rel="alternate" hreflang="en" href="${englishUrl}"><link rel="alternate" hreflang="zh-CN" href="${chineseUrl}"><link rel="alternate" hreflang="x-default" href="${englishUrl}"></head>`);
-  }
+  // No hreflang alternates since 2026-12-04 (the Chinese site is hidden).
   if (imageUrl) html = html.replace('</head>', `<meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(title)}"></head>`);
   html = html.replace('</head>', `<script id="productStructuredData" type="application/ld+json">${jsonLd}</script></head>`);
   html = html.replace(
@@ -296,7 +301,7 @@ function renderStaticArticle(item, collection, template) {
     /<div class="article-detail-body" id="articleBody"><\/div>/,
     `<div class="article-detail-body" id="articleBody">${renderStaticText(body)}</div>`
   );
-  return html;
+  return applyZhNoindex(html);
 }
 
 function writeArticlePages(collections) {
@@ -429,7 +434,7 @@ function retitleShell(shell, { title, description, url }) {
   html = html.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escapeHtml(description)}">`);
   html = html.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${escapeHtml(url)}">`);
   html = html.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${escapeHtml(url)}">`);
-  return html;
+  return applyZhNoindex(html);
 }
 
 function replaceShellMain(shell, mainHtml) {
@@ -829,6 +834,12 @@ function buildCatalog(records) {
 }
 
 function buildSitemap(data) {
+  // The Chinese site is hidden from 2026-12-04: its sitemap is withdrawn
+  // (published as an empty urlset) while the pages themselves stay in place.
+  if (isChineseBuild) {
+    fs.writeFileSync(path.join(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n`);
+    return;
+  }
   const routes = new Set(['/']);
   const nonIndexablePages = new Set(['admin.html', 'index.html', 'article.html', 'product.html', 'bj.html', 'ys.html']);
   const excludedPages = new Set(['admin.html', 'bj.html', 'ys.html']);
@@ -970,11 +981,7 @@ function renderStaticProduct(record, template, records) {
   if (imageUrl) {
     html = html.replace('</head>', `<meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(name)}"></head>`);
   }
-  if (record.hasCounterpart) {
-    const englishUrl = `${siteUrl}/products/${slug}/`;
-    const chineseUrl = `${siteUrl}/zh/products/${slug}/`;
-    html = html.replace('</head>', `<link rel="alternate" hreflang="en" href="${englishUrl}"><link rel="alternate" hreflang="zh-CN" href="${chineseUrl}"><link rel="alternate" hreflang="x-default" href="${englishUrl}"></head>`);
-  }
+  // No hreflang alternates since 2026-12-04 (the Chinese site is hidden).
   html = html.replace('<section class="product-detail-page">', `<section class="product-detail-page" data-product-id="${escapeHtml(id)}">`);
   html = html.replace(/<p class="eyebrow" id="productCategory">[\s\S]*?<\/p>/, `<p class="eyebrow" id="productCategory">${escapeHtml(category)}</p>`);
   html = html.replace(/<h1 id="productName">[\s\S]*?<\/h1>/, `<h1 id="productName">${escapeHtml(name)}</h1>`);
@@ -1028,7 +1035,7 @@ function renderStaticProduct(record, template, records) {
   }
   const relatedMedia = renderRelatedMedia(record, records);
   if (relatedMedia) html = html.replace('</main>', `${relatedMedia}</main>`);
-  return html;
+  return applyZhNoindex(html);
 }
 
 function writeProductPages(records) {

@@ -25,12 +25,12 @@ window.I18N = {
     trust_delivery_title: '贸易物流保障', trust_delivery_text: '海运到澳大利亚主要港口约 40 天 · 发货前发成品与出口包装照片确认',
 
     home_materials_eyebrow: '核心材料系列', home_materials_title: '核心大幅面打印材料', home_materials_intro: '面向印刷贸易商、广告制作商与展示供应商的卷材产品，规格清晰，支持批量询价。',
-    home_gloss_title: '光面写真相纸', home_gloss_desc: '表面光泽明亮，适用于海报、促销画面与室内展示。', home_gloss_specs: '1520mm · 200gsm · 50米/卷 · USD 18.60/m²',
-    home_satin_title: '绸面写真相纸', home_satin_desc: '表面效果柔和，适用于海报、零售画面与展示项目。', home_satin_specs: '1520mm · 200gsm · 50米/卷 · USD 18.60/m²',
-    home_synthetic_title: '户外PP合成纸', home_synthetic_desc: '聚丙烯基打印材料，适用于海报与促销画面。', home_synthetic_specs: '1520mm · 180gsm · 50米/卷 · USD 12.60/m²',
-    home_vinyl_title: '自粘背胶写真材料', home_vinyl_desc: '适用于标识、零售画面与需要粘贴安装的展示项目。', home_vinyl_specs: '1520mm · 50米/卷 · 120gsm底纸 USD 13.60/m²；140gsm USD 14.60/m²',
-    home_pvc_title: '户外PVC喷绘膜', home_pvc_desc: 'PVC基材搭配防水哑面涂层，适用于户外喷绘项目。', home_pvc_specs: '1270mm · 240gsm · 50米/卷 · USD 25.90/m²',
-    home_material_view: '查看产品规格 ↗', home_material_note: '以上为参考价格，运费及最终交易条件按目的地和订单确认。', home_material_all: '浏览全部产品 ↗',
+    home_gloss_title: '光面写真相纸', home_gloss_desc: '表面光泽明亮，适用于海报、促销画面与室内展示。', home_gloss_specs: '1520mm · 200gsm · 50米/卷',
+    home_satin_title: '绸面写真相纸', home_satin_desc: '表面效果柔和，适用于海报、零售画面与展示项目。', home_satin_specs: '1520mm · 200gsm · 50米/卷',
+    home_synthetic_title: '户外PP合成纸', home_synthetic_desc: '聚丙烯基打印材料，适用于海报与促销画面。', home_synthetic_specs: '1520mm · 180gsm · 50米/卷',
+    home_vinyl_title: '自粘背胶写真材料', home_vinyl_desc: '适用于标识、零售画面与需要粘贴安装的展示项目。', home_vinyl_specs: '1520mm · 50米/卷 · 120gsm/140gsm底纸',
+    home_pvc_title: '户外PVC喷绘膜', home_pvc_desc: 'PVC基材搭配防水哑面涂层，适用于户外喷绘项目。', home_pvc_specs: '1270mm · 240gsm · 50米/卷',
+    home_material_view: '查看产品规格 ↗', home_material_note: '以上为常规规格，价格、运费及最终交易条件按目的地和订单确认。', home_material_all: '浏览全部产品 ↗',
 
     archive_title: '定制印刷与展示产品', archive_description: '浏览按需生产的印刷成品、后道加工服务与展示系统。',
     archive_materials: '可选材质', archive_crafts: '加工工艺', archive_specs: '参数抽屉', archive_close: '收起参数', archive_count_suffix: '项产品', archive_image_pending: '产品图片待补充',
@@ -130,12 +130,12 @@ window.I18N = {
     trust_delivery_title: 'Delivery assurance', trust_delivery_text: 'Sea freight to main Australian ports in around 40 days · Export packing photographed for your confirmation before dispatch',
 
     home_materials_eyebrow: 'CORE MATERIAL RANGE', home_materials_title: 'Core Wide-Format Media', home_materials_intro: 'Roll media for trade printers, sign makers and display suppliers, with clear specifications for trade enquiries.',
-    home_gloss_title: 'Gloss Photo Paper', home_gloss_desc: 'A bright, glossy surface for posters, promotions and indoor displays.', home_gloss_specs: '1520mm · 200gsm · 50m/roll · USD 18.60/m²',
-    home_satin_title: 'Satin Photo Paper', home_satin_desc: 'A softer surface appearance for posters, retail graphics and displays.', home_satin_specs: '1520mm · 200gsm · 50m/roll · USD 18.60/m²',
-    home_synthetic_title: 'Outdoor PP Synthetic Paper', home_synthetic_desc: 'Polypropylene-based print media for posters and promotional graphics.', home_synthetic_specs: '1520mm · 180gsm · 50m/roll · USD 12.60/m²',
-    home_vinyl_title: 'Self-Adhesive Vinyl', home_vinyl_desc: 'Printable adhesive media for signage, retail graphics and applied displays.', home_vinyl_specs: '1520mm · 50m/roll · 120gsm liner USD 13.60/m²; 140gsm USD 14.60/m²',
-    home_pvc_title: 'Outdoor PVC Printing Film', home_pvc_desc: 'PVC media with a waterproof matte coating for outdoor print projects.', home_pvc_specs: '1270mm · 240gsm · 50m/roll · USD 25.90/m²',
-    home_material_view: 'View specifications ↗', home_material_note: 'Reference prices; freight and final terms are confirmed by destination and order.', home_material_all: 'Browse all products ↗',
+    home_gloss_title: 'Gloss Photo Paper', home_gloss_desc: 'A bright, glossy surface for posters, promotions and indoor displays.', home_gloss_specs: '1520mm · 200gsm · 50m/roll',
+    home_satin_title: 'Satin Photo Paper', home_satin_desc: 'A softer surface appearance for posters, retail graphics and displays.', home_satin_specs: '1520mm · 200gsm · 50m/roll',
+    home_synthetic_title: 'Outdoor PP Synthetic Paper', home_synthetic_desc: 'Polypropylene-based print media for posters and promotional graphics.', home_synthetic_specs: '1520mm · 180gsm · 50m/roll',
+    home_vinyl_title: 'Self-Adhesive Vinyl', home_vinyl_desc: 'Printable adhesive media for signage, retail graphics and applied displays.', home_vinyl_specs: '1520mm · 50m/roll · 120gsm or 140gsm liner',
+    home_pvc_title: 'Outdoor PVC Printing Film', home_pvc_desc: 'PVC media with a waterproof matte coating for outdoor print projects.', home_pvc_specs: '1270mm · 240gsm · 50m/roll',
+    home_material_view: 'View specifications ↗', home_material_note: 'Standard specifications shown; pricing, freight and final terms are confirmed by destination and order.', home_material_all: 'Browse all products ↗',
     archive_title: 'Custom Print & Display Supply', archive_description: 'Explore made-to-order printed graphics, finishing services, and display systems for trade projects.',
     archive_materials: 'Materials', archive_crafts: 'Crafts', archive_specs: 'Specifications', archive_close: 'Close specs', archive_count_suffix: 'products', archive_image_pending: 'Product photo coming soon',
     archive_placeholder_prototype: 'PROTOTYPE', archive_placeholder_pending: 'SPEC PENDING',
@@ -326,8 +326,5 @@ window.I18N = {
     if (typeof window.renderProductCatalog === 'function') window.renderProductCatalog(language);
     renderers.forEach(renderer => renderer(language));
   };
-  document.querySelectorAll('#languageToggle').forEach(button => {
-    button.addEventListener('click', () => { window.location.href = '/zh/'; });
-  });
   window.setLanguage(language);
 })();

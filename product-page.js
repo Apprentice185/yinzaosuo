@@ -108,16 +108,6 @@ function renderProductDetails() {
   const url = new URL(`/products/${String(product.id).toLowerCase()}/`, 'https://yinzaosuo.com/');
   document.querySelector('link[rel="canonical"]').href = url.href;
   document.querySelector('meta[property="og:url"]').content = url.href;
-  const alternates = [
-    ['en', url.href],
-    ['zh-CN', `https://yinzaosuo.com/zh/products/${String(product.id).toLowerCase()}/`],
-    ['x-default', url.href]
-  ];
-  for (const [locale, href] of alternates) {
-    let link = document.querySelector(`link[rel="alternate"][hreflang="${locale}"]`);
-    if (!link) { link = document.createElement('link'); link.rel = 'alternate'; link.hreflang = locale; document.head.append(link); }
-    link.href = href;
-  }
   document.querySelector('#productCategory').textContent = `${productText('category')} · ${product.id}`;
   document.querySelector('#productName').textContent = productText('name');
   document.querySelector('#productIntro').textContent = productText('intro') || product.desc;

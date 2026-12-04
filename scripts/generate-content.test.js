@@ -58,7 +58,7 @@ test('static article output includes unique SEO metadata and safe structured dat
   assert.match(html, /property="og:image:alt" content="Custom SEO title"/);
   assert.match(html, /"@type":"Article"/);
   assert.match(html, /"datePublished":"2026-03-09"/);
-  assert.match(html, /hreflang="zh-CN"/);
+  assert.doesNotMatch(html, /hreflang=/);
   assert.doesNotMatch(html, /<script>window\.pwned=1<\/script>/);
   assert.doesNotMatch(html, /article\.html\?type=/);
 });
@@ -153,5 +153,5 @@ test('static product output includes SEO metadata, canonical URL and readable pr
   assert.ok(html.includes('1520 mm width'));
   assert.doesNotMatch(html, /"@type":"Product"/);
   assert.doesNotMatch(html, /id="productStructuredData"/);
-  assert.ok(html.includes('hreflang="zh-CN"'));
+  assert.ok(!html.includes('hreflang='));
 });

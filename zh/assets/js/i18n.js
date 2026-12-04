@@ -328,8 +328,5 @@ window.I18N = {
     if (typeof window.renderProductCatalog === 'function') window.renderProductCatalog(language);
     renderers.forEach(renderer => renderer(language));
   };
-  document.querySelectorAll('#languageToggle').forEach(button => {
-    button.addEventListener('click', () => { window.location.href = '/'; });
-  });
   window.setLanguage(language);
 })();
