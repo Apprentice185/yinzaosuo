@@ -79,11 +79,11 @@
   const showcase = window.CMS_CONTENT?.siteSettings?.showcase || {};
   const productsById = new Map((window.CMS_CONTENT?.products || []).map(item => [item.id, item]));
   const CARD_COPY = {
-    'YS-GLOSS-PHOTO-PAPER': { kicker: '01 / PHOTO PAPER', desc: 'A bright, glossy surface for posters, promotions and indoor displays.', specs: '1520mm · 200gsm · 50m/roll · USD 18.60/m²', visual: 'gloss', label: 'GLOSS', alt: 'Glossy photo posters displayed on a wall' },
-    'YS-SATIN-PHOTO-PAPER': { kicker: '02 / PHOTO PAPER', desc: 'A softer surface appearance for posters, retail graphics and displays.', specs: '1520mm · 200gsm · 50m/roll · USD 18.60/m²', visual: 'satin', label: 'SATIN', alt: 'Framed satin photo prints in a gallery' },
-    'YS-SYNTHETIC-PAPER': { kicker: '03 / SYNTHETIC MEDIA', desc: 'Polypropylene-based print media for posters and promotional graphics.', specs: '1520mm · 180gsm · 50m/roll · USD 12.60/m²', visual: 'synthetic', label: 'PP', alt: 'Printed synthetic paper menu on a restaurant table' },
-    'YS-ADHESIVE-VINYL': { kicker: '04 / SELF-ADHESIVE', desc: 'Printable adhesive media for signage, retail graphics and applied displays.', specs: '1520mm · 50m/roll · 120gsm liner USD 13.60/m²; 140gsm USD 14.60/m²', visual: 'vinyl', label: 'ADHESIVE', alt: 'Vehicle wrapped in printed self-adhesive vinyl' },
-    'YS-OUTDOOR-PVC-RIGID-FILM': { kicker: '05 / OUTDOOR PVC', desc: 'PVC media with a waterproof matte coating for outdoor print projects.', specs: '1270mm · 240gsm · 50m/roll · USD 25.90/m²', visual: 'pvc', label: 'PVC', alt: 'Printed outdoor PVC banners installed across a street' }
+    'YS-GLOSS-PHOTO-PAPER': { kicker: '01 / PHOTO PAPER', desc: 'A bright, glossy surface for posters, promotions and indoor displays.', specs: '1520mm · 200gsm · 50m/roll', visual: 'gloss', label: 'GLOSS', alt: 'Glossy photo posters displayed on a wall' },
+    'YS-SATIN-PHOTO-PAPER': { kicker: '02 / PHOTO PAPER', desc: 'A softer surface appearance for posters, retail graphics and displays.', specs: '1520mm · 200gsm · 50m/roll', visual: 'satin', label: 'SATIN', alt: 'Framed satin photo prints in a gallery' },
+    'YS-SYNTHETIC-PAPER': { kicker: '03 / SYNTHETIC MEDIA', desc: 'Polypropylene-based print media for posters and promotional graphics.', specs: '1520mm · 180gsm · 50m/roll', visual: 'synthetic', label: 'PP', alt: 'Printed synthetic paper menu on a restaurant table' },
+    'YS-ADHESIVE-VINYL': { kicker: '04 / SELF-ADHESIVE', desc: 'Printable adhesive media for signage, retail graphics and applied displays.', specs: '1520mm · 50m/roll · 120gsm or 140gsm liner', visual: 'vinyl', label: 'ADHESIVE', alt: 'Vehicle wrapped in printed self-adhesive vinyl' },
+    'YS-OUTDOOR-PVC-RIGID-FILM': { kicker: '05 / OUTDOOR PVC', desc: 'PVC media with a waterproof matte coating for outdoor print projects.', specs: '1270mm · 240gsm · 50m/roll', visual: 'pvc', label: 'PVC', alt: 'Printed outdoor PVC banners installed across a street' }
   };
   const resolveSitePath = path => {
     const value = String(path || '').trim();
