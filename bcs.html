@@ -296,45 +296,37 @@
           </div>
         </section>
 
-        <!-- 卡片 2：添加内容元素（图层入口） -->
-        <section class="bg-apple-card rounded-2xl border border-apple-border p-3.5 shadow-2xs">
-          <div class="flex items-center justify-between">
-            <button type="button" onclick="togglePanelSection('addElements')" title="折叠 / 展开"
-              class="flex items-center gap-1.5 cursor-pointer text-left">
-              <span id="addElementsChevron" class="inline-flex transition-transform duration-200">
-                <i data-lucide="chevron-down" class="w-4 h-4 text-apple-subtext"></i>
-              </span>
-              <i data-lucide="layers-3" class="w-4 h-4 text-apple-blue"></i>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">添加内容元素</h2>
-            </button>
-            <span id="layerCountBadge" class="text-[11px] text-apple-subtext">2 个图层</span>
+        <!-- 添加栏：一行紧凑，标题 + 五个图标按钮 -->
+        <section class="bg-apple-card rounded-2xl border border-apple-border px-3.5 py-2.5 shadow-2xs flex items-center gap-2.5">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <i data-lucide="layers-3" class="w-4 h-4 text-apple-blue"></i>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">添加</h2>
           </div>
-
-          <div id="addElementsBody" class="grid grid-cols-5 gap-1.5 mt-2.5">
+          <div class="grid grid-cols-5 gap-1.5 flex-1">
             <button type="button" onclick="addTextLayer()"
-              class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 hover:text-apple-blue text-xs font-medium text-apple-text transition cursor-pointer">
-              <i data-lucide="type" class="w-4 h-4 text-apple-blue"></i>
-              <span class="text-[11px]">+ 文字</span>
+              class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
+              <i data-lucide="type" class="w-3.5 h-3.5 text-apple-blue"></i>
+              <span class="text-[11px] font-medium">文字</span>
             </button>
             <button type="button" onclick="addImageLayer()"
-              class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-apple-border bg-gray-50/70 hover:bg-emerald-50/70 hover:border-emerald-500/40 hover:text-emerald-700 text-xs font-medium text-apple-text transition cursor-pointer">
-              <i data-lucide="image-plus" class="w-4 h-4 text-emerald-600"></i>
-              <span class="text-[11px]">+ 图片</span>
+              class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span class="text-[11px] font-medium">图片</span>
             </button>
             <button type="button" onclick="addShapeLayer('rect')"
-              class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-apple-border bg-gray-50/70 hover:bg-amber-50/70 hover:border-amber-500/40 hover:text-amber-700 text-xs font-medium text-apple-text transition cursor-pointer">
-              <i data-lucide="square" class="w-4 h-4 text-amber-600"></i>
-              <span class="text-[11px]">+ 矩形</span>
+              class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
+              <i data-lucide="square" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span class="text-[11px] font-medium">矩形</span>
             </button>
             <button type="button" onclick="addShapeLayer('ellipse')"
-              class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-apple-border bg-gray-50/70 hover:bg-purple-50/70 hover:border-purple-500/40 hover:text-purple-700 text-xs font-medium text-apple-text transition cursor-pointer">
-              <i data-lucide="circle" class="w-4 h-4 text-purple-600"></i>
-              <span class="text-[11px]">+ 椭圆形</span>
+              class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
+              <i data-lucide="circle" class="w-3.5 h-3.5 text-purple-600"></i>
+              <span class="text-[11px] font-medium">椭圆形</span>
             </button>
             <button type="button" onclick="addShapeLayer('line')"
-              class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-apple-border bg-gray-50/70 hover:bg-rose-50/70 hover:border-rose-500/40 hover:text-rose-700 text-xs font-medium text-apple-text transition cursor-pointer">
-              <i data-lucide="minus" class="w-4 h-4 text-rose-600"></i>
-              <span class="text-[11px]">+ 直线</span>
+              class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
+              <i data-lucide="minus" class="w-3.5 h-3.5 text-rose-600"></i>
+              <span class="text-[11px] font-medium">直线</span>
             </button>
           </div>
         </section>
@@ -384,7 +376,6 @@
               <i data-lucide="align-vertical-space-around" class="w-3.5 h-3.5"></i>
             </button>
           </div>
-          <span class="hidden xl:inline text-[11px] text-apple-subtext ml-1.5">按住 Shift 可多选元素</span>
         </div>
 
         <div class="flex items-center gap-2.5 shrink-0">
@@ -490,8 +481,8 @@
     // 记录各色板的展开/收起状态（默认全部折叠为单行）
     const paletteExpandedMap = {};
 
-    // 左侧面板折叠状态（基础画布设置 / 添加内容元素，本次会话内保留）
-    const panelSectionCollapsed = { canvasSettings: false, addElements: false };
+    // 左侧面板折叠状态（基础画布设置，本次会话内保留）
+    const panelSectionCollapsed = { canvasSettings: false };
     function togglePanelSection(key) {
       panelSectionCollapsed[key] = !panelSectionCollapsed[key];
       const body = document.getElementById(key + 'Body');
@@ -2125,13 +2116,51 @@
       `;
     }
 
+    // 图层名改名：已选中的图层单击名称、或任意图层双击名称，进入行内编辑
+    function handleLayerNameClick(layerId, event) {
+      if (event.shiftKey) return; // Shift 多选照常冒泡到行
+      if (state.selectedLayerId === layerId) startRenameLayer(layerId, event);
+    }
+    function startRenameLayer(layerId, event) {
+      event.stopPropagation();
+      event.preventDefault();
+      let span = event.currentTarget;
+      if (!span || span.querySelector('input')) return;
+      const layer = state.layers.find(l => l.id === layerId);
+      if (!layer) return;
+      if (state.selectedLayerId !== layerId) {
+        selectLayer(layerId, false); // 会重渲染列表，需重新定位名称元素
+        span = document.querySelector(`[data-layer-name-id="${layerId}"]`);
+        if (!span) return;
+      }
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = layer.name;
+      input.className = 'text-xs font-medium text-apple-text bg-white rounded px-1.5 py-0.5 w-full min-w-[90px] border border-apple-blue focus:outline-none';
+      input.onclick = (e) => e.stopPropagation();
+      input.ondblclick = (e) => e.stopPropagation();
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        const newName = input.value.trim() || layer.name;
+        updateLayerProp(layerId, 'name', newName, false, true);
+      };
+      input.onblur = commit;
+      input.onkeydown = (e) => {
+        if (e.key === 'Enter') input.blur();
+        else if (e.key === 'Escape') { done = true; renderLayersUI(); }
+      };
+      span.textContent = '';
+      span.appendChild(input);
+      input.focus();
+      input.select();
+    }
+
     // Photoshop 式图层面板：紧凑列表（上层在上）+ 单一属性面板
     function renderLayersUI() {
       const container = document.getElementById('layersContainer');
       const propsContainer = document.getElementById('layerPropertiesContainer');
-      const countBadge = document.getElementById('layerCountBadge');
-      countBadge.textContent = `${state.layers.length} 个图层`;
-
       if (state.layers.length === 0) {
         container.innerHTML = `
           <div class="bg-white/60 border border-dashed border-apple-border rounded-2xl p-8 text-center">
@@ -2174,7 +2203,9 @@
             `}
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-xs font-medium truncate">${escapeHtml(layer.name)}</span>
+                <span class="text-xs font-medium truncate" title="双击改名" data-layer-name-id="${layer.id}"
+                  onclick="handleLayerNameClick('${layer.id}', event)"
+                  ondblclick="startRenameLayer('${layer.id}', event)">${escapeHtml(layer.name)}</span>
                 ${meta.badge ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0 ${isPrimary ? 'bg-white/25 text-white' : 'bg-blue-100/80 text-apple-blue'}">${meta.badge}</span>` : ''}
               </div>
               <p class="text-[11px] truncate ${subClass}">${escapeHtml(meta.summary)}</p>
@@ -2203,12 +2234,9 @@
 
       container.innerHTML = `
         <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <i data-lucide="layers" class="w-4 h-4 text-apple-blue"></i>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">图层</h2>
-            </div>
-            <span class="text-[11px] text-apple-subtext">上层在上 · Shift 多选</span>
+          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-apple-blue"></i>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">图层</h2>
           </div>
           <div class="max-h-64 overflow-y-auto divide-y divide-gray-100">${rowsHtml}</div>
         </section>
