@@ -135,35 +135,13 @@
         <i data-lucide="redo-2" class="w-4 h-4"></i>
       </button>
 
-      <!-- 导入模板 -->
+      <!-- 文件菜单：导入/导出模板、导出 JPG/PNG（Ctrl+Shift+S 同开此菜单） -->
       <input type="file" id="templateFileInput" accept=".json,application/json" class="hidden" onchange="handleImportTemplate(this)" />
-      <button id="btnImportTemplate" onclick="document.getElementById('templateFileInput').click()"
-        title="导入之前保存的 JSON 模板文件恢复全部设定"
+      <button id="btnFileMenu" onclick="event.stopPropagation(); toggleFileMenu()" title="文件菜单 (Ctrl+Shift+S)"
         class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100/90 border border-apple-border text-apple-text hover:bg-gray-200/70 active:scale-[0.99] transition shadow-2xs cursor-pointer">
         <i data-lucide="folder-open" class="w-3.5 h-3.5 text-amber-600"></i>
-        <span class="hidden sm:inline">导入模板</span>
-      </button>
-
-      <!-- 导出设定模板 -->
-      <button id="btnExportTemplate" onclick="exportTemplateConfig()"
-        title="将当前画布设置、图层参数与变量数据导出为模板文件"
-        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100/90 border border-apple-border text-apple-text hover:bg-gray-200/70 active:scale-[0.99] transition shadow-2xs cursor-pointer">
-        <i data-lucide="save" class="w-3.5 h-3.5 text-indigo-600"></i>
-        <span class="hidden sm:inline">导出模板</span>
-      </button>
-
-      <div class="h-4 w-px bg-apple-border mx-0.5"></div>
-
-      <button id="btnExportJpg" onclick="handleBatchExport('jpg')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-50 active:scale-[0.99] transition shadow-2xs cursor-pointer">
-        <i data-lucide="file-image" class="w-3.5 h-3.5 text-apple-subtext"></i>
-        <span>导出 JPG</span>
-      </button>
-
-      <button id="btnExportPng" onclick="handleBatchExport('png')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-50 active:scale-[0.99] transition shadow-2xs cursor-pointer">
-        <i data-lucide="image" class="w-3.5 h-3.5 text-apple-subtext"></i>
-        <span>导出 PNG</span>
+        <span>文件</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 text-apple-subtext"></i>
       </button>
 
       <button id="btnExportPdf" onclick="handleBatchExport('pdf')"
@@ -174,20 +152,28 @@
     </div>
   </header>
 
-  <!-- Ctrl+Shift+S 导出菜单 -->
-  <div id="exportMenu" class="hidden fixed top-16 right-4 z-50 bg-white border border-apple-border rounded-2xl shadow-xl p-1.5 w-44">
-    <p class="text-[11px] text-apple-subtext px-2.5 pt-1.5 pb-1">导出成品</p>
-    <button type="button" onclick="closeExportMenu(); handleBatchExport('jpg')"
+  <!-- 文件菜单（顶栏「文件」按钮 / Ctrl+Shift+S / Ctrl+Shift+E） -->
+  <div id="fileMenu" class="hidden fixed top-16 right-4 z-50 bg-white border border-apple-border rounded-2xl shadow-xl p-1.5 w-52">
+    <button type="button" onclick="closeFileMenu(); document.getElementById('templateFileInput').click()"
       class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
-      <i data-lucide="file-image" class="w-4 h-4 text-apple-subtext"></i><span>导出 JPG</span>
+      <i data-lucide="folder-open" class="w-4 h-4 text-amber-600"></i><span class="flex-1 text-left">导入模板</span>
     </button>
-    <button type="button" onclick="closeExportMenu(); handleBatchExport('png')"
+    <button type="button" onclick="closeFileMenu(); exportTemplateConfig()"
       class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
-      <i data-lucide="image" class="w-4 h-4 text-apple-subtext"></i><span>导出 PNG</span>
+      <i data-lucide="save" class="w-4 h-4 text-indigo-600"></i><span class="flex-1 text-left">导出模板</span><span class="text-[10px] text-apple-subtext">Ctrl+S</span>
     </button>
-    <button type="button" onclick="closeExportMenu(); handleBatchExport('pdf')"
+    <div class="h-px bg-gray-100 my-1 mx-2"></div>
+    <button type="button" onclick="closeFileMenu(); handleBatchExport('jpg')"
       class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
-      <i data-lucide="file-text" class="w-4 h-4 text-apple-blue"></i><span>导出 PDF</span>
+      <i data-lucide="file-image" class="w-4 h-4 text-apple-subtext"></i><span class="flex-1 text-left">导出 JPG</span>
+    </button>
+    <button type="button" onclick="closeFileMenu(); handleBatchExport('png')"
+      class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
+      <i data-lucide="image" class="w-4 h-4 text-apple-subtext"></i><span class="flex-1 text-left">导出 PNG</span>
+    </button>
+    <button type="button" onclick="closeFileMenu(); handleBatchExport('pdf')"
+      class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
+      <i data-lucide="file-text" class="w-4 h-4 text-apple-blue"></i><span class="flex-1 text-left">导出 PDF</span>
     </button>
   </div>
 
@@ -715,29 +701,34 @@
     // 快捷键：Ctrl+Z 撤销 / Ctrl+Shift+Z（或 Ctrl+Y）重做 /
     // Ctrl+S 导出模板 / Ctrl+Shift+S（或 Ctrl+Shift+E）导出菜单
     // =========================================================================
-    function openExportMenu() {
-      const menu = document.getElementById('exportMenu');
+    function openFileMenu() {
+      const menu = document.getElementById('fileMenu');
       if (menu) { menu.classList.remove('hidden'); lucide.createIcons(); }
     }
-    function closeExportMenu() {
-      const menu = document.getElementById('exportMenu');
+    function closeFileMenu() {
+      const menu = document.getElementById('fileMenu');
       if (menu) menu.classList.add('hidden');
+    }
+    function toggleFileMenu() {
+      const menu = document.getElementById('fileMenu');
+      if (menu && menu.classList.contains('hidden')) openFileMenu();
+      else closeFileMenu();
     }
 
     function setupKeyboardShortcuts() {
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closeExportMenu(); return; }
+        if (e.key === 'Escape') { closeFileMenu(); return; }
         if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
         const key = (e.key || '').toLowerCase();
         if (key === 's') {
           e.preventDefault();
-          if (e.shiftKey) openExportMenu();
+          if (e.shiftKey) openFileMenu();
           else exportTemplateConfig();
           return;
         }
         if (key === 'e' && e.shiftKey) {
           e.preventDefault();
-          openExportMenu();
+          openFileMenu();
           return;
         }
         // 输入框里打字时保留浏览器原生撤销，不劫持
@@ -753,8 +744,8 @@
         }
       });
       document.addEventListener('click', (e) => {
-        const menu = document.getElementById('exportMenu');
-        if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) closeExportMenu();
+        const menu = document.getElementById('fileMenu');
+        if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) closeFileMenu();
       });
     }
 
@@ -3952,7 +3943,7 @@
 
       const statusBadge = document.getElementById('exportStatusBadge');
       const statusText = document.getElementById('exportStatusText');
-      const btns = ['btnExportJpg', 'btnExportPng', 'btnExportPdf'].map(id => document.getElementById(id));
+      const btns = ['btnExportPdf', 'btnFileMenu'].map(id => document.getElementById(id));
 
       btns.forEach(b => { if (b) b.disabled = true; });
       statusBadge.classList.remove('hidden');
