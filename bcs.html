@@ -177,6 +177,54 @@
     </button>
   </div>
 
+  <!-- 数据表编辑弹窗 -->
+  <div id="dataTableModal" class="hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-apple-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="table-2" class="w-4 h-4 text-apple-blue"></i>
+          <h2 class="text-sm font-semibold text-apple-text">数据表</h2>
+          <span id="dataModalSummary" class="text-[11px] text-apple-subtext"></span>
+        </div>
+        <button type="button" onclick="closeDataTableModal()" title="关闭"
+          class="p-1.5 rounded-lg text-apple-subtext hover:bg-gray-100 hover:text-apple-text transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-5 py-3 border-b border-gray-100 shrink-0 space-y-2">
+        <textarea id="dataPasteInput" rows="3" placeholder="从 Excel 复制整张表格（多列）粘贴到这里，再点「导入粘贴内容」"
+          class="w-full px-3 py-2 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:bg-white focus:border-apple-blue transition resize-y"></textarea>
+        <div class="flex items-center gap-3 flex-wrap">
+          <button type="button" onclick="importDataFromPaste()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-apple-blue text-white hover:bg-apple-blueHover transition cursor-pointer">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i><span>导入粘贴内容</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 text-xs text-apple-text cursor-pointer">
+            <input type="checkbox" id="dataPasteHeaderCheck" checked
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>首行是列名</span>
+          </label>
+          <button type="button" onclick="buildDataTableFromVariables()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-600"></i><span>从现有变量生成</span>
+          </button>
+          <span class="text-[11px] text-apple-subtext">列名与图层同名时自动绑定；每列下方选择要映射的文字图层</span>
+        </div>
+        <div id="dataModalWarnings"></div>
+      </div>
+      <div id="dataGridContainer" class="flex-1 overflow-auto px-5 py-3"></div>
+      <div class="px-5 py-3 border-t border-apple-border flex items-center gap-2 shrink-0">
+        <button type="button" onclick="addDataRow()"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">+ 加一行</button>
+        <button type="button" onclick="addDataColumn()"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">+ 加一列</button>
+        <div class="flex-1"></div>
+        <button type="button" onclick="closeDataTableModal()"
+          class="px-4 py-1.5 rounded-lg text-xs font-medium bg-apple-blue text-white hover:bg-apple-blueHover transition cursor-pointer">完成</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 主体左右分栏 -->
   <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
@@ -343,6 +391,9 @@
           </div>
         </section>
 
+        <!-- 数据表（多列变量数据，列映射到文字图层） -->
+        <div id="dataTableCard"></div>
+
         <!-- 图层列表（Photoshop 式：紧凑行，上层在上） -->
         <div id="layersContainer"></div>
 
@@ -485,6 +536,8 @@
       pdfTextFidelity: true,
       pdfImageOptimization: true,
       currentPage: 1,
+      dataTable: { columns: [], rows: [] },
+      exportNameColumnId: null,
       selectedLayerId: null,
       selectedLayerIds: [],
       layers: []
@@ -557,6 +610,8 @@
         refBgExcludeFromExport: state.refBgExcludeFromExport,
         pdfTextFidelity: state.pdfTextFidelity,
         pdfImageOptimization: state.pdfImageOptimization,
+        dataTable: cloneForHistory(state.dataTable),
+        exportNameColumnId: state.exportNameColumnId,
         selectedLayerId: state.selectedLayerId,
         selectedLayerIds: [...state.selectedLayerIds],
         layers: cloneForHistory(state.layers)
@@ -627,6 +682,8 @@
         state.refBgExcludeFromExport = snap.refBgExcludeFromExport;
         state.pdfTextFidelity = snap.pdfTextFidelity;
         state.pdfImageOptimization = snap.pdfImageOptimization;
+        state.dataTable = cloneForHistory(snap.dataTable || { columns: [], rows: [] });
+        state.exportNameColumnId = snap.exportNameColumnId || null;
         state.layers = cloneForHistory(snap.layers);
 
         // 恢复图片元素（优先缓存，缺失则异步解码后重绘）
@@ -672,6 +729,8 @@
         syncCanvasInputs();
         renderCanvasBgPaletteUI();
         syncRefBgUI();
+        renderDataTableCard();
+        if (!document.getElementById('dataTableModal').classList.contains('hidden')) renderDataTableModal();
         updateAlignToolbarState();
         renderLayersUI();
         updatePaginationState();
@@ -1004,6 +1063,7 @@
       updatePaginationState();
       setupCanvasInteractions();
       setupKeyboardShortcuts();
+      renderDataTableCard();
       renderPreview();
       initHistory();
 
@@ -1606,6 +1666,7 @@
       if (!orig) return;
       const clone = JSON.parse(JSON.stringify(orig));
       clone.id = 'layer_' + (layerIdCounter++);
+      delete clone.dataColumnId;
       clone.name = orig.name + ' 副本';
       clone.xMm = Number((orig.xMm + 5).toFixed(2));
       clone.yMm = Number((orig.yMm + 5).toFixed(2));
@@ -1701,6 +1762,7 @@
       const layer = state.layers.find(l => l.id === id);
       if (!layer) return;
       layer.useVariable = checked;
+      if (!checked) delete layer.dataColumnId;
       if (checked) {
         if (!Array.isArray(layer.variables) || layer.variables.length === 0) {
           layer.variables = [''];
@@ -1785,6 +1847,315 @@
         commitHistory();
         showToast(`已从剪贴板导入 ${cleanedRows.length} 条变量数据`, 'success');
       }
+    }
+
+    // =========================================================================
+    // 6.5 数据表（多列变量数据 + 列映射到文字图层）
+    // =========================================================================
+    let dataColumnCounter = 1;
+    function newDataColumnId() { return 'col_' + (dataColumnCounter++); }
+    function getDataColumnIndex(colId) {
+      return state.dataTable.columns.findIndex(c => c.id === colId);
+    }
+    function getBoundLayerForColumn(colId) {
+      return state.layers.find(l => l.type === 'text' && l.dataColumnId === colId) || null;
+    }
+    function getBoundColumnForLayer(layer) {
+      if (!layer || !layer.dataColumnId) return null;
+      return state.dataTable.columns.find(c => c.id === layer.dataColumnId) || null;
+    }
+
+    function getDataWarnings() {
+      const warnings = [];
+      const { columns, rows } = state.dataTable;
+      if (!columns.length || !rows.length) return warnings;
+      columns.forEach((col, ci) => {
+        const layer = getBoundLayerForColumn(col.id);
+        if (!layer) return;
+        const emptyRows = [];
+        rows.forEach((row, ri) => { if (!String(row[ci] ?? '').trim()) emptyRows.push(ri + 1); });
+        if (emptyRows.length) {
+          warnings.push(`「${col.name}」有 ${emptyRows.length} 个空值（第 ${emptyRows.slice(0, 5).join('、')}${emptyRows.length > 5 ? '…' : ''} 行）`);
+        }
+      });
+      state.layers.forEach(l => {
+        if (l.type === 'image' && l.useVariable && l.variableImages.length && l.variableImages.length !== rows.length) {
+          warnings.push(`图片图层「${l.name}」有 ${l.variableImages.length} 张，与数据表 ${rows.length} 行不一致`);
+        }
+      });
+      if (state.exportNameColumnId) {
+        const ci = getDataColumnIndex(state.exportNameColumnId);
+        if (ci >= 0) {
+          const seen = new Map();
+          rows.forEach(row => {
+            const v = String(row[ci] ?? '').trim();
+            if (v) seen.set(v, (seen.get(v) || 0) + 1);
+          });
+          const dups = [...seen.entries()].filter(([, n]) => n > 1).map(([v]) => v);
+          if (dups.length) warnings.push(`导出文件名列有重复值：${dups.slice(0, 3).join('、')}${dups.length > 3 ? '…' : ''}（导出时自动加序号区分）`);
+        }
+      }
+      return warnings;
+    }
+
+    function renderDataWarningsInto(el) {
+      if (!el) return;
+      const warnings = getDataWarnings();
+      el.innerHTML = warnings.length
+        ? warnings.map(w => `<p class="text-[11px] text-amber-600 font-medium flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0"></i>${escapeHtml(w)}</p>`).join('')
+        : '';
+    }
+
+    function renderDataTableCard() {
+      const container = document.getElementById('dataTableCard');
+      if (!container) return;
+      const { columns, rows } = state.dataTable;
+      const hasData = columns.length > 0;
+      const boundCount = columns.filter(c => getBoundLayerForColumn(c.id)).length;
+      const warnings = getDataWarnings();
+      container.innerHTML = `
+        <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-gray-50/80 ${hasData ? 'border-b border-apple-border/70' : ''} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="table-2" class="w-4 h-4 text-apple-blue"></i>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">数据表</h2>
+              ${hasData ? `<span class="text-[11px] text-apple-subtext">${rows.length} 行 × ${columns.length} 列 · 已绑 ${boundCount}</span>` : ''}
+            </div>
+            <button type="button" onclick="openDataTableModal()"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-100 transition cursor-pointer">${hasData ? '编辑' : '导入数据'}</button>
+          </div>
+          ${hasData ? `
+          <div class="px-3.5 py-2.5 space-y-1.5">
+            ${columns.map(col => {
+              const layer = getBoundLayerForColumn(col.id);
+              return `<p class="text-[11px] truncate"><span class="font-medium text-apple-text">${escapeHtml(col.name)}</span> <span class="text-apple-subtext">→ ${layer ? escapeHtml(layer.name) : '未绑定'}</span></p>`;
+            }).join('')}
+            ${warnings.map(w => `<p class="text-[11px] text-amber-600 font-medium">${escapeHtml(w)}</p>`).join('')}
+            <div class="flex items-center gap-2 pt-1">
+              <span class="text-[11px] text-apple-subtext shrink-0">导出文件名</span>
+              <select onchange="setExportNameColumn(this.value)"
+                class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+                <option value="" ${!state.exportNameColumnId ? 'selected' : ''}>项目名 + 序号</option>
+                ${columns.map(col => `<option value="${col.id}" ${state.exportNameColumnId === col.id ? 'selected' : ''}>按「${escapeHtml(col.name)}」命名</option>`).join('')}
+              </select>
+            </div>
+          </div>` : ''}
+        </section>`;
+      lucide.createIcons();
+    }
+
+    function refreshAfterDataChange(structural = false) {
+      renderDataTableCard();
+      if (structural) renderLayersUI();
+      updatePaginationState();
+      renderPreview();
+      renderDataWarningsInto(document.getElementById('dataModalWarnings'));
+      const summary = document.getElementById('dataModalSummary');
+      if (summary) summary.textContent = state.dataTable.columns.length
+        ? `${state.dataTable.rows.length} 行 × ${state.dataTable.columns.length} 列` : '';
+    }
+
+    function openDataTableModal() {
+      const modal = document.getElementById('dataTableModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderDataTableModal();
+      lucide.createIcons();
+    }
+    function closeDataTableModal() {
+      const modal = document.getElementById('dataTableModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      flushHistory();
+      refreshAfterDataChange(true);
+    }
+
+    function renderDataTableModal() {
+      const container = document.getElementById('dataGridContainer');
+      if (!container) return;
+      const { columns, rows } = state.dataTable;
+      refreshAfterDataChange(false);
+      if (!columns.length) {
+        container.innerHTML = '<p class="text-xs text-apple-subtext text-center py-10">暂无数据：在上方粘贴 Excel 整张表格导入，或点「从现有变量生成」</p>';
+        return;
+      }
+      const textLayers = state.layers.filter(l => l.type === 'text');
+      const headCells = columns.map(col => {
+        const bound = getBoundLayerForColumn(col.id);
+        return `
+          <th class="px-1.5 py-1.5 align-top">
+            <div class="flex items-center gap-1">
+              <input type="text" value="${escapeHtml(col.name)}" title="列名"
+                oninput="updateDataColumnName('${col.id}', this.value)"
+                onchange="renderDataTableCard()"
+                class="flex-1 min-w-0 px-2 py-1 text-xs font-semibold bg-blue-50/60 border border-blue-200 rounded-lg focus:outline-none focus:border-apple-blue" />
+              <button type="button" onclick="deleteDataColumn('${col.id}')" title="删除此列"
+                class="p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer shrink-0">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <select onchange="bindDataColumn('${col.id}', this.value)" title="映射到文字图层"
+              class="w-full mt-1 px-1.5 py-1 text-[11px] ${bound ? 'text-apple-blue font-medium' : 'text-apple-subtext'} bg-white border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+              <option value="" ${!bound ? 'selected' : ''}>不绑定</option>
+              ${textLayers.map(l => `<option value="${l.id}" ${bound && bound.id === l.id ? 'selected' : ''}>→ ${escapeHtml(l.name)}</option>`).join('')}
+            </select>
+          </th>`;
+      }).join('');
+      const bodyRows = rows.map((row, ri) => `
+        <tr class="hover:bg-blue-50/30">
+          <td class="px-1 py-0.5 text-[11px] font-mono text-apple-subtext text-center select-none">${ri + 1}</td>
+          ${columns.map((col, ci) => `
+            <td class="px-1 py-0.5">
+              <input type="text" value="${escapeHtml(row[ci] ?? '')}"
+                oninput="updateDataCell(${ri}, ${ci}, this.value)"
+                class="w-full px-2 py-1 text-xs bg-transparent border border-transparent hover:border-gray-200 focus:border-apple-blue focus:bg-white rounded-lg focus:outline-none" />
+            </td>`).join('')}
+          <td class="px-1 py-0.5">
+            <button type="button" onclick="deleteDataRow(${ri})" title="删除此行"
+              class="p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </td>
+        </tr>`).join('');
+      container.innerHTML = `
+        <table class="w-full border-collapse" style="table-layout:fixed">
+          <colgroup><col style="width:40px">${columns.map(() => '<col>').join('')}<col style="width:32px"></colgroup>
+          <thead><tr><th></th>${headCells}<th></th></tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>`;
+      lucide.createIcons();
+    }
+
+    function parseDelimitedText(text) {
+      const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const lines = normalized.split('\n');
+      while (lines.length && lines[lines.length - 1] === '') lines.pop();
+      if (!lines.length) return [];
+      const useTab = lines.some(l => l.includes('\t'));
+      return lines.map(l => (useTab ? l.split('\t') : l.split(',')).map(c => c.trim()));
+    }
+
+    function importDataFromPaste() {
+      const input = document.getElementById('dataPasteInput');
+      const text = input.value;
+      if (!text.trim()) { showToast('先把 Excel 表格粘贴到输入框', 'info'); return; }
+      const grid = parseDelimitedText(text);
+      if (!grid.length) { showToast('没有解析到数据', 'error'); return; }
+      const hasHeader = document.getElementById('dataPasteHeaderCheck').checked;
+      const colCount = Math.max(...grid.map(r => r.length));
+      const oldByName = new Map(state.dataTable.columns.map(c => [c.name, c]));
+      const headerRow = hasHeader ? grid[0] : null;
+      const dataRows = hasHeader ? grid.slice(1) : grid;
+      const columns = [];
+      for (let i = 0; i < colCount; i++) {
+        const name = (headerRow && headerRow[i]) ? headerRow[i] : `列${i + 1}`;
+        const old = oldByName.get(name);
+        columns.push({ id: old ? old.id : newDataColumnId(), name });
+      }
+      state.dataTable = {
+        columns,
+        rows: dataRows.map(r => Array.from({ length: colCount }, (_, i) => r[i] ?? ''))
+      };
+      // 列名与文字图层同名时自动绑定（已有绑定优先保留）
+      columns.forEach(col => {
+        if (getBoundLayerForColumn(col.id)) return;
+        const layer = state.layers.find(l => l.type === 'text' && l.name === col.name && !l.dataColumnId);
+        if (layer) { layer.dataColumnId = col.id; layer.useVariable = true; }
+      });
+      if (state.exportNameColumnId && getDataColumnIndex(state.exportNameColumnId) < 0) {
+        state.exportNameColumnId = null;
+      }
+      input.value = '';
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(true);
+      showToast(`已导入数据表：${state.dataTable.rows.length} 行 × ${colCount} 列`, 'success');
+    }
+
+    function buildDataTableFromVariables() {
+      const varLayers = state.layers.filter(l => l.type === 'text' && l.useVariable
+        && (l.variables || []).some(v => String(v).trim()));
+      if (!varLayers.length) { showToast('没有现成的变量文字可生成', 'info'); return; }
+      const rowCount = Math.max(...varLayers.map(l => l.variables.length));
+      const columns = varLayers.map(l => ({ id: newDataColumnId(), name: l.name }));
+      const rows = Array.from({ length: rowCount }, (_, ri) =>
+        varLayers.map(l => l.variables[ri] ?? ''));
+      state.dataTable = { columns, rows };
+      varLayers.forEach((l, i) => { l.dataColumnId = columns[i].id; });
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(true);
+      showToast(`已从 ${varLayers.length} 个变量图层生成数据表：${rowCount} 行`, 'success');
+    }
+
+    function updateDataCell(rowIdx, colIdx, val) {
+      if (!state.dataTable.rows[rowIdx]) return;
+      state.dataTable.rows[rowIdx][colIdx] = val;
+      scheduleHistoryCommit(`dataCell:${rowIdx}:${colIdx}`);
+      updatePaginationState();
+      renderPreview();
+      renderDataWarningsInto(document.getElementById('dataModalWarnings'));
+    }
+    function updateDataColumnName(colId, val) {
+      const col = state.dataTable.columns.find(c => c.id === colId);
+      if (!col) return;
+      col.name = val;
+      scheduleHistoryCommit(`dataColName:${colId}`);
+    }
+    function bindDataColumn(colId, layerId) {
+      state.layers.forEach(l => { if (l.dataColumnId === colId) delete l.dataColumnId; });
+      if (layerId) {
+        const layer = state.layers.find(l => l.id === layerId);
+        if (layer) { layer.dataColumnId = colId; layer.useVariable = true; }
+      }
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(true);
+    }
+    function unbindLayerData(layerId) {
+      const layer = state.layers.find(l => l.id === layerId);
+      if (layer) delete layer.dataColumnId;
+      commitHistory();
+      refreshAfterDataChange(true);
+    }
+    function addDataRow() {
+      if (!state.dataTable.columns.length) {
+        state.dataTable.columns = [{ id: newDataColumnId(), name: '列1' }];
+      }
+      state.dataTable.rows.push(state.dataTable.columns.map(() => ''));
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(false);
+    }
+    function deleteDataRow(rowIdx) {
+      state.dataTable.rows.splice(rowIdx, 1);
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(false);
+    }
+    function addDataColumn() {
+      const n = state.dataTable.columns.length + 1;
+      state.dataTable.columns.push({ id: newDataColumnId(), name: `列${n}` });
+      state.dataTable.rows.forEach(r => r.push(''));
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(false);
+    }
+    function deleteDataColumn(colId) {
+      const ci = getDataColumnIndex(colId);
+      if (ci < 0) return;
+      state.dataTable.columns.splice(ci, 1);
+      state.dataTable.rows.forEach(r => r.splice(ci, 1));
+      state.layers.forEach(l => { if (l.dataColumnId === colId) delete l.dataColumnId; });
+      if (state.exportNameColumnId === colId) state.exportNameColumnId = null;
+      commitHistory();
+      renderDataTableModal();
+      refreshAfterDataChange(true);
+    }
+    function setExportNameColumn(colId) {
+      state.exportNameColumnId = colId || null;
+      commitHistory();
+      renderDataTableCard();
     }
 
     // =========================================================================
@@ -1887,13 +2258,14 @@
       const u = state.unit;
       const dims = `${formatDisplayNum(layer.widthMm || 0, u)} × ${formatDisplayNum(layer.heightMm || 0, u)} ${u}`;
       if (layer.type === 'text') {
-        const raw = layer.useVariable
-          ? ((layer.variables && layer.variables[0]) || '')
-          : (layer.text || '');
+        const boundCol = getBoundColumnForLayer(layer);
+        const raw = boundCol
+          ? getActiveTextForLayer(layer, state.currentPage)
+          : (layer.useVariable ? ((layer.variables && layer.variables[0]) || '') : (layer.text || ''));
         const snippet = String(raw).split('\n')[0].trim();
         return {
           icon: 'type', label: '文字', bg: 'bg-blue-50', color: 'text-apple-blue',
-          badge: layer.useVariable ? `变量 ${layer.variables.length}` : '',
+          badge: boundCol ? `数据 ${state.dataTable.rows.length}` : (layer.useVariable ? `变量 ${layer.variables.length}` : ''),
           summary: snippet || '（空文本）'
         };
       }
@@ -1956,7 +2328,16 @@
                     </label>
                   </div>
 
-                  ${!layer.useVariable ? `
+                  ${getBoundColumnForLayer(layer) ? `
+                    <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-2.5 flex items-center gap-2">
+                      <i data-lucide="table-2" class="w-4 h-4 text-apple-blue shrink-0"></i>
+                      <p class="flex-1 min-w-0 text-xs text-apple-text truncate">已绑定数据列「${escapeHtml(getBoundColumnForLayer(layer).name)}」· 共 ${state.dataTable.rows.length} 行</p>
+                      <button type="button" onclick="openDataTableModal()"
+                        class="px-2 py-1 bg-white border border-apple-border rounded-lg text-[11px] font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer shrink-0">打开数据表</button>
+                      <button type="button" onclick="unbindLayerData('${layer.id}')"
+                        class="px-2 py-1 bg-white border border-apple-border rounded-lg text-[11px] text-apple-subtext hover:text-red-500 transition cursor-pointer shrink-0">解除</button>
+                    </div>
+                  ` : (!layer.useVariable ? `
                     <textarea rows="2" placeholder="输入文本内容..."
                       oninput="updateLayerProp('${layer.id}', 'text', this.value)"
                       class="w-full px-3 py-1.5 text-sm bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:bg-white focus:border-apple-blue transition resize-y">${escapeHtml(layer.text)}</textarea>
@@ -1987,7 +2368,7 @@
                         `).join('')}
                       </div>
                     </div>
-                  `}
+                  `)}
                 </div>
 
                 <!-- 字体、字重、字号、间距与坐标参数（默认折叠） -->
@@ -2517,8 +2898,11 @@
     // =========================================================================
     function getTotalPages() {
       let maxCount = 1;
+      if (state.dataTable.rows.length) {
+        maxCount = Math.max(maxCount, state.dataTable.rows.length);
+      }
       for (const layer of state.layers) {
-        if (layer.type === 'text' && layer.useVariable) {
+        if (layer.type === 'text' && layer.useVariable && !getBoundColumnForLayer(layer)) {
           const validVars = layer.variables.filter((v, i) => !(layer.variables.length === 1 && v === '' && i === 0));
           maxCount = Math.max(maxCount, validVars.length || 1);
         } else if (layer.type === 'image' && layer.useVariable) {
@@ -2559,6 +2943,11 @@
     // 10. 核心排版渲染引擎（预览 + 600 PPI 高清导出复用）
     // =========================================================================
     function getActiveTextForLayer(layer, pageIndex) {
+      const boundColIdx = layer.dataColumnId ? getDataColumnIndex(layer.dataColumnId) : -1;
+      if (boundColIdx >= 0) {
+        const row = state.dataTable.rows[pageIndex - 1];
+        return row ? String(row[boundColIdx] ?? '') : '';
+      }
       if (!layer.useVariable) return layer.text;
       if (!layer.variables || layer.variables.length === 0) return '';
       const idx = Math.min(pageIndex - 1, layer.variables.length - 1);
@@ -3241,6 +3630,8 @@
           refBgExcludeFromExport: state.refBgExcludeFromExport,
           pdfTextFidelity: state.pdfTextFidelity,
           pdfImageOptimization: state.pdfImageOptimization,
+          dataTable: state.dataTable,
+          exportNameColumnId: state.exportNameColumnId,
           layers: serializedLayers
         };
 
@@ -3277,6 +3668,9 @@
           const pdfFidelityCheck = document.getElementById('pdfTextFidelityCheck');
           if (pdfFidelityCheck) pdfFidelityCheck.checked = state.pdfTextFidelity;
           state.pdfImageOptimization = data.pdfImageOptimization !== false;
+          state.dataTable = (data.dataTable && Array.isArray(data.dataTable.columns) && Array.isArray(data.dataTable.rows))
+            ? data.dataTable : { columns: [], rows: [] };
+          state.exportNameColumnId = data.exportNameColumnId || null;
           const pdfImageOptCheck = document.getElementById('pdfImageOptimizationCheck');
           if (pdfImageOptCheck) pdfImageOptCheck.checked = state.pdfImageOptimization;
           state.refBgFileName = data.refBgFileName || '';
@@ -3341,6 +3735,7 @@
           syncRefBgUI();
           updateAlignToolbarState();
           renderLayersUI();
+          renderDataTableCard();
           updatePaginationState();
           renderPreview();
           commitHistory();
@@ -3937,6 +4332,18 @@
       showToast(`已生成 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页，${pdfSizeText}）`, 'success');
     }
 
+    function getExportFileBase(page, totalPages, safeProjectName) {
+      const padLen = Math.max(2, String(totalPages).length);
+      const seqStr = String(page).padStart(padLen, '0');
+      if (state.exportNameColumnId) {
+        const ci = getDataColumnIndex(state.exportNameColumnId);
+        const row = state.dataTable.rows[page - 1];
+        const val = ci >= 0 && row ? String(row[ci] ?? '').trim() : '';
+        if (val) return sanitizeFilename(val);
+      }
+      return `${safeProjectName}_${seqStr}`;
+    }
+
     async function handleBatchExport(format) {
       const totalPages = getTotalPages();
       const safeProjectName = sanitizeFilename(state.projectName || '未命名项目');
@@ -3961,6 +4368,7 @@
           const offscreenCanvas = document.createElement('canvas');
 
           const zip = new JSZip();
+          const usedFileNames = new Set();
           const padLen = Math.max(2, String(totalPages).length);
           const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
           const ext = format === 'jpg' ? 'jpg' : 'png';
@@ -3975,8 +4383,12 @@
               pixelHeight: exportH
             });
 
-            const seqStr = String(page).padStart(padLen, '0');
-            const fileName = `${safeProjectName}_${seqStr}.${ext}`;
+            let fileBase = getExportFileBase(page, totalPages, safeProjectName);
+            if (usedFileNames.has(fileBase)) {
+              fileBase = `${fileBase}_${String(page).padStart(padLen, '0')}`;
+            }
+            usedFileNames.add(fileBase);
+            const fileName = `${fileBase}.${ext}`;
             const blob = await canvasToBlobAsync(offscreenCanvas, mimeType, 1.0);
             zip.file(fileName, blob);
           }
