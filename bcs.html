@@ -1169,7 +1169,10 @@
       gradientColor2: '#AF52DE',
       gradientAngle: 90,
       clipped: false,
-      groupId: null
+      groupId: null,
+      verticalText: false,
+      wrapEnabled: false,
+      wrapWidthMm: 80
     };
 
     const BLEND_MODES = [
@@ -1419,12 +1422,68 @@
 
     // 自动适配框宽：短文字保持原字号不放大；超宽时依次收紧字距、横向压缩（有下限）、
     // 等比缩小字号，高度同步缩小，永不把文字压扁。预览 / JPG / PNG / PDF 共用同一计算。
+    // 文字排版：竖排（每行一列）或段落定宽自动换行；返回行/列数组
+    function layoutTextLines(layer, content, fontStack) {
+      const rawLines = String(content || '').split('\n');
+      if (layer.verticalText || !layer.wrapEnabled || !(Number(layer.wrapWidthMm) > 0)) return rawLines;
+      const stack = fontStack || getTextFontStack(layer);
+      const tmpCanvas = document.createElement('canvas');
+      const ctx = tmpCanvas.getContext('2d');
+      const fontSizePx = mmToPx(layer.fontSizeMm);
+      const letterSpacingPx = mmToPx(layer.letterSpacingMm || 0);
+      ctx.font = `${layer.fontWeight || '400'} ${fontSizePx}px ${stack}`;
+      const maxWPx = mmToPx(Number(layer.wrapWidthMm));
+      const charW = ch => ctx.measureText(ch).width + letterSpacingPx;
+      const out = [];
+      rawLines.forEach(raw => {
+        if (!raw) { out.push(''); return; }
+        // 切词：英文/数字连续串为一个词，中文逐字，空格独立
+        const tokens = raw.match(/[A-Za-z0-9]+|\s+|./gsu) || [];
+        let line = '';
+        let lineW = 0;
+        const pushLine = () => { out.push(line.replace(/\s+$/, '')); line = ''; lineW = 0; };
+        tokens.forEach(token => {
+          const tokenW = Array.from(token).reduce((acc, ch) => acc + charW(ch), 0);
+          if (line && lineW + tokenW > maxWPx) {
+            if (/^\s+$/.test(token)) { pushLine(); return; }
+            pushLine();
+          }
+          if (tokenW > maxWPx && !/^\s+$/.test(token)) {
+            // 单词超宽：逐字硬折
+            Array.from(token).forEach(ch => {
+              const w = charW(ch);
+              if (line && lineW + w > maxWPx) pushLine();
+              line += ch; lineW += w;
+            });
+            return;
+          }
+          if (!line && /^\s+$/.test(token)) return;
+          line += token;
+          lineW += tokenW;
+        });
+        if (line || !out.length) pushLine();
+      });
+      return out.length ? out : [''];
+    }
+
     function computeTextFit(layer, content, fontStack) {
       const stack = fontStack || getTextFontStack(layer);
       const origSpacing = layer.letterSpacingMm || 0;
-      const natDims = measureTextDimensionsMm(content, layer.fontSizeMm, origSpacing, layer.lineHeightRatio || 1.2, layer.fontWeight, stack);
+      const layoutLines = layoutTextLines(layer, content, stack);
+      let natDims;
+      if (layer.verticalText) {
+        const colWMm = layer.fontSizeMm * (layer.lineHeightRatio || 1.2);
+        const charAdvanceMm = layer.fontSizeMm + origSpacing;
+        const maxChars = Math.max(1, ...layoutLines.map(l => Array.from(l).length));
+        natDims = {
+          widthMm: Math.max(1, layoutLines.length * colWMm),
+          heightMm: Math.max(1, maxChars * charAdvanceMm)
+        };
+      } else {
+        natDims = measureTextDimensionsMm(layoutLines.join('\n'), layer.fontSizeMm, origSpacing, layer.lineHeightRatio || 1.2, layer.fontWeight, stack);
+      }
       const base = {
-        enabled: !!layer.fitWidthEnabled,
+        enabled: !!layer.fitWidthEnabled && !layer.verticalText && !layer.wrapEnabled,
         adjusted: false,
         stage: 'none',
         scale: 1,
@@ -1442,7 +1501,7 @@
       let spacing = origSpacing;
       let baseW = natDims.widthMm;
       if (origSpacing > 0) {
-        const zeroDims = measureTextDimensionsMm(content, layer.fontSizeMm, 0, layer.lineHeightRatio || 1.2, layer.fontWeight, stack);
+        const zeroDims = measureTextDimensionsMm(layoutLines.join('\n'), layer.fontSizeMm, 0, layer.lineHeightRatio || 1.2, layer.fontWeight, stack);
         if (zeroDims.widthMm <= maxW) {
           const ratio = (maxW - zeroDims.widthMm) / Math.max(0.001, natDims.widthMm - zeroDims.widthMm);
           spacing = origSpacing * Math.min(1, Math.max(0, ratio));
@@ -2291,7 +2350,7 @@
     let copiedLayerStyle = null;
     const STYLE_FIELDS_COMMON = ['opacity', 'blendMode', 'shadowEnabled', 'shadowColor', 'shadowOpacity', 'shadowBlurMm', 'shadowOffsetXMm', 'shadowOffsetYMm'];
     const STYLE_FIELDS_BY_TYPE = {
-      text: ['color', 'fontFamily', 'customFont', 'fontWeight', 'fontSizeMm', 'letterSpacingMm', 'lineHeightRatio', 'textStrokeEnabled', 'textStrokeColor', 'textStrokeWidthMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
+      text: ['color', 'fontFamily', 'customFont', 'fontWeight', 'fontSizeMm', 'letterSpacingMm', 'lineHeightRatio', 'textStrokeEnabled', 'textStrokeColor', 'textStrokeWidthMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle', 'verticalText', 'wrapEnabled', 'wrapWidthMm'],
       image: ['fillMode', 'focalX', 'focalY', 'borderEnabled', 'borderColor', 'borderWidthMm'],
       rect: ['fillColor', 'fillTransparent', 'strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm', 'borderRadiusMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
       ellipse: ['fillColor', 'fillTransparent', 'strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
@@ -3768,6 +3827,31 @@
                   </div>
                 </div>
 
+                <div class="pt-1 border-t border-gray-100 space-y-2">
+                  <div class="flex items-center gap-4">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
+                      <input type="checkbox" ${layer.verticalText ? 'checked' : ''}
+                        onchange="updateLayerProp('${layer.id}', 'verticalText', this.checked, false, true)"
+                        class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+                      <span>竖排文字</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
+                      <input type="checkbox" ${layer.wrapEnabled ? 'checked' : ''} ${layer.verticalText ? 'disabled' : ''}
+                        onchange="updateLayerProp('${layer.id}', 'wrapEnabled', this.checked, false, true)"
+                        class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue disabled:opacity-40" />
+                      <span class="${layer.verticalText ? 'opacity-40' : ''}">段落自动换行</span>
+                    </label>
+                  </div>
+                  ${layer.wrapEnabled && !layer.verticalText ? `
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] text-apple-subtext shrink-0">换行宽度 (${u})</span>
+                      <input type="number" step="any" min="5" value="${formatDisplayNum(layer.wrapWidthMm ?? 80, u)}"
+                        onchange="updateLayerProp('${layer.id}', 'wrapWidthMm', Math.max(5, fromDisplayUnit(this.value)))"
+                        class="w-24 px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+                    </div>
+                  ` : ''}
+                </div>
+
                 <!-- 自动适配框宽（变量长短不一时自动收字距/横压/缩字号，不压扁） -->
                 <div class="pt-1 border-t border-gray-100">
                   <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
@@ -4741,7 +4825,7 @@
           ctx.textBaseline = 'top';
           ctx.textAlign = 'left';
 
-          const lines = (content || '').split('\n');
+          const lines = layoutTextLines(layer, content, fontStack);
           let naturalWidthPx = 0;
           const measuredLines = lines.map(line => {
             const chars = Array.from(line);
@@ -4754,7 +4838,12 @@
             return { chars, width: lineW };
           });
 
-          const naturalHeightPx = Math.max(fontSizePx, lines.length * lineHeightPx);
+          let naturalHeightPx = Math.max(fontSizePx, lines.length * lineHeightPx);
+          if (layer.verticalText) {
+            naturalWidthPx = lines.length * lineHeightPx;
+            const maxChars = Math.max(1, ...measuredLines.map(l => l.chars.length));
+            naturalHeightPx = maxChars * (fontSizePx + letterSpacingPx);
+          }
           naturalWidthPx = Math.max(4 * scaleX, naturalWidthPx);
 
           const targetWMm = fit.widthMm;
@@ -4770,6 +4859,23 @@
           const stretchY = fit.scale;
 
           const drawTextLines = (targetCtx, originX, originY) => {
+            if (layer.verticalText) {
+              const colWPx = lineHeightPx;
+              const charAdvancePx = fontSizePx + letterSpacingPx;
+              measuredLines.forEach((lineObj, colIdx) => {
+                const colCenterX = originX + naturalWidthPx - (colIdx + 0.5) * colWPx;
+                lineObj.chars.forEach((ch, charIdx) => {
+                  const chW = targetCtx.measureText(ch).width;
+                  const cx = colCenterX - chW / 2;
+                  const cy = originY + charIdx * charAdvancePx;
+                  if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                    targetCtx.strokeText(ch, cx, cy);
+                  }
+                  targetCtx.fillText(ch, cx, cy);
+                });
+              });
+              return;
+            }
             measuredLines.forEach((lineObj, lineIdx) => {
               let cursorX = originX;
               if (anchor === 'center') cursorX += (naturalWidthPx - lineObj.width) / 2;
@@ -5998,7 +6104,7 @@
             const { content, anchor, fontStack, natDims, fit, targetWMm, targetHMm, boxLeftMm } = cachedTextMeta;
             const textRgb = hexToRgb(layer.color);
 
-            const lines = content.split('\n');
+            const lines = layoutTextLines(layer, content, fontStack);
             const lineHeightMm = layer.fontSizeMm * (layer.lineHeightRatio || 1.2);
             const stretchX = fit.condense * fit.scale;
             const stretchY = fit.scale;
@@ -6010,6 +6116,41 @@
               const ascenderRatio = (vectorFont.ascender || 880) / unitsPerEm;
 
               const drawVectorPass = (dxMm, dyMm, rgb, withBoldStroke) => {
+                if (layer.verticalText) {
+                  const colWMm = lineHeightMm;
+                  const charAdvanceMm = layer.fontSizeMm + fit.letterSpacingMm;
+                  lines.forEach((line, colIdx) => {
+                    const colCenterXMm = fit.baseWidthMm - (colIdx + 0.5) * colWMm;
+                    Array.from(line).forEach((ch, charIdx) => {
+                      const glyph = vectorFont.charToGlyph(ch);
+                      const advMm = ((glyph.advanceWidth || unitsPerEm * 0.5) / unitsPerEm) * layer.fontSizeMm;
+                      const cursorXMm = colCenterXMm - advMm / 2;
+                      const baselineYMm = charIdx * charAdvanceMm + layer.fontSizeMm * ascenderRatio;
+                      const rawPath = glyph.getPath(0, 0, layer.fontSizeMm);
+                      rawPath.commands.forEach(cmd => {
+                        if (cmd.x !== undefined) cmd.x = boxLeftMm + dxMm + (cursorXMm + cmd.x) * stretchX;
+                        if (cmd.y !== undefined) cmd.y = layer.yMm + dyMm + (baselineYMm + cmd.y) * stretchY;
+                        if (cmd.x1 !== undefined) cmd.x1 = boxLeftMm + dxMm + (cursorXMm + cmd.x1) * stretchX;
+                        if (cmd.y1 !== undefined) cmd.y1 = layer.yMm + dyMm + (baselineYMm + cmd.y1) * stretchY;
+                        if (cmd.x2 !== undefined) cmd.x2 = boxLeftMm + dxMm + (cursorXMm + cmd.x2) * stretchX;
+                        if (cmd.y2 !== undefined) cmd.y2 = layer.yMm + dyMm + (baselineYMm + cmd.y2) * stretchY;
+                      });
+                      drawOpenTypePathToPdf(doc, rawPath, rgb);
+                      if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                        const sRgb = hexToRgb(layer.textStrokeColor || '#000000');
+                        doc.setDrawColor(sRgb.r, sRgb.g, sRgb.b);
+                        doc.setLineWidth(layer.textStrokeWidthMm);
+                        doc.setLineJoin('round');
+                        doc.stroke();
+                      } else if (withBoldStroke) {
+                        doc.setDrawColor(rgb.r, rgb.g, rgb.b);
+                        doc.setLineWidth(layer.fontSizeMm * 0.032 * fit.scale);
+                        doc.stroke();
+                      }
+                    });
+                  });
+                  return;
+                }
                 lines.forEach((line, lineIdx) => {
                   const chars = Array.from(line);
                   let lineWMm = 0;
@@ -6073,7 +6214,8 @@
                 layer.fitWidthEnabled, layer.fitMaxWidthMm, layer.fitMinCondense, fit.scale, fit.condense, fit.letterSpacingMm, targetWMm, targetHMm,
                 layer.shadowEnabled, layer.shadowColor, layer.shadowOpacity,
                 layer.shadowBlurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY,
-                layer.textStrokeEnabled, layer.textStrokeColor, layer.textStrokeWidthMm
+                layer.textStrokeEnabled, layer.textStrokeColor, layer.textStrokeWidthMm,
+                layer.verticalText, layer.wrapEnabled, layer.wrapWidthMm
               ].join('|');
               const cachedStaticText = staticTextCacheKey ? pdfStaticTextCache.get(staticTextCacheKey) : null;
               if (cachedStaticText) {
@@ -6104,20 +6246,36 @@
               iCtx.textBaseline = 'top';
               iCtx.translate(padPx, padPx);
               if (stretchX !== 1 || stretchY !== 1) iCtx.scale(stretchX, stretchY);
-              lines.forEach((line, idx) => {
-                let cx = 0;
-                const chars = Array.from(line);
-                const lw = chars.reduce((acc, ch, i) => acc + iCtx.measureText(ch).width + (i < chars.length - 1 ? letterSpPx : 0), 0);
-                if (anchor === 'center') cx = (fit.baseWidthMm * hiScale - lw) / 2;
-                else if (anchor === 'right') cx = fit.baseWidthMm * hiScale - lw;
-                chars.forEach(ch => {
-                  if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
-                    iCtx.strokeText(ch, cx, idx * lineHPx);
-                  }
-                  iCtx.fillText(ch, cx, idx * lineHPx);
-                  cx += iCtx.measureText(ch).width + letterSpPx;
+              if (layer.verticalText) {
+                const colWPx = lineHPx;
+                const charAdvancePx = fontSizePx + letterSpPx;
+                lines.forEach((line, colIdx) => {
+                  const colCenterX = fit.baseWidthMm * hiScale - (colIdx + 0.5) * colWPx;
+                  Array.from(line).forEach((ch, charIdx) => {
+                    const cx = colCenterX - iCtx.measureText(ch).width / 2;
+                    const cy = charIdx * charAdvancePx;
+                    if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                      iCtx.strokeText(ch, cx, cy);
+                    }
+                    iCtx.fillText(ch, cx, cy);
+                  });
                 });
-              });
+              } else {
+                lines.forEach((line, idx) => {
+                  let cx = 0;
+                  const chars = Array.from(line);
+                  const lw = chars.reduce((acc, ch, i) => acc + iCtx.measureText(ch).width + (i < chars.length - 1 ? letterSpPx : 0), 0);
+                  if (anchor === 'center') cx = (fit.baseWidthMm * hiScale - lw) / 2;
+                  else if (anchor === 'right') cx = fit.baseWidthMm * hiScale - lw;
+                  chars.forEach(ch => {
+                    if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                      iCtx.strokeText(ch, cx, idx * lineHPx);
+                    }
+                    iCtx.fillText(ch, cx, idx * lineHPx);
+                    cx += iCtx.measureText(ch).width + letterSpPx;
+                  });
+                });
+              }
               const tmpCanvas = document.createElement('canvas');
               tmpCanvas.width = innerW;
               tmpCanvas.height = innerH;
