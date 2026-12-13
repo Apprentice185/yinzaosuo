@@ -173,16 +173,22 @@
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
 
         <!-- 卡片 1：项目与画布设置 -->
-        <section class="bg-apple-card rounded-2xl border border-apple-border p-4 shadow-2xs space-y-3.5">
+        <section class="bg-apple-card rounded-2xl border border-apple-border p-4 shadow-2xs">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
+            <button type="button" onclick="togglePanelSection('canvasSettings')" title="折叠 / 展开"
+              class="flex items-center gap-1.5 cursor-pointer text-left">
+              <span id="canvasSettingsChevron" class="inline-flex transition-transform duration-200">
+                <i data-lucide="chevron-down" class="w-4 h-4 text-apple-subtext"></i>
+              </span>
               <i data-lucide="sliders" class="w-4 h-4 text-apple-blue"></i>
               <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">基础画布设置</h2>
-            </div>
+            </button>
             <span id="pixelInfoBadge" class="text-[11px] font-mono text-apple-subtext bg-gray-100 px-2 py-0.5 rounded-md">
               1772 × 1181 px @ 300 PPI
             </span>
           </div>
+
+          <div id="canvasSettingsBody" class="mt-3.5 space-y-3.5">
 
           <!-- 项目名称 & 全局单位 -->
           <div class="grid grid-cols-12 gap-2.5">
@@ -270,34 +276,41 @@
             </div>
           </div>
 
-          <!-- PDF 文字导出方式 -->
-          <div class="pt-2 border-t border-gray-100">
-            <label class="inline-flex items-start gap-1.5 text-[11px] text-apple-text cursor-pointer">
+          <!-- PDF 导出选项 -->
+          <div class="pt-2 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-1">
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-text cursor-pointer"
+              title="文字按所选字体以 600 PPI 写入 PDF，与预览一致；取消则用矢量轮廓（仅思源黑体）">
               <input type="checkbox" id="pdfTextFidelityCheck" checked
                 onchange="state.pdfTextFidelity = this.checked"
-                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue mt-0.5" />
-              <span>PDF 文字使用所选字体（600 PPI 高清图，与预览一致）<span class="text-apple-subtext">；取消则用矢量轮廓（仅思源黑体，字体可能与所选不一致）</span></span>
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+              <span>PDF 使用所选字体</span>
             </label>
-            <label class="inline-flex items-start gap-1.5 text-[11px] text-apple-text cursor-pointer mt-2">
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-text cursor-pointer"
+              title="超过 600 PPI 的图片自动缩放；大照片以高质量 JPEG 重编码，透明图保持无损">
               <input type="checkbox" id="pdfImageOptimizationCheck" checked
                 onchange="state.pdfImageOptimization = this.checked"
-                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue mt-0.5" />
-              <span>PDF 图片体积优化<span class="text-apple-subtext">（超过 600 PPI 自动缩放；大照片以高质量 JPEG 重编码，透明图保持无损）</span></span>
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+              <span>PDF 图片优化</span>
             </label>
+          </div>
           </div>
         </section>
 
         <!-- 卡片 2：添加内容元素（图层入口） -->
-        <section class="bg-apple-card rounded-2xl border border-apple-border p-3.5 shadow-2xs space-y-2.5">
+        <section class="bg-apple-card rounded-2xl border border-apple-border p-3.5 shadow-2xs">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
+            <button type="button" onclick="togglePanelSection('addElements')" title="折叠 / 展开"
+              class="flex items-center gap-1.5 cursor-pointer text-left">
+              <span id="addElementsChevron" class="inline-flex transition-transform duration-200">
+                <i data-lucide="chevron-down" class="w-4 h-4 text-apple-subtext"></i>
+              </span>
               <i data-lucide="layers-3" class="w-4 h-4 text-apple-blue"></i>
               <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">添加内容元素</h2>
-            </div>
+            </button>
             <span id="layerCountBadge" class="text-[11px] text-apple-subtext">2 个图层</span>
           </div>
 
-          <div class="grid grid-cols-5 gap-1.5">
+          <div id="addElementsBody" class="grid grid-cols-5 gap-1.5 mt-2.5">
             <button type="button" onclick="addTextLayer()"
               class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 hover:text-apple-blue text-xs font-medium text-apple-text transition cursor-pointer">
               <i data-lucide="type" class="w-4 h-4 text-apple-blue"></i>
@@ -477,6 +490,16 @@
     // 记录各色板的展开/收起状态（默认全部折叠为单行）
     const paletteExpandedMap = {};
 
+    // 左侧面板折叠状态（基础画布设置 / 添加内容元素，本次会话内保留）
+    const panelSectionCollapsed = { canvasSettings: false, addElements: false };
+    function togglePanelSection(key) {
+      panelSectionCollapsed[key] = !panelSectionCollapsed[key];
+      const body = document.getElementById(key + 'Body');
+      const chevron = document.getElementById(key + 'Chevron');
+      if (body) body.classList.toggle('hidden', panelSectionCollapsed[key]);
+      if (chevron) chevron.style.transform = panelSectionCollapsed[key] ? 'rotate(-90deg)' : '';
+    }
+
     // 画布交互（移动 + 8向手柄缩放）状态
     const interactState = {
       mode: 'none', // 'none' | 'move' | 'resize'
@@ -489,6 +512,7 @@
       origWMm: 0,
       origHMm: 0,
       origFontSizeMm: 0,
+      origFitMaxWidthMm: 0,
       multiOrigPositions: {},
       previewScale: 1
     };
@@ -586,6 +610,84 @@
       };
     }
 
+    function getTextFontStack(layer) {
+      return layer.customFont && layer.customFont.trim()
+        ? `"${layer.customFont.trim()}", ${layer.fontFamily}`
+        : layer.fontFamily;
+    }
+
+    // 自动适配框宽：短文字保持原字号不放大；超宽时依次收紧字距、横向压缩（有下限）、
+    // 等比缩小字号，高度同步缩小，永不把文字压扁。预览 / JPG / PNG / PDF 共用同一计算。
+    function computeTextFit(layer, content, fontStack) {
+      const stack = fontStack || getTextFontStack(layer);
+      const origSpacing = layer.letterSpacingMm || 0;
+      const natDims = measureTextDimensionsMm(content, layer.fontSizeMm, origSpacing, layer.lineHeightRatio || 1.2, layer.fontWeight, stack);
+      const base = {
+        enabled: !!layer.fitWidthEnabled,
+        adjusted: false,
+        stage: 'none',
+        scale: 1,
+        condense: 1,
+        letterSpacingMm: origSpacing,
+        baseWidthMm: natDims.widthMm,
+        widthMm: natDims.widthMm,
+        heightMm: natDims.heightMm,
+        natDims,
+        effectiveFontSizeMm: layer.fontSizeMm
+      };
+      const maxW = Number(layer.fitMaxWidthMm) || 0;
+      if (!base.enabled || !(maxW > 0) || natDims.widthMm <= maxW) return base;
+
+      let spacing = origSpacing;
+      let baseW = natDims.widthMm;
+      if (origSpacing > 0) {
+        const zeroDims = measureTextDimensionsMm(content, layer.fontSizeMm, 0, layer.lineHeightRatio || 1.2, layer.fontWeight, stack);
+        if (zeroDims.widthMm <= maxW) {
+          const ratio = (maxW - zeroDims.widthMm) / Math.max(0.001, natDims.widthMm - zeroDims.widthMm);
+          spacing = origSpacing * Math.min(1, Math.max(0, ratio));
+          return { ...base, adjusted: true, stage: 'spacing', letterSpacingMm: spacing, baseWidthMm: maxW, widthMm: maxW };
+        }
+        spacing = 0;
+        baseW = zeroDims.widthMm;
+      }
+
+      const minCondense = Math.min(1, Math.max(0.5, Number(layer.fitMinCondense ?? 0.8) || 0.8));
+      const needed = maxW / baseW;
+      if (needed >= minCondense) {
+        return { ...base, adjusted: true, stage: 'condense', condense: needed, letterSpacingMm: spacing, baseWidthMm: baseW, widthMm: maxW };
+      }
+      const scale = needed / minCondense;
+      return {
+        ...base, adjusted: true, stage: 'scale', condense: minCondense, scale,
+        letterSpacingMm: spacing, baseWidthMm: baseW, widthMm: maxW,
+        heightMm: natDims.heightMm * scale,
+        effectiveFontSizeMm: layer.fontSizeMm * scale
+      };
+    }
+
+    function formatTextFitStatus(layer, fit, unit) {
+      if (!fit || !fit.enabled) return { text: '', warn: false };
+      if (fit.stage === 'none') return { text: '当前条未调整（原字号）', warn: false };
+      if (fit.stage === 'spacing') return { text: '当前条已收紧字距', warn: false };
+      if (fit.stage === 'condense') return { text: `当前条横向压缩至 ${Math.round(fit.condense * 100)}%`, warn: false };
+      const warn = fit.scale < 0.5;
+      return {
+        text: `当前条缩放 ${Math.round(fit.scale * 100)}% · 等效字号 ${formatDisplayNum(fit.effectiveFontSizeMm, unit)}${unit}` + (warn ? '，建议加宽最大宽度' : ''),
+        warn
+      };
+    }
+
+    function updateTextFitStatus() {
+      const layer = state.layers.find(l => l.id === state.selectedLayerId);
+      if (!layer || layer.type !== 'text') return;
+      const el = document.getElementById(`textFitStatus_${layer.id}`);
+      if (!el) return;
+      const fit = computeTextFit(layer, getActiveTextForLayer(layer, state.currentPage));
+      const status = formatTextFitStatus(layer, fit, state.unit);
+      el.textContent = status.text;
+      el.className = `text-[11px] ${status.warn ? 'text-amber-600 font-medium' : 'text-apple-subtext'}`;
+    }
+
     // =========================================================================
     // 2. 初始化默认图层（仅保留居中放置的主标题与副标题，默认折叠）
     // =========================================================================
@@ -631,9 +733,9 @@
         rotation: 0,
         flipX: false,
         flipY: false,
-        constrainBox: false,
-        boxWidthMm: 90,
-        boxHeightMm: 22
+        fitWidthEnabled: false,
+        fitMaxWidthMm: 90,
+        fitMinCondense: 0.8
       };
 
       const subTitleLayer = {
@@ -658,9 +760,9 @@
         rotation: 0,
         flipX: false,
         flipY: false,
-        constrainBox: false,
-        boxWidthMm: 90,
-        boxHeightMm: 14
+        fitWidthEnabled: false,
+        fitMaxWidthMm: 90,
+        fitMinCondense: 0.8
       };
 
       state.layers = [mainTitleLayer, subTitleLayer];
@@ -928,9 +1030,9 @@
         rotation: 0,
         flipX: false,
         flipY: false,
-        constrainBox: false,
-        boxWidthMm: 60,
-        boxHeightMm: 15
+        fitWidthEnabled: false,
+        fitMaxWidthMm: 60,
+        fitMinCondense: 0.8
       };
       applyShadowDefaults(newLayer);
       state.layers.push(newLayer);
@@ -1055,9 +1157,9 @@
         const fontStack = layer.customFont && layer.customFont.trim()
           ? `"${layer.customFont.trim()}", ${layer.fontFamily}`
           : layer.fontFamily;
-        const dims = measureTextDimensionsMm(content, layer.fontSizeMm, layer.letterSpacingMm || 0, layer.lineHeightRatio || 1.2, layer.fontWeight, fontStack);
-        const w = layer.constrainBox ? layer.boxWidthMm : dims.widthMm;
-        const h = layer.constrainBox ? layer.boxHeightMm : dims.heightMm;
+        const fit = computeTextFit(layer, content, fontStack);
+        const w = fit.widthMm;
+        const h = fit.heightMm;
         let left = layer.xMm;
         if (layer.anchor === 'center') left = layer.xMm - w / 2;
         else if (layer.anchor === 'right') left = layer.xMm - w;
@@ -1563,9 +1665,13 @@
     function renderLayerProperties(layer) {
       if (!layer) {
         return `
-          <div class="bg-white/60 border border-dashed border-apple-border rounded-2xl p-6 text-center">
-            <p class="text-xs text-apple-subtext">未选中图层，点击上方图层列表或画布中的元素进行编辑</p>
-          </div>
+          <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center justify-between gap-2">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">属性调整</h2>
+              <span class="text-[11px] text-apple-subtext">当前：未选中</span>
+            </div>
+            <p class="text-xs text-apple-subtext text-center p-6">点击上方图层列表或画布中的元素进行编辑</p>
+          </section>
         `;
       }
 
@@ -1582,6 +1688,8 @@
           ? layer.customFont.trim()
           : (activeFontObj ? activeFontObj.label.split('/')[0].trim() : '默认字体');
         const styleSummary = `${fontShortName} · ${formatDisplayNum(layer.fontSizeMm, u)}${u} · (${formatDisplayNum(layer.xMm, u)}, ${formatDisplayNum(layer.yMm, u)})`;
+        const currentFit = computeTextFit(layer, getActiveTextForLayer(layer, state.currentPage));
+        const fitStatus = formatTextFitStatus(layer, currentFit, u);
         bodyHtml = `
                 <!-- 内容与变量切换 -->
                 <div>
@@ -1733,29 +1841,33 @@
                   </div>
                 </div>
 
-                <!-- 限制文字对象宽高（拉伸适配） -->
+                <!-- 自动适配框宽（变量长短不一时自动收字距/横压/缩字号，不压扁） -->
                 <div class="pt-1 border-t border-gray-100">
                   <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
-                    <input type="checkbox" ${layer.constrainBox ? 'checked' : ''}
-                      onchange="updateLayerProp('${layer.id}', 'constrainBox', this.checked, false, true)"
+                    <input type="checkbox" ${layer.fitWidthEnabled ? 'checked' : ''}
+                      onchange="updateLayerProp('${layer.id}', 'fitWidthEnabled', this.checked, false, true)"
                       class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
-                    <span>限制文字对象宽高（自动拉伸适应尺寸）</span>
+                    <span>自动适配框宽</span>
                   </label>
-                  ${layer.constrainBox ? `
+                  ${layer.fitWidthEnabled ? `
                     <div class="grid grid-cols-2 gap-2 mt-2 pl-5">
                       <div>
-                        <label class="block text-[11px] text-apple-subtext mb-0.5">限定宽度 (${u})</label>
-                        <input type="number" step="any" min="1" id="input_boxW_${layer.id}" value="${formatDisplayNum(layer.boxWidthMm, u)}"
-                          onchange="updateLayerProp('${layer.id}', 'boxWidthMm', this.value, true)"
+                        <label class="block text-[11px] text-apple-subtext mb-0.5">最大宽度 (${u})</label>
+                        <input type="number" step="any" min="1" id="input_fitMaxW_${layer.id}" value="${formatDisplayNum(layer.fitMaxWidthMm || 60, u)}"
+                          onchange="updateLayerProp('${layer.id}', 'fitMaxWidthMm', Math.max(1, fromDisplayUnit(this.value)), false, true)"
                           class="w-full px-2 py-1 text-xs font-mono bg-blue-50/40 border border-blue-200 rounded-lg focus:outline-none focus:border-apple-blue" />
                       </div>
                       <div>
-                        <label class="block text-[11px] text-apple-subtext mb-0.5">限定高度 (${u})</label>
-                        <input type="number" step="any" min="1" id="input_boxH_${layer.id}" value="${formatDisplayNum(layer.boxHeightMm, u)}"
-                          onchange="updateLayerProp('${layer.id}', 'boxHeightMm', this.value, true)"
+                        <label class="block text-[11px] text-apple-subtext mb-0.5">横向压缩下限 %</label>
+                        <input type="number" step="5" min="50" max="100" value="${Math.round((layer.fitMinCondense ?? 0.8) * 100)}"
+                          onchange="updateLayerProp('${layer.id}', 'fitMinCondense', Math.min(1, Math.max(0.5, (parseFloat(this.value) || 80) / 100)), false, true)"
                           class="w-full px-2 py-1 text-xs font-mono bg-blue-50/40 border border-blue-200 rounded-lg focus:outline-none focus:border-apple-blue" />
                       </div>
                     </div>
+                    <p class="mt-1.5 pl-5">
+                      <span id="textFitStatus_${layer.id}" class="text-[11px] ${fitStatus.warn ? 'text-amber-600 font-medium' : 'text-apple-subtext'}">${fitStatus.text}</span>
+                    </p>
+                    <p class="text-[11px] text-apple-subtext mt-0.5 pl-5">超宽先收字距、横压、再等比缩字号；短文字不放大</p>
                   ` : ''}
                 </div>
 
@@ -1995,15 +2107,17 @@
 
       return `
         <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-md ${meta.bg} ${meta.color} flex items-center justify-center shrink-0">
-              <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
-            </span>
-            <input type="text" value="${escapeHtml(layer.name)}" title="图层名称"
-              onchange="updateLayerProp('${layer.id}', 'name', this.value, false, true)"
-              class="text-xs font-semibold text-apple-text bg-transparent border-b border-transparent hover:border-gray-300 focus:border-apple-blue focus:outline-none truncate flex-1 min-w-0" />
-            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-200/70 text-apple-subtext shrink-0">${meta.label}属性</span>
-            ${multiCount > 1 ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-100/80 text-apple-blue shrink-0">已多选 ${multiCount} 项</span>` : ''}
+          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text shrink-0">属性调整</h2>
+            <div class="flex items-center gap-1 min-w-0 justify-end">
+              ${multiCount > 1 ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-100/80 text-apple-blue shrink-0">已多选 ${multiCount} 项</span>` : ''}
+              <span class="text-[11px] text-apple-subtext shrink-0">当前：</span>
+              <input type="text" value="${escapeHtml(layer.name)}" title="当前图层（点击可改名）"
+                onchange="updateLayerProp('${layer.id}', 'name', this.value, false, true)"
+                style="width:${Math.min(150, Math.max(24, [...layer.name].length * 12 + 4))}px"
+                class="text-[11px] text-apple-subtext bg-transparent border-b border-transparent hover:border-gray-300 focus:border-apple-blue focus:outline-none truncate text-right min-w-0" />
+              <span class="text-[11px] text-apple-subtext shrink-0">· ${meta.label}</span>
+            </div>
           </div>
           <div class="p-3.5 space-y-3">${bodyHtml}
           </div>
@@ -2257,6 +2371,7 @@
       for (const layer of state.layers) {
         ctx.save();
         let boundsMm = { xMm: layer.xMm, yMm: layer.yMm, wMm: 10, hMm: 10 };
+        let layerTextFit = null;
 
         // 预先计算当前图层包围盒以应用旋转与镜像变换
         if (layer.type === 'image' || layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'line') {
@@ -2267,9 +2382,9 @@
           const fontStack = layer.customFont && layer.customFont.trim()
             ? `"${layer.customFont.trim()}", ${layer.fontFamily}`
             : layer.fontFamily;
-          const natDims = measureTextDimensionsMm(content, layer.fontSizeMm, layer.letterSpacingMm || 0, layer.lineHeightRatio || 1.2, layer.fontWeight, fontStack);
-          const targetWMm = layer.constrainBox ? layer.boxWidthMm : natDims.widthMm;
-          const targetHMm = layer.constrainBox ? layer.boxHeightMm : natDims.heightMm;
+          layerTextFit = computeTextFit(layer, content, fontStack);
+          const targetWMm = layerTextFit.widthMm;
+          const targetHMm = layerTextFit.heightMm;
           let boxLeftMm = layer.xMm;
           if (anchor === 'center') boxLeftMm = layer.xMm - targetWMm / 2;
           else if (anchor === 'right') boxLeftMm = layer.xMm - targetWMm;
@@ -2363,8 +2478,9 @@
         } else if (layer.type === 'text') {
           const content = getActiveTextForLayer(layer, pageIndex);
           const anchor = layer.anchor || 'left';
+          const fit = layerTextFit || computeTextFit(layer, content);
           const fontSizePx = mmToPx(layer.fontSizeMm) * scaleY;
-          const letterSpacingPx = mmToPx(layer.letterSpacingMm) * scaleX;
+          const letterSpacingPx = mmToPx(fit.letterSpacingMm) * scaleX;
           const lineHeightPx = fontSizePx * (layer.lineHeightRatio || 1.2);
           const fontStack = layer.customFont && layer.customFont.trim()
             ? `"${layer.customFont.trim()}", ${layer.fontFamily}`
@@ -2391,10 +2507,8 @@
           const naturalHeightPx = Math.max(fontSizePx, lines.length * lineHeightPx);
           naturalWidthPx = Math.max(4 * scaleX, naturalWidthPx);
 
-          const naturalWidthMm = pxToMm(naturalWidthPx / scaleX);
-          const naturalHeightMm = pxToMm(naturalHeightPx / scaleY);
-          const targetWMm = layer.constrainBox ? layer.boxWidthMm : naturalWidthMm;
-          const targetHMm = layer.constrainBox ? layer.boxHeightMm : naturalHeightMm;
+          const targetWMm = fit.widthMm;
+          const targetHMm = fit.heightMm;
 
           let boxLeftMm = layer.xMm;
           if (anchor === 'center') boxLeftMm = layer.xMm - targetWMm / 2;
@@ -2402,8 +2516,8 @@
 
           const boxLeftPx = mmToPx(boxLeftMm) * scaleX;
           const boxTopPx = mmToPx(layer.yMm) * scaleY;
-          const stretchX = naturalWidthPx > 0 ? (mmToPx(targetWMm) * scaleX) / naturalWidthPx : 1;
-          const stretchY = naturalHeightPx > 0 ? (mmToPx(targetHMm) * scaleY) / naturalHeightPx : 1;
+          const stretchX = fit.condense * fit.scale;
+          const stretchY = fit.scale;
 
           const drawTextLines = (targetCtx, originX, originY) => {
             measuredLines.forEach((lineObj, lineIdx) => {
@@ -2419,7 +2533,7 @@
           };
 
           ctx.translate(boxLeftPx, boxTopPx);
-          if (layer.constrainBox) {
+          if (stretchX !== 1 || stretchY !== 1) {
             ctx.scale(stretchX, stretchY);
           }
 
@@ -2469,6 +2583,20 @@
           if (!isPrimary) ctx.setLineDash([4, 3]);
           ctx.strokeRect(bx, by, bw, bh);
           ctx.setLineDash([]);
+
+          // 自动适配框宽：淡色虚线标出最大宽度范围
+          if (isPrimary && selLayer && selLayer.type === 'text' && selLayer.fitWidthEnabled && selLayer.fitMaxWidthMm > 0) {
+            const guideWMm = selLayer.fitMaxWidthMm;
+            let guideLeftMm = selLayer.xMm;
+            if ((selLayer.anchor || 'left') === 'center') guideLeftMm = selLayer.xMm - guideWMm / 2;
+            else if (selLayer.anchor === 'right') guideLeftMm = selLayer.xMm - guideWMm;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 113, 227, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 4]);
+            ctx.strokeRect(mmToPx(guideLeftMm) * scaleX, by, mmToPx(guideWMm) * scaleX, bh);
+            ctx.restore();
+          }
 
           // 主选文字锚点基准垂直指示线
           if (isPrimary && selLayer && selLayer.type === 'text') {
@@ -2546,6 +2674,7 @@
         pixelWidth: Math.round(cssW * dpr),
         pixelHeight: Math.round(cssH * dpr)
       });
+      updateTextFitStatus();
     }
 
     // =========================================================================
@@ -2604,6 +2733,7 @@
             interactState.origWMm = b.wMm;
             interactState.origHMm = b.hMm;
             interactState.origFontSizeMm = layer.fontSizeMm || 8;
+            interactState.origFitMaxWidthMm = layer.fitMaxWidthMm || b.wMm;
             return;
           }
         }
@@ -2716,11 +2846,19 @@
           }
 
           if (layer.type === 'text') {
-            if (layer.constrainBox) {
-              layer.xMm = Number(newX.toFixed(2));
-              layer.yMm = Number(newY.toFixed(2));
-              layer.boxWidthMm = Number(newW.toFixed(2));
-              layer.boxHeightMm = Number(newH.toFixed(2));
+            if (layer.fitWidthEnabled) {
+              const anchor = layer.anchor || 'left';
+              if (h.includes('e') || h.includes('w')) {
+                const delta = (h.includes('e') ? dx : -dx) * (anchor === 'center' ? 2 : 1);
+                layer.fitMaxWidthMm = Math.max(1, Number(((interactState.origFitMaxWidthMm || interactState.origWMm) + delta).toFixed(2)));
+                if (anchor === 'left' && h.includes('w')) layer.xMm = Number((interactState.origXMm + dx).toFixed(2));
+                if (anchor === 'right' && h.includes('e')) layer.xMm = Number((interactState.origXMm + dx).toFixed(2));
+              }
+              if (h.includes('n') || h.includes('s')) {
+                const scaleRatio = interactState.origHMm > 0 ? (newH / interactState.origHMm) : 1;
+                layer.fontSizeMm = Math.max(1, Number((interactState.origFontSizeMm * scaleRatio).toFixed(2)));
+                layer.yMm = Number(newY.toFixed(2));
+              }
             } else {
               const scaleRatio = interactState.origHMm > 0 ? (newH / interactState.origHMm) : 1;
               layer.fontSizeMm = Math.max(1, Number((interactState.origFontSizeMm * scaleRatio).toFixed(2)));
@@ -2763,10 +2901,8 @@
       if (elW) elW.value = formatDisplayNum(layer.widthMm, u);
       if (elH) elH.value = formatDisplayNum(layer.heightMm, u);
 
-      const elBoxW = document.getElementById(`input_boxW_${layer.id}`);
-      const elBoxH = document.getElementById(`input_boxH_${layer.id}`);
-      if (elBoxW) elBoxW.value = formatDisplayNum(layer.boxWidthMm, u);
-      if (elBoxH) elBoxH.value = formatDisplayNum(layer.boxHeightMm, u);
+      const elFitMaxW = document.getElementById(`input_fitMaxW_${layer.id}`);
+      if (elFitMaxW) elFitMaxW.value = formatDisplayNum(layer.fitMaxWidthMm || 0, u);
 
       const elFont = document.getElementById(`input_fontSize_${layer.id}`);
       if (elFont) elFont.value = formatDisplayNum(layer.fontSizeMm, u);
@@ -2779,6 +2915,9 @@
       try {
         const serializedLayers = state.layers.map(layer => {
           const copy = { ...layer };
+          delete copy.constrainBox;
+          delete copy.boxWidthMm;
+          delete copy.boxHeightMm;
           if (layer.type === 'image') {
             copy.singleImage = layer.singleImage ? {
               name: layer.singleImage.name,
@@ -2869,6 +3008,15 @@
             if (l.flipX === undefined) l.flipX = false;
             if (l.flipY === undefined) l.flipY = false;
             applyShadowDefaults(l);
+            if (l.type === 'text') {
+              // 旧模板迁移：限制宽高拉伸 -> 自动适配框宽（最大宽度沿用旧限定宽度）
+              if (l.fitWidthEnabled === undefined) l.fitWidthEnabled = !!l.constrainBox;
+              if (!(Number(l.fitMaxWidthMm) > 0)) l.fitMaxWidthMm = Number(l.boxWidthMm) > 0 ? Number(l.boxWidthMm) : 60;
+              if (l.fitMinCondense === undefined) l.fitMinCondense = 0.8;
+              delete l.constrainBox;
+              delete l.boxWidthMm;
+              delete l.boxHeightMm;
+            }
             if (l.type === 'image') {
               if (l.singleImage && l.singleImage.src) {
                 const imgEl = await loadImageFromDataUrl(l.singleImage.src);
@@ -3208,14 +3356,15 @@
             const fontStack = layer.customFont && layer.customFont.trim()
               ? `"${layer.customFont.trim()}", ${layer.fontFamily}`
               : layer.fontFamily;
-            const natDims = measureTextDimensionsMm(content, layer.fontSizeMm, layer.letterSpacingMm || 0, layer.lineHeightRatio || 1.2, layer.fontWeight, fontStack);
-            const targetWMm = layer.constrainBox ? layer.boxWidthMm : natDims.widthMm;
-            const targetHMm = layer.constrainBox ? layer.boxHeightMm : natDims.heightMm;
+            const fit = computeTextFit(layer, content, fontStack);
+            const natDims = fit.natDims;
+            const targetWMm = fit.widthMm;
+            const targetHMm = fit.heightMm;
             let boxLeftMm = layer.xMm;
             if (anchor === 'center') boxLeftMm = layer.xMm - targetWMm / 2;
             else if (anchor === 'right') boxLeftMm = layer.xMm - targetWMm;
             layerBoxMm = { xMm: boxLeftMm, yMm: layer.yMm, wMm: targetWMm, hMm: targetHMm };
-            cachedTextMeta = { content, anchor, fontStack, natDims, targetWMm, targetHMm, boxLeftMm };
+            cachedTextMeta = { content, anchor, fontStack, natDims, fit, targetWMm, targetHMm, boxLeftMm };
           }
 
           if (hasTransform) {
@@ -3347,13 +3496,13 @@
             }
             drawShapeOnce(0, 0, false);
           } else if (layer.type === 'text' && cachedTextMeta) {
-            const { content, anchor, fontStack, natDims, targetWMm, targetHMm, boxLeftMm } = cachedTextMeta;
+            const { content, anchor, fontStack, natDims, fit, targetWMm, targetHMm, boxLeftMm } = cachedTextMeta;
             const textRgb = hexToRgb(layer.color);
 
             const lines = content.split('\n');
             const lineHeightMm = layer.fontSizeMm * (layer.lineHeightRatio || 1.2);
-            const stretchX = (layer.constrainBox && natDims.widthMm > 0) ? (targetWMm / natDims.widthMm) : 1;
-            const stretchY = (layer.constrainBox && natDims.heightMm > 0) ? (targetHMm / natDims.heightMm) : 1;
+            const stretchX = fit.condense * fit.scale;
+            const stretchY = fit.scale;
 
             // 字体保真模式（默认）：以 600 PPI 按所选字体（含本机字体）渲染，与预览一致；
             // 矢量模式：OpenType 真矢量轮廓（仅思源黑体，任意放大锐利）
@@ -3368,14 +3517,14 @@
                   const charWidthsMm = chars.map((ch, cIdx) => {
                     const glyph = vectorFont.charToGlyph(ch);
                     const adv = ((glyph.advanceWidth || unitsPerEm * 0.5) / unitsPerEm) * layer.fontSizeMm;
-                    const sp = cIdx < chars.length - 1 ? (layer.letterSpacingMm || 0) : 0;
+                    const sp = cIdx < chars.length - 1 ? fit.letterSpacingMm : 0;
                     lineWMm += adv + sp;
                     return adv;
                   });
 
                   let cursorXMm = 0;
-                  if (anchor === 'center') cursorXMm = (natDims.widthMm - lineWMm) / 2;
-                  else if (anchor === 'right') cursorXMm = natDims.widthMm - lineWMm;
+                  if (anchor === 'center') cursorXMm = (fit.baseWidthMm - lineWMm) / 2;
+                  else if (anchor === 'right') cursorXMm = fit.baseWidthMm - lineWMm;
 
                   const baselineYMm = lineIdx * lineHeightMm + layer.fontSizeMm * ascenderRatio;
 
@@ -3394,11 +3543,11 @@
 
                     if (withBoldStroke) {
                       doc.setDrawColor(rgb.r, rgb.g, rgb.b);
-                      doc.setLineWidth(layer.fontSizeMm * 0.032);
+                      doc.setLineWidth(layer.fontSizeMm * 0.032 * fit.scale);
                       doc.stroke();
                     }
 
-                    cursorXMm += charWidthsMm[cIdx] + (layer.letterSpacingMm || 0);
+                    cursorXMm += charWidthsMm[cIdx] + fit.letterSpacingMm;
                   });
                 });
               };
@@ -3416,7 +3565,7 @@
               const staticTextCacheKey = layer.useVariable ? null : [
                 layer.id, content, fontStack, layer.fontWeight, layer.fontSizeMm,
                 layer.letterSpacingMm, layer.lineHeightRatio, layer.color, anchor,
-                layer.constrainBox, targetWMm, targetHMm,
+                layer.fitWidthEnabled, layer.fitMaxWidthMm, layer.fitMinCondense, fit.scale, fit.condense, fit.letterSpacingMm, targetWMm, targetHMm,
                 layer.shadowEnabled, layer.shadowColor, layer.shadowOpacity,
                 layer.shadowBlurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY
               ].join('|');
@@ -3438,19 +3587,19 @@
               innerCanvas.height = innerH;
               const iCtx = innerCanvas.getContext('2d');
               const fontSizePx = layer.fontSizeMm * hiScale;
-              const letterSpPx = (layer.letterSpacingMm || 0) * hiScale;
+              const letterSpPx = fit.letterSpacingMm * hiScale;
               const lineHPx = fontSizePx * (layer.lineHeightRatio || 1.2);
               iCtx.font = `${layer.fontWeight} ${fontSizePx}px ${fontStack}`;
               iCtx.fillStyle = layer.color;
               iCtx.textBaseline = 'top';
               iCtx.translate(padPx, padPx);
-              if (layer.constrainBox) iCtx.scale(stretchX, stretchY);
+              if (stretchX !== 1 || stretchY !== 1) iCtx.scale(stretchX, stretchY);
               lines.forEach((line, idx) => {
                 let cx = 0;
                 const chars = Array.from(line);
                 const lw = chars.reduce((acc, ch, i) => acc + iCtx.measureText(ch).width + (i < chars.length - 1 ? letterSpPx : 0), 0);
-                if (anchor === 'center') cx = (natDims.widthMm * hiScale - lw) / 2;
-                else if (anchor === 'right') cx = natDims.widthMm * hiScale - lw;
+                if (anchor === 'center') cx = (fit.baseWidthMm * hiScale - lw) / 2;
+                else if (anchor === 'right') cx = fit.baseWidthMm * hiScale - lw;
                 chars.forEach(ch => {
                   iCtx.fillText(ch, cx, idx * lineHPx);
                   cx += iCtx.measureText(ch).width + letterSpPx;
