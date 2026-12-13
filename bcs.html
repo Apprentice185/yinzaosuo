@@ -121,6 +121,7 @@
 
     <!-- 最右侧：模板导入导出 & 批量导出按钮组 -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <span id="autosaveStatus" class="hidden lg:block text-[11px] text-apple-subtext whitespace-nowrap"></span>
       <div id="exportStatusBadge" class="hidden md:flex items-center gap-1.5 text-xs text-apple-blue bg-blue-50 px-2.5 py-1 rounded-full font-medium">
         <span class="w-2 h-2 rounded-full bg-apple-blue animate-pulse"></span>
         <span id="exportStatusText">正在处理...</span>
@@ -175,6 +176,41 @@
       class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
       <i data-lucide="file-text" class="w-4 h-4 text-apple-blue"></i><span class="flex-1 text-left">导出 PDF</span>
     </button>
+  </div>
+
+  <!-- 自动保存草稿恢复提示 -->
+  <div id="draftBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[70] bg-white rounded-2xl shadow-2xl border border-apple-border px-4 py-3 items-center gap-3 max-w-[92vw]">
+    <i data-lucide="history" class="w-4 h-4 text-apple-blue shrink-0"></i>
+    <p id="draftBannerText" class="text-xs text-apple-text"></p>
+    <button type="button" onclick="restoreDraft()"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium bg-apple-blue text-white hover:bg-apple-blueHover transition cursor-pointer shrink-0">恢复草稿</button>
+    <button type="button" onclick="discardDraft()"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer shrink-0">不用</button>
+  </div>
+
+  <!-- 全页总览弹窗 -->
+  <div id="overviewModal" class="hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-apple-border flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-apple-blue shrink-0"></i>
+          <h2 class="text-sm font-semibold text-apple-text whitespace-nowrap">全页总览</h2>
+          <span id="overviewSummary" class="text-[11px] text-apple-subtext truncate"></span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <label class="inline-flex items-center gap-1.5 text-xs text-apple-text cursor-pointer">
+            <input type="checkbox" id="overviewIssuesOnlyCheck" onchange="renderOverview()"
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>只看异常</span>
+          </label>
+          <button type="button" onclick="closeOverviewModal()" title="关闭"
+            class="p-1.5 rounded-lg text-apple-subtext hover:bg-gray-100 hover:text-apple-text transition cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="overviewGrid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 content-start"></div>
+    </div>
   </div>
 
   <!-- 数据表编辑弹窗 -->
@@ -233,22 +269,22 @@
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
 
         <!-- 卡片 1：项目与画布设置 -->
-        <section class="bg-apple-card rounded-2xl border border-apple-border p-4 shadow-2xs">
-          <div class="flex items-center justify-between">
+        <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-gray-50/80 flex items-center justify-between gap-2">
             <button type="button" onclick="togglePanelSection('canvasSettings')" title="折叠 / 展开"
-              class="flex items-center gap-1.5 cursor-pointer text-left">
-              <span id="canvasSettingsChevron" class="inline-flex transition-transform duration-200">
+              class="flex items-center gap-1.5 cursor-pointer text-left min-w-0">
+              <span id="canvasSettingsChevron" class="inline-flex transition-transform duration-200 shrink-0" style="transform: rotate(-90deg)">
                 <i data-lucide="chevron-down" class="w-4 h-4 text-apple-subtext"></i>
               </span>
-              <i data-lucide="sliders" class="w-4 h-4 text-apple-blue"></i>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">基础画布设置</h2>
+              <i data-lucide="sliders" class="w-4 h-4 text-apple-blue shrink-0"></i>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text whitespace-nowrap">基础画布设置</h2>
             </button>
-            <span id="pixelInfoBadge" class="text-[11px] font-mono text-apple-subtext bg-gray-100 px-2 py-0.5 rounded-md">
-              1772 × 1181 px @ 300 PPI
+            <span id="pixelInfoBadge" class="text-[11px] font-mono text-apple-subtext truncate">
+              150 × 100 mm
             </span>
           </div>
 
-          <div id="canvasSettingsBody" class="mt-3.5 space-y-3.5">
+          <div id="canvasSettingsBody" class="hidden px-4 pt-3.5 pb-4 space-y-3.5">
 
           <!-- 项目名称 & 全局单位 -->
           <div class="grid grid-cols-12 gap-2.5">
@@ -479,6 +515,11 @@
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
+        <button type="button" onclick="openOverviewModal()" title="全部页缩略图与异常检查"
+          class="ml-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white text-apple-text border border-apple-border/80 shadow-2xs hover:bg-gray-50 transition cursor-pointer">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-apple-blue"></i>
+          <span>总览检查</span>
+        </button>
       </div>
     </section>
   </main>
@@ -547,7 +588,7 @@
     const paletteExpandedMap = {};
 
     // 左侧面板折叠状态（基础画布设置，本次会话内保留）
-    const panelSectionCollapsed = { canvasSettings: false };
+    const panelSectionCollapsed = { canvasSettings: true, dataTable: true };
     function togglePanelSection(key) {
       panelSectionCollapsed[key] = !panelSectionCollapsed[key];
       const body = document.getElementById(key + 'Body');
@@ -1066,6 +1107,8 @@
       renderDataTableCard();
       renderPreview();
       initHistory();
+      checkDraftOnLoad();
+      setInterval(autosaveTick, 2500);
 
       window.addEventListener('resize', renderPreview);
     }
@@ -1232,7 +1275,8 @@
     function updatePixelBadge() {
       const pxW = Math.round(mmToPx(state.canvasWidthMm));
       const pxH = Math.round(mmToPx(state.canvasHeightMm));
-      document.getElementById('pixelInfoBadge').textContent = `${pxW} × ${pxH} px @ 300 PPI`;
+      document.getElementById('pixelInfoBadge').textContent =
+        `${formatDisplayNum(state.canvasWidthMm, 'mm')} × ${formatDisplayNum(state.canvasHeightMm, 'mm')} mm · ${pxW} × ${pxH} px`;
     }
 
     // 参考背景图上传与透明度调节
@@ -1871,7 +1915,7 @@
       if (!columns.length || !rows.length) return warnings;
       columns.forEach((col, ci) => {
         const layer = getBoundLayerForColumn(col.id);
-        if (!layer) return;
+        if (!layer || col.muteEmpty) return;
         const emptyRows = [];
         rows.forEach((row, ri) => { if (!String(row[ci] ?? '').trim()) emptyRows.push(ri + 1); });
         if (emptyRows.length) {
@@ -1913,19 +1957,25 @@
       const hasData = columns.length > 0;
       const boundCount = columns.filter(c => getBoundLayerForColumn(c.id)).length;
       const warnings = getDataWarnings();
+      const collapsed = panelSectionCollapsed.dataTable;
       container.innerHTML = `
         <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-gray-50/80 ${hasData ? 'border-b border-apple-border/70' : ''} flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <i data-lucide="table-2" class="w-4 h-4 text-apple-blue"></i>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">数据表</h2>
-              ${hasData ? `<span class="text-[11px] text-apple-subtext">${rows.length} 行 × ${columns.length} 列 · 已绑 ${boundCount}</span>` : ''}
-            </div>
+          <div class="px-3.5 py-2.5 bg-gray-50/80 flex items-center justify-between gap-2">
+            <button type="button" onclick="togglePanelSection('dataTable')" title="折叠 / 展开"
+              class="flex items-center gap-1.5 cursor-pointer text-left min-w-0">
+              <span id="dataTableChevron" class="inline-flex transition-transform duration-200 shrink-0" style="${collapsed ? 'transform: rotate(-90deg)' : ''}">
+                <i data-lucide="chevron-down" class="w-4 h-4 text-apple-subtext"></i>
+              </span>
+              <i data-lucide="table-2" class="w-4 h-4 text-apple-blue shrink-0"></i>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text whitespace-nowrap">数据表</h2>
+              ${hasData ? `<span class="text-[11px] text-apple-subtext truncate">${rows.length} 行 × ${columns.length} 列 · 已绑 ${boundCount}</span>` : ''}
+              ${warnings.length ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-semibold shrink-0" title="${escapeHtml(warnings.join('；'))}"><i data-lucide="alert-triangle" class="w-3 h-3"></i>${warnings.length}</span>` : ''}
+            </button>
             <button type="button" onclick="openDataTableModal()"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-100 transition cursor-pointer">${hasData ? '编辑' : '导入数据'}</button>
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-100 transition cursor-pointer shrink-0">${hasData ? '编辑' : '导入数据'}</button>
           </div>
           ${hasData ? `
-          <div class="px-3.5 py-2.5 space-y-1.5">
+          <div id="dataTableBody" class="${collapsed ? 'hidden' : ''} px-3.5 py-2.5 space-y-1.5 border-t border-apple-border/70">
             ${columns.map(col => {
               const layer = getBoundLayerForColumn(col.id);
               return `<p class="text-[11px] truncate"><span class="font-medium text-apple-text">${escapeHtml(col.name)}</span> <span class="text-apple-subtext">→ ${layer ? escapeHtml(layer.name) : '未绑定'}</span></p>`;
@@ -1999,6 +2049,11 @@
               <option value="" ${!bound ? 'selected' : ''}>不绑定</option>
               ${textLayers.map(l => `<option value="${l.id}" ${bound && bound.id === l.id ? 'selected' : ''}>→ ${escapeHtml(l.name)}</option>`).join('')}
             </select>
+            <label class="inline-flex items-center gap-1 mt-1 text-[10px] text-apple-subtext cursor-pointer">
+              <input type="checkbox" ${col.muteEmpty ? 'checked' : ''} onchange="toggleColumnMute('${col.id}', this.checked)"
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue w-3 h-3" />
+              <span>空值不提醒</span>
+            </label>
           </th>`;
       }).join('');
       const bodyRows = rows.map((row, ri) => `
@@ -2050,7 +2105,7 @@
       for (let i = 0; i < colCount; i++) {
         const name = (headerRow && headerRow[i]) ? headerRow[i] : `列${i + 1}`;
         const old = oldByName.get(name);
-        columns.push({ id: old ? old.id : newDataColumnId(), name });
+        columns.push({ id: old ? old.id : newDataColumnId(), name, muteEmpty: !!(old && old.muteEmpty) });
       }
       state.dataTable = {
         columns,
@@ -2152,10 +2207,239 @@
       renderDataTableModal();
       refreshAfterDataChange(true);
     }
+    function toggleColumnMute(colId, muted) {
+      const col = state.dataTable.columns.find(c => c.id === colId);
+      if (!col) return;
+      col.muteEmpty = !!muted;
+      commitHistory();
+      refreshAfterDataChange(false);
+    }
     function setExportNameColumn(colId) {
       state.exportNameColumnId = colId || null;
       commitHistory();
       renderDataTableCard();
+    }
+
+    // =========================================================================
+    // 6.6 自动保存草稿（IndexedDB，刷新/崩溃可恢复）
+    // =========================================================================
+    let draftPendingDecision = true;
+    let lastAutosaveKey = null;
+    let pendingDraft = null;
+
+    function idbOpen() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('bcs-autosave', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('kv');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbGet(key) {
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const req = db.transaction('kv').objectStore('kv').get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbSet(key, val) {
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function idbDelete(key) {
+      const db = await idbOpen();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function autosaveTick() {
+      if (draftPendingDecision) return;
+      try {
+        const snap = takeSnapshot();
+        const key = snapshotKey(snap);
+        if (key === lastAutosaveKey) return;
+        await idbSet('draft', { savedAt: Date.now(), snap });
+        lastAutosaveKey = key;
+        const el = document.getElementById('autosaveStatus');
+        if (el) {
+          const d = new Date();
+          el.textContent = `已自动保存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+      } catch (e) { /* 自动保存失败不打扰编辑 */ }
+    }
+
+    async function checkDraftOnLoad() {
+      lastAutosaveKey = snapshotKey(takeSnapshot());
+      try {
+        const draft = await idbGet('draft');
+        if (!draft || !draft.snap || Date.now() - draft.savedAt > 7 * 24 * 3600 * 1000) {
+          draftPendingDecision = false;
+          return;
+        }
+        if (snapshotKey(draft.snap) === lastAutosaveKey) {
+          draftPendingDecision = false;
+          return;
+        }
+        pendingDraft = draft;
+        const d = new Date(draft.savedAt);
+        const when = `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const rows = draft.snap.dataTable && draft.snap.dataTable.rows ? draft.snap.dataTable.rows.length : 0;
+        document.getElementById('draftBannerText').textContent =
+          `发现自动保存的草稿：${draft.snap.projectName || '未命名项目'}（${when}${rows ? `，数据表 ${rows} 行` : ''}）`;
+        const banner = document.getElementById('draftBanner');
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+        lucide.createIcons();
+      } catch (e) {
+        draftPendingDecision = false;
+      }
+    }
+
+    async function restoreDraft() {
+      if (!pendingDraft) return;
+      const draft = pendingDraft;
+      pendingDraft = null;
+      hideDraftBanner();
+      await restoreSnapshot(draft.snap);
+      commitHistory();
+      draftPendingDecision = false;
+      lastAutosaveKey = snapshotKey(takeSnapshot());
+      showToast('草稿已恢复', 'success');
+    }
+    async function discardDraft() {
+      pendingDraft = null;
+      hideDraftBanner();
+      draftPendingDecision = false;
+      try { await idbDelete('draft'); } catch (e) {}
+      lastAutosaveKey = null;
+    }
+    function hideDraftBanner() {
+      const banner = document.getElementById('draftBanner');
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 6.7 全页总览 + 异常检查
+    // =========================================================================
+    let overviewRenderToken = 0;
+
+    function checkPageIssues(page) {
+      const issues = [];
+      const W = state.canvasWidthMm, H = state.canvasHeightMm;
+      for (const layer of state.layers) {
+        if (layer.type === 'text') {
+          const boundCol = getBoundColumnForLayer(layer);
+          const isVar = !!boundCol || layer.useVariable;
+          const txt = getActiveTextForLayer(layer, page);
+          if (isVar && !String(txt).trim() && !(boundCol && boundCol.muteEmpty)) {
+            issues.push(`「${layer.name}」为空`);
+            continue;
+          }
+          if (!String(txt).trim()) continue;
+          const fit = computeTextFit(layer, txt);
+          if (layer.fitWidthEnabled && fit.scale < 0.5) {
+            issues.push(`「${layer.name}」缩放 ${Math.round(fit.scale * 100)}%`);
+          }
+          let left = layer.xMm;
+          if (layer.anchor === 'center') left = layer.xMm - fit.widthMm / 2;
+          else if (layer.anchor === 'right') left = layer.xMm - fit.widthMm;
+          if (left < -0.5 || left + fit.widthMm > W + 0.5 || layer.yMm < -0.5 || layer.yMm + fit.heightMm > H + 0.5) {
+            issues.push(`「${layer.name}」超出画布`);
+          }
+        } else if (layer.type === 'image') {
+          if (layer.useVariable && layer.variableImages.length && page > layer.variableImages.length) {
+            issues.push(`「${layer.name}」缺图`);
+          }
+          if (layer.xMm < -0.5 || layer.yMm < -0.5
+            || layer.xMm + (layer.widthMm || 0) > W + 0.5
+            || layer.yMm + (layer.heightMm || 0) > H + 0.5) {
+            issues.push(`「${layer.name}」超出画布`);
+          }
+        } else {
+          if (layer.xMm < -0.5 || layer.yMm < -0.5
+            || layer.xMm + (layer.widthMm || 0) > W + 0.5
+            || layer.yMm + (layer.heightMm || 0) > H + 0.5) {
+            issues.push(`「${layer.name}」超出画布`);
+          }
+        }
+      }
+      return [...new Set(issues)];
+    }
+
+    function openOverviewModal() {
+      const modal = document.getElementById('overviewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderOverview();
+      lucide.createIcons();
+    }
+    function closeOverviewModal() {
+      overviewRenderToken++;
+      const modal = document.getElementById('overviewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function gotoOverviewPage(page) {
+      closeOverviewModal();
+      jumpToPage(page);
+    }
+
+    async function renderOverview() {
+      const token = ++overviewRenderToken;
+      const total = getTotalPages();
+      const issuesOnly = document.getElementById('overviewIssuesOnlyCheck').checked;
+      const issuesByPage = new Map();
+      let issuePageCount = 0;
+      for (let pg = 1; pg <= total; pg++) {
+        const iss = checkPageIssues(pg);
+        issuesByPage.set(pg, iss);
+        if (iss.length) issuePageCount++;
+      }
+      document.getElementById('overviewSummary').textContent =
+        `共 ${total} 页${issuePageCount ? ` · ${issuePageCount} 页有异常` : ' · 无异常'}（点缩略图跳到该页）`;
+      const pages = [];
+      for (let pg = 1; pg <= total; pg++) {
+        if (issuesOnly && !issuesByPage.get(pg).length) continue;
+        pages.push(pg);
+      }
+      const grid = document.getElementById('overviewGrid');
+      if (!pages.length) {
+        grid.innerHTML = '<p class="text-xs text-apple-subtext col-span-full text-center py-10">没有异常页</p>';
+        return;
+      }
+      const aspect = `${state.canvasWidthMm} / ${state.canvasHeightMm}`;
+      grid.innerHTML = pages.map(pg => {
+        const iss = issuesByPage.get(pg);
+        return `
+        <button type="button" onclick="gotoOverviewPage(${pg})"
+          class="text-left border ${iss.length ? 'border-amber-300' : 'border-apple-border'} rounded-xl overflow-hidden bg-white hover:shadow-md transition cursor-pointer">
+          <canvas id="ovCanvas_${pg}" class="w-full block bg-gray-50" style="aspect-ratio: ${aspect}"></canvas>
+          <div class="px-2 py-1.5">
+            <p class="text-[11px] font-medium text-apple-text">第 ${pg} 页${pg === state.currentPage ? ' · 当前' : ''}</p>
+            ${iss.map(i => `<p class="text-[10px] text-amber-600 font-medium truncate" title="${escapeHtml(i)}">${escapeHtml(i)}</p>`).join('')}
+          </div>
+        </button>`;
+      }).join('');
+      const thumbW = 360;
+      const thumbH = Math.max(1, Math.round(thumbW * state.canvasHeightMm / state.canvasWidthMm));
+      for (let i = 0; i < pages.length; i++) {
+        if (token !== overviewRenderToken) return;
+        const pg = pages[i];
+        const canvas = document.getElementById(`ovCanvas_${pg}`);
+        if (canvas) renderDesignToCanvas(canvas, pg, { isPreview: false, pixelWidth: thumbW, pixelHeight: thumbH });
+        if (i % 6 === 5) await new Promise(r => requestAnimationFrame(r));
+      }
     }
 
     // =========================================================================
