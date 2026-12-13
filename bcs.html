@@ -115,7 +115,7 @@
       </div>
       <div class="truncate">
         <h1 class="text-sm font-semibold tracking-tight text-apple-text leading-tight truncate">批量图文排版</h1>
-        <p class="text-[11px] text-apple-subtext hidden sm:block">300–600 PPI 超清位图 &amp; 真矢量 PDF 排版工作台</p>
+        <p class="text-[11px] text-apple-subtext hidden sm:block">300–600 PPI 超清位图 &amp; PDF 排版工作台</p>
       </div>
     </div>
 
@@ -268,6 +268,16 @@
                 <span id="refBgFileName" class="text-[10px] text-apple-subtext truncate max-w-[120px]"></span>
               </div>
             </div>
+          </div>
+
+          <!-- PDF 文字导出方式 -->
+          <div class="pt-2 border-t border-gray-100">
+            <label class="inline-flex items-start gap-1.5 text-[11px] text-apple-text cursor-pointer">
+              <input type="checkbox" id="pdfTextFidelityCheck" checked
+                onchange="state.pdfTextFidelity = this.checked"
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue mt-0.5" />
+              <span>PDF 文字使用所选字体（600 PPI 高清图，与预览一致）<span class="text-apple-subtext">；取消则用矢量轮廓（仅思源黑体，字体可能与所选不一致）</span></span>
+            </label>
           </div>
         </section>
 
@@ -447,6 +457,7 @@
       refBgFileName: '',
       refBgOpacity: 0.4,
       refBgExcludeFromExport: true,
+      pdfTextFidelity: true,
       currentPage: 1,
       selectedLayerId: null,
       selectedLayerIds: [],
@@ -476,6 +487,31 @@
     const computedBoundsMap = {};
 
     let layerIdCounter = 1;
+
+    // 图层阴影默认值（文字 / 图片 / 形状通用）
+    const SHADOW_DEFAULTS = {
+      shadowEnabled: false,
+      shadowColor: '#000000',
+      shadowOpacity: 0.35,
+      shadowBlurMm: 1.2,
+      shadowOffsetXMm: 0.8,
+      shadowOffsetYMm: 0.8
+    };
+
+    function applyShadowDefaults(layer) {
+      for (const key of Object.keys(SHADOW_DEFAULTS)) {
+        if (layer[key] === undefined) layer[key] = SHADOW_DEFAULTS[key];
+      }
+      return layer;
+    }
+
+    function shadowRgbaString(layer) {
+      const hex = (layer.shadowColor || '#000000').replace('#', '');
+      const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex.padEnd(6, '0');
+      const num = parseInt(full, 16) || 0;
+      const op = Math.min(1, Math.max(0, Number(layer.shadowOpacity ?? 0.35)));
+      return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${op})`;
+    }
 
     // 单位换算辅助函数
     function mmToPt(mm) {
@@ -618,6 +654,7 @@
       };
 
       state.layers = [mainTitleLayer, subTitleLayer];
+      state.layers.forEach(applyShadowDefaults);
       state.selectedLayerId = mainTitleLayer.id;
       state.selectedLayerIds = [mainTitleLayer.id];
 
@@ -885,6 +922,7 @@
         boxWidthMm: 60,
         boxHeightMm: 15
       };
+      applyShadowDefaults(newLayer);
       state.layers.push(newLayer);
       state.selectedLayerId = newLayer.id;
       state.selectedLayerIds = [newLayer.id];
@@ -913,6 +951,7 @@
         flipX: false,
         flipY: false
       };
+      applyShadowDefaults(newLayer);
       state.layers.push(newLayer);
       state.selectedLayerId = newLayer.id;
       state.selectedLayerIds = [newLayer.id];
@@ -947,6 +986,7 @@
         dashLengthMm: 2,
         dashGapMm: 1.5
       };
+      applyShadowDefaults(newLayer);
       state.layers.push(newLayer);
       state.selectedLayerId = newLayer.id;
       state.selectedLayerIds = [newLayer.id];
@@ -1152,6 +1192,55 @@
               </button>
             </div>
           </div>
+        </div>
+      `;
+    }
+
+    function renderShadowControls(layer) {
+      const u = state.unit;
+      const enabled = !!layer.shadowEnabled;
+      return `
+        <div class="pt-2 border-t border-gray-100 space-y-2">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
+            <input type="checkbox" ${enabled ? 'checked' : ''}
+              onchange="updateLayerProp('${layer.id}', 'shadowEnabled', this.checked, false, true)"
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>启用阴影</span>
+          </label>
+          ${enabled ? `
+            ${renderCompactColorPalette({
+              paletteId: `shadow_color_${layer.id}`,
+              label: '阴影颜色',
+              currentColor: layer.shadowColor || '#000000',
+              onChangeExpr: `updateLayerProp('${layer.id}', 'shadowColor', '__COLOR__', false, true)`
+            })}
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[11px] text-apple-subtext mb-1">不透明度 %</label>
+                <input type="number" step="1" min="0" max="100" value="${Math.round((layer.shadowOpacity ?? 0.35) * 100)}"
+                  onchange="updateLayerProp('${layer.id}', 'shadowOpacity', Math.min(1, Math.max(0, (parseFloat(this.value) || 0) / 100)))"
+                  class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-apple-subtext mb-1">模糊 (${u})</label>
+                <input type="number" step="any" min="0" value="${formatDisplayNum(layer.shadowBlurMm ?? 1.2, u)}"
+                  onchange="updateLayerProp('${layer.id}', 'shadowBlurMm', Math.max(0, fromDisplayUnit(this.value)))"
+                  class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-apple-subtext mb-1">偏移 X (${u})</label>
+                <input type="number" step="any" value="${formatDisplayNum(layer.shadowOffsetXMm ?? 0.8, u)}"
+                  onchange="updateLayerProp('${layer.id}', 'shadowOffsetXMm', this.value, true)"
+                  class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-apple-subtext mb-1">偏移 Y (${u})</label>
+                <input type="number" step="any" value="${formatDisplayNum(layer.shadowOffsetYMm ?? 0.8, u)}"
+                  onchange="updateLayerProp('${layer.id}', 'shadowOffsetYMm', this.value, true)"
+                  class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -1693,6 +1782,7 @@
                   })}
                 </div>
 
+                ${renderShadowControls(layer)}
                 ${renderTransformControls(layer)}
               </div>
             </div>
@@ -1807,6 +1897,7 @@
                   </div>
                 </div>
 
+                ${renderShadowControls(layer)}
                 ${renderTransformControls(layer)}
               </div>
             </div>
@@ -1935,7 +2026,8 @@
                 })}
               </div>
 
-              ${renderTransformControls(layer)}
+              ${renderShadowControls(layer)}
+                ${renderTransformControls(layer)}
             </div>
           </div>
         `;
@@ -2021,6 +2113,21 @@
       ctx.lineTo(x, y + radius);
       ctx.arcTo(x, y, x + radius, y, radius);
       ctx.closePath();
+    }
+
+    function applyCanvasShadow(ctx, layer, scaleX, scaleY) {
+      if (!layer.shadowEnabled) { clearCanvasShadow(ctx); return; }
+      ctx.shadowColor = shadowRgbaString(layer);
+      ctx.shadowBlur = mmToPx(Math.max(0, layer.shadowBlurMm || 0)) * scaleX;
+      ctx.shadowOffsetX = mmToPx(layer.shadowOffsetXMm || 0) * scaleX;
+      ctx.shadowOffsetY = mmToPx(layer.shadowOffsetYMm || 0) * scaleY;
+    }
+
+    function clearCanvasShadow(ctx) {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
     }
 
     function renderDesignToCanvas(canvas, pageIndex, options = {}) {
@@ -2117,7 +2224,9 @@
 
           const imgData = getActiveImageForLayer(layer, pageIndex);
           if (imgData && imgData.imgElement) {
+            applyCanvasShadow(ctx, layer, scaleX, scaleY);
             ctx.drawImage(imgData.imgElement, x, y, w, h);
+            clearCanvasShadow(ctx);
           } else if (isPreview) {
             ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
             ctx.fillRect(x, y, w, h);
@@ -2155,13 +2264,17 @@
           if (layer.type === 'rect') {
             const radiusPx = mmToPx(layer.borderRadiusMm || 0) * scaleX;
             drawRoundedRectPath(ctx, x, y, w, h, radiusPx);
-            if (!layer.fillTransparent) ctx.fill();
+            applyCanvasShadow(ctx, layer, scaleX, scaleY);
+            if (!layer.fillTransparent) { ctx.fill(); clearCanvasShadow(ctx); }
             if (strokeW > 0) ctx.stroke();
+            clearCanvasShadow(ctx);
           } else if (layer.type === 'ellipse') {
             ctx.beginPath();
             ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w) / 2, Math.abs(h) / 2, 0, 0, Math.PI * 2);
-            if (!layer.fillTransparent) ctx.fill();
+            applyCanvasShadow(ctx, layer, scaleX, scaleY);
+            if (!layer.fillTransparent) { ctx.fill(); clearCanvasShadow(ctx); }
             if (strokeW > 0) ctx.stroke();
+            clearCanvasShadow(ctx);
           } else if (layer.type === 'line') {
             ctx.beginPath();
             if (layer.lineDirection === 'bl-tr') {
@@ -2171,7 +2284,9 @@
               ctx.moveTo(x, y);
               ctx.lineTo(x + w, y + h);
             }
+            applyCanvasShadow(ctx, layer, scaleX, scaleY);
             if (strokeW > 0) ctx.stroke();
+            clearCanvasShadow(ctx);
           }
         } else if (layer.type === 'text') {
           const content = getActiveTextForLayer(layer, pageIndex);
@@ -2218,22 +2333,43 @@
           const stretchX = naturalWidthPx > 0 ? (mmToPx(targetWMm) * scaleX) / naturalWidthPx : 1;
           const stretchY = naturalHeightPx > 0 ? (mmToPx(targetHMm) * scaleY) / naturalHeightPx : 1;
 
+          const drawTextLines = (targetCtx, originX, originY) => {
+            measuredLines.forEach((lineObj, lineIdx) => {
+              let cursorX = originX;
+              if (anchor === 'center') cursorX += (naturalWidthPx - lineObj.width) / 2;
+              else if (anchor === 'right') cursorX += naturalWidthPx - lineObj.width;
+              const cursorY = originY + lineIdx * lineHeightPx;
+              lineObj.chars.forEach(ch => {
+                targetCtx.fillText(ch, cursorX, cursorY);
+                cursorX += targetCtx.measureText(ch).width + letterSpacingPx;
+              });
+            });
+          };
+
           ctx.translate(boxLeftPx, boxTopPx);
           if (layer.constrainBox) {
             ctx.scale(stretchX, stretchY);
           }
 
-          measuredLines.forEach((lineObj, lineIdx) => {
-            let cursorX = 0;
-            if (anchor === 'center') cursorX = (naturalWidthPx - lineObj.width) / 2;
-            else if (anchor === 'right') cursorX = naturalWidthPx - lineObj.width;
-            const cursorY = lineIdx * lineHeightPx;
-
-            lineObj.chars.forEach(ch => {
-              ctx.fillText(ch, cursorX, cursorY);
-              cursorX += ctx.measureText(ch).width + letterSpacingPx;
-            });
-          });
+          if (layer.shadowEnabled) {
+            // 先把整段文字画到离屏画布再整体投影，避免逐字阴影互相叠加变脏
+            const padPx = Math.ceil(mmToPx(Math.max(0, layer.shadowBlurMm || 0)) * scaleX
+              + Math.max(Math.abs(mmToPx(layer.shadowOffsetXMm || 0) * scaleX), Math.abs(mmToPx(layer.shadowOffsetYMm || 0) * scaleY)) + 2);
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = Math.max(1, Math.ceil(naturalWidthPx) + padPx * 2);
+            offCanvas.height = Math.max(1, Math.ceil(naturalHeightPx) + padPx * 2);
+            const offCtx = offCanvas.getContext('2d');
+            offCtx.font = ctx.font;
+            offCtx.fillStyle = layer.color;
+            offCtx.textBaseline = 'top';
+            offCtx.textAlign = 'left';
+            drawTextLines(offCtx, padPx, padPx);
+            applyCanvasShadow(ctx, layer, scaleX, scaleY);
+            ctx.drawImage(offCanvas, -padPx, -padPx);
+            clearCanvasShadow(ctx);
+          } else {
+            drawTextLines(ctx, 0, 0);
+          }
         }
 
         ctx.restore();
@@ -2601,6 +2737,7 @@
           refBgFileName: state.refBgFileName,
           refBgOpacity: state.refBgOpacity,
           refBgExcludeFromExport: state.refBgExcludeFromExport,
+          pdfTextFidelity: state.pdfTextFidelity,
           layers: serializedLayers
         };
 
@@ -2633,6 +2770,9 @@
           state.canvasBgColor = data.canvasBgColor || '#FFFFFF';
           state.refBgOpacity = typeof data.refBgOpacity === 'number' ? data.refBgOpacity : 0.4;
           state.refBgExcludeFromExport = data.refBgExcludeFromExport !== false;
+          state.pdfTextFidelity = data.pdfTextFidelity !== false;
+          const pdfFidelityCheck = document.getElementById('pdfTextFidelityCheck');
+          if (pdfFidelityCheck) pdfFidelityCheck.checked = state.pdfTextFidelity;
           state.refBgFileName = data.refBgFileName || '';
 
           if (data.refBgImageSrc) {
@@ -2652,6 +2792,7 @@
             if (l.rotation === undefined) l.rotation = 0;
             if (l.flipX === undefined) l.flipX = false;
             if (l.flipY === undefined) l.flipY = false;
+            applyShadowDefaults(l);
             if (l.type === 'image') {
               if (l.singleImage && l.singleImage.src) {
                 const imgEl = await loadImageFromDataUrl(l.singleImage.src);
@@ -2798,9 +2939,31 @@
       doc.fill();
     }
 
+    function withPdfOpacity(doc, opacity, drawFn) {
+      const op = Math.min(1, Math.max(0, Number(opacity ?? 0.35)));
+      if (op < 1 && typeof doc.GState === 'function' && typeof doc.setGState === 'function') {
+        doc.saveGraphicsState();
+        doc.setGState(new doc.GState({ opacity: op }));
+        try { drawFn(); } finally { doc.restoreGraphicsState(); }
+      } else {
+        drawFn();
+      }
+    }
+
+    function drawPdfShadowRect(doc, layer, xMm, yMm, wMm, hMm, flipX, flipY) {
+      // 镜像变换会连同阴影偏移一起翻转，预先反号使阴影方向与预览一致
+      const sdx = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1);
+      const sdy = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1);
+      const rgb = hexToRgb(layer.shadowColor || '#000000');
+      withPdfOpacity(doc, layer.shadowOpacity, () => {
+        doc.setFillColor(rgb.r, rgb.g, rgb.b);
+        doc.rect(xMm + sdx, yMm + sdy, wMm, hMm, 'F');
+      });
+    }
+
     async function exportVectorPdfDirect(totalPages, safeProjectName, statusText) {
-      statusText.textContent = '正在加载真矢量字体引擎...';
-      const vectorFont = await ensureVectorFontLoaded();
+      statusText.textContent = state.pdfTextFidelity ? '正在准备 PDF 导出...' : '正在加载真矢量字体引擎...';
+      const vectorFont = state.pdfTextFidelity ? null : await ensureVectorFontLoaded();
 
       const { jsPDF } = window.jspdf;
       const wMm = state.canvasWidthMm;
@@ -2872,8 +3035,11 @@
             const sin = Math.sin(rad);
             // 组合矩阵：平移到中心 -> 旋转 -> 镜像 -> 平移回原点（在 PDF 底部原点坐标系下变换）
             const pageH = hMm;
-            const pdfCx = cxMm;
-            const pdfCy = pageH - cyMm;
+            // jsPDF 的 cm 变换矩阵在 PDF 点坐标系（原点左下）下生效，平移量必须换算成点，
+            // 否则旋转/镜像元素会被变换到页面之外而消失
+            const pdfScale = (doc.internal && doc.internal.scaleFactor) || (72 / 25.4);
+            const pdfCx = cxMm * pdfScale;
+            const pdfCy = (pageH - cyMm) * pdfScale;
             const a = cos * sx;
             const b = sin * sx;
             const c = -sin * sy;
@@ -2888,8 +3054,28 @@
           if (layer.type === 'image') {
             const imgData = getActiveImageForLayer(layer, page);
             if (imgData && imgData.src) {
-              const imgFmt = imgData.src.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-              doc.addImage(imgData.src, imgFmt, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, 'NONE');
+              if (layer.shadowEnabled && imgData.imgElement) {
+                // 带阴影图片：先在画布上按透明轮廓投影，再整图写入 PDF
+                const pxPerMm = 600 / 25.4;
+                const blurMm = Math.max(0, layer.shadowBlurMm || 0);
+                const padMm = blurMm + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0)) + 0.5;
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = Math.max(1, Math.ceil((layer.widthMm + padMm * 2) * pxPerMm));
+                offCanvas.height = Math.max(1, Math.ceil((layer.heightMm + padMm * 2) * pxPerMm));
+                const offCtx = offCanvas.getContext('2d');
+                offCtx.shadowColor = shadowRgbaString(layer);
+                offCtx.shadowBlur = blurMm * pxPerMm;
+                offCtx.shadowOffsetX = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1) * pxPerMm;
+                offCtx.shadowOffsetY = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1) * pxPerMm;
+                offCtx.drawImage(imgData.imgElement, padMm * pxPerMm, padMm * pxPerMm, layer.widthMm * pxPerMm, layer.heightMm * pxPerMm);
+                doc.addImage(offCanvas.toDataURL('image/png'), 'PNG', layer.xMm - padMm, layer.yMm - padMm, layer.widthMm + padMm * 2, layer.heightMm + padMm * 2, undefined, 'NONE');
+              } else {
+                if (layer.shadowEnabled) {
+                  drawPdfShadowRect(doc, layer, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, flipX, flipY);
+                }
+                const imgFmt = imgData.src.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+                doc.addImage(imgData.src, imgFmt, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, 'NONE');
+              }
             }
           } else if (layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'line') {
             const hasFill = layer.type !== 'line' && !layer.fillTransparent;
@@ -2899,45 +3085,57 @@
               continue;
             }
 
-            if (hasFill) {
-              const fRgb = hexToRgb(layer.fillColor);
-              doc.setFillColor(fRgb.r, fRgb.g, fRgb.b);
-            }
-            if (hasStroke) {
-              const sRgb = hexToRgb(layer.strokeColor);
-              doc.setDrawColor(sRgb.r, sRgb.g, sRgb.b);
-              doc.setLineWidth(layer.strokeWidthMm);
-              doc.setLineCap('round');
-              doc.setLineJoin('round');
-              if (layer.strokeDashed) {
-                doc.setLineDashPattern([Math.max(0.1, layer.dashLengthMm), Math.max(0.1, layer.dashGapMm)], 0);
-              } else {
-                doc.setLineDashPattern([], 0);
+            const drawShapeOnce = (dxMm, dyMm, shadowMode) => {
+              if (hasFill) {
+                const fRgb = shadowMode ? hexToRgb(layer.shadowColor || '#000000') : hexToRgb(layer.fillColor);
+                doc.setFillColor(fRgb.r, fRgb.g, fRgb.b);
               }
-            }
+              if (hasStroke) {
+                const sRgb = shadowMode ? hexToRgb(layer.shadowColor || '#000000') : hexToRgb(layer.strokeColor);
+                doc.setDrawColor(sRgb.r, sRgb.g, sRgb.b);
+                doc.setLineWidth(layer.strokeWidthMm);
+                doc.setLineCap('round');
+                doc.setLineJoin('round');
+                if (layer.strokeDashed) {
+                  doc.setLineDashPattern([Math.max(0.1, layer.dashLengthMm), Math.max(0.1, layer.dashGapMm)], 0);
+                } else {
+                  doc.setLineDashPattern([], 0);
+                }
+              }
 
-            const styleFlag = hasFill && hasStroke ? 'FD' : (hasFill ? 'F' : 'S');
-            if (layer.type === 'rect') {
-              const rawRadiusMm = layer.borderRadiusMm || 0;
-              const maxRadiusMm = Math.min(layer.widthMm, layer.heightMm) / 2;
-              const rMm = Math.max(0, Math.min(rawRadiusMm, maxRadiusMm));
-              if (rMm > 0 && typeof doc.roundedRect === 'function') {
-                doc.roundedRect(layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, rMm, rMm, styleFlag);
-              } else {
-                doc.rect(layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, styleFlag);
+              const styleFlag = hasFill && hasStroke ? 'FD' : (hasFill ? 'F' : 'S');
+              const sxMm = layer.xMm + dxMm;
+              const syMm = layer.yMm + dyMm;
+              if (layer.type === 'rect') {
+                const rawRadiusMm = layer.borderRadiusMm || 0;
+                const maxRadiusMm = Math.min(layer.widthMm, layer.heightMm) / 2;
+                const rMm = Math.max(0, Math.min(rawRadiusMm, maxRadiusMm));
+                if (rMm > 0 && typeof doc.roundedRect === 'function') {
+                  doc.roundedRect(sxMm, syMm, layer.widthMm, layer.heightMm, rMm, rMm, styleFlag);
+                } else {
+                  doc.rect(sxMm, syMm, layer.widthMm, layer.heightMm, styleFlag);
+                }
+              } else if (layer.type === 'ellipse') {
+                const rx = Math.max(0.05, layer.widthMm / 2);
+                const ry = Math.max(0.05, layer.heightMm / 2);
+                doc.ellipse(sxMm + rx, syMm + ry, rx, ry, styleFlag);
+              } else if (layer.type === 'line') {
+                if (layer.lineDirection === 'bl-tr') {
+                  doc.line(sxMm, syMm + layer.heightMm, sxMm + layer.widthMm, syMm);
+                } else {
+                  doc.line(sxMm, syMm, sxMm + layer.widthMm, syMm + layer.heightMm);
+                }
               }
-            } else if (layer.type === 'ellipse') {
-              const rx = Math.max(0.05, layer.widthMm / 2);
-              const ry = Math.max(0.05, layer.heightMm / 2);
-              doc.ellipse(layer.xMm + rx, layer.yMm + ry, rx, ry, styleFlag);
-            } else if (layer.type === 'line') {
-              if (layer.lineDirection === 'bl-tr') {
-                doc.line(layer.xMm, layer.yMm + layer.heightMm, layer.xMm + layer.widthMm, layer.yMm);
-              } else {
-                doc.line(layer.xMm, layer.yMm, layer.xMm + layer.widthMm, layer.yMm + layer.heightMm);
-              }
+              doc.setLineDashPattern([], 0);
+            };
+
+            if (layer.shadowEnabled) {
+              // 矢量阴影：偏移副本（无模糊），镜像时反号保持阴影方向与预览一致
+              const sdx = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1);
+              const sdy = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1);
+              withPdfOpacity(doc, layer.shadowOpacity, () => drawShapeOnce(sdx, sdy, true));
             }
-            doc.setLineDashPattern([], 0);
+            drawShapeOnce(0, 0, false);
           } else if (layer.type === 'text' && cachedTextMeta) {
             const { content, anchor, fontStack, natDims, targetWMm, targetHMm, boxLeftMm } = cachedTextMeta;
             const textRgb = hexToRgb(layer.color);
@@ -2947,78 +3145,107 @@
             const stretchX = (layer.constrainBox && natDims.widthMm > 0) ? (targetWMm / natDims.widthMm) : 1;
             const stretchY = (layer.constrainBox && natDims.heightMm > 0) ? (targetHMm / natDims.heightMm) : 1;
 
-            // 优先使用 OpenType 真矢量轮廓曲线直接写入 PDF（任意放大 1000% 绝对锐利，支持全中文）
+            // 字体保真模式（默认）：以 600 PPI 按所选字体（含本机字体）渲染，与预览一致；
+            // 矢量模式：OpenType 真矢量轮廓（仅思源黑体，任意放大锐利）
             if (vectorFont && typeof doc.path === 'function') {
               const unitsPerEm = vectorFont.unitsPerEm || 1000;
               const ascenderRatio = (vectorFont.ascender || 880) / unitsPerEm;
 
-              lines.forEach((line, lineIdx) => {
-                const chars = Array.from(line);
-                let lineWMm = 0;
-                const charWidthsMm = chars.map((ch, cIdx) => {
-                  const glyph = vectorFont.charToGlyph(ch);
-                  const adv = ((glyph.advanceWidth || unitsPerEm * 0.5) / unitsPerEm) * layer.fontSizeMm;
-                  const sp = cIdx < chars.length - 1 ? (layer.letterSpacingMm || 0) : 0;
-                  lineWMm += adv + sp;
-                  return adv;
-                });
-
-                let cursorXMm = 0;
-                if (anchor === 'center') cursorXMm = (natDims.widthMm - lineWMm) / 2;
-                else if (anchor === 'right') cursorXMm = natDims.widthMm - lineWMm;
-
-                const baselineYMm = lineIdx * lineHeightMm + layer.fontSizeMm * ascenderRatio;
-
-                chars.forEach((ch, cIdx) => {
-                  const glyph = vectorFont.charToGlyph(ch);
-                  const rawPath = glyph.getPath(0, 0, layer.fontSizeMm);
-                  rawPath.commands.forEach(cmd => {
-                    if (cmd.x !== undefined) cmd.x = boxLeftMm + (cursorXMm + cmd.x) * stretchX;
-                    if (cmd.y !== undefined) cmd.y = layer.yMm + (baselineYMm + cmd.y) * stretchY;
-                    if (cmd.x1 !== undefined) cmd.x1 = boxLeftMm + (cursorXMm + cmd.x1) * stretchX;
-                    if (cmd.y1 !== undefined) cmd.y1 = layer.yMm + (baselineYMm + cmd.y1) * stretchY;
-                    if (cmd.x2 !== undefined) cmd.x2 = boxLeftMm + (cursorXMm + cmd.x2) * stretchX;
-                    if (cmd.y2 !== undefined) cmd.y2 = layer.yMm + (baselineYMm + cmd.y2) * stretchY;
+              const drawVectorPass = (dxMm, dyMm, rgb, withBoldStroke) => {
+                lines.forEach((line, lineIdx) => {
+                  const chars = Array.from(line);
+                  let lineWMm = 0;
+                  const charWidthsMm = chars.map((ch, cIdx) => {
+                    const glyph = vectorFont.charToGlyph(ch);
+                    const adv = ((glyph.advanceWidth || unitsPerEm * 0.5) / unitsPerEm) * layer.fontSizeMm;
+                    const sp = cIdx < chars.length - 1 ? (layer.letterSpacingMm || 0) : 0;
+                    lineWMm += adv + sp;
+                    return adv;
                   });
-                  drawOpenTypePathToPdf(doc, rawPath, textRgb);
 
-                  if (Number(layer.fontWeight) >= 700) {
-                    doc.setDrawColor(textRgb.r, textRgb.g, textRgb.b);
-                    doc.setLineWidth(layer.fontSizeMm * 0.032);
-                    doc.stroke();
-                  }
+                  let cursorXMm = 0;
+                  if (anchor === 'center') cursorXMm = (natDims.widthMm - lineWMm) / 2;
+                  else if (anchor === 'right') cursorXMm = natDims.widthMm - lineWMm;
 
-                  cursorXMm += charWidthsMm[cIdx] + (layer.letterSpacingMm || 0);
+                  const baselineYMm = lineIdx * lineHeightMm + layer.fontSizeMm * ascenderRatio;
+
+                  chars.forEach((ch, cIdx) => {
+                    const glyph = vectorFont.charToGlyph(ch);
+                    const rawPath = glyph.getPath(0, 0, layer.fontSizeMm);
+                    rawPath.commands.forEach(cmd => {
+                      if (cmd.x !== undefined) cmd.x = boxLeftMm + dxMm + (cursorXMm + cmd.x) * stretchX;
+                      if (cmd.y !== undefined) cmd.y = layer.yMm + dyMm + (baselineYMm + cmd.y) * stretchY;
+                      if (cmd.x1 !== undefined) cmd.x1 = boxLeftMm + dxMm + (cursorXMm + cmd.x1) * stretchX;
+                      if (cmd.y1 !== undefined) cmd.y1 = layer.yMm + dyMm + (baselineYMm + cmd.y1) * stretchY;
+                      if (cmd.x2 !== undefined) cmd.x2 = boxLeftMm + dxMm + (cursorXMm + cmd.x2) * stretchX;
+                      if (cmd.y2 !== undefined) cmd.y2 = layer.yMm + dyMm + (baselineYMm + cmd.y2) * stretchY;
+                    });
+                    drawOpenTypePathToPdf(doc, rawPath, rgb);
+
+                    if (withBoldStroke) {
+                      doc.setDrawColor(rgb.r, rgb.g, rgb.b);
+                      doc.setLineWidth(layer.fontSizeMm * 0.032);
+                      doc.stroke();
+                    }
+
+                    cursorXMm += charWidthsMm[cIdx] + (layer.letterSpacingMm || 0);
+                  });
                 });
-              });
+              };
+
+              if (layer.shadowEnabled) {
+                const sdx = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1);
+                const sdy = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1);
+                const shadowRgb = hexToRgb(layer.shadowColor || '#000000');
+                withPdfOpacity(doc, layer.shadowOpacity, () => drawVectorPass(sdx, sdy, shadowRgb, false));
+              }
+              drawVectorPass(0, 0, textRgb, Number(layer.fontWeight) >= 700);
             } else {
-              // 离线无网络兜底：以 1200 DPI 超高清单图层透明通道输出
-              const hiScale = 1200 / MM_PER_INCH;
-              const tmpW = Math.max(4, Math.ceil(targetWMm * hiScale) + 8);
-              const tmpH = Math.max(4, Math.ceil(targetHMm * hiScale) + 8);
-              const tCanvas = document.createElement('canvas');
-              tCanvas.width = tmpW;
-              tCanvas.height = tmpH;
-              const tCtx = tCanvas.getContext('2d');
+              const hiScale = 600 / MM_PER_INCH;
+              const blurMm = layer.shadowEnabled ? Math.max(0, layer.shadowBlurMm || 0) : 0;
+              const padMm = layer.shadowEnabled
+                ? blurMm + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0)) + 0.5
+                : 1;
+              const padPx = Math.ceil(padMm * hiScale);
+              const innerW = Math.max(4, Math.ceil(targetWMm * hiScale)) + padPx * 2;
+              const innerH = Math.max(4, Math.ceil(targetHMm * hiScale)) + padPx * 2;
+              const innerCanvas = document.createElement('canvas');
+              innerCanvas.width = innerW;
+              innerCanvas.height = innerH;
+              const iCtx = innerCanvas.getContext('2d');
               const fontSizePx = layer.fontSizeMm * hiScale;
               const letterSpPx = (layer.letterSpacingMm || 0) * hiScale;
               const lineHPx = fontSizePx * (layer.lineHeightRatio || 1.2);
-              tCtx.font = `${layer.fontWeight} ${fontSizePx}px ${fontStack}`;
-              tCtx.fillStyle = layer.color;
-              tCtx.textBaseline = 'top';
-              if (layer.constrainBox) tCtx.scale(stretchX, stretchY);
+              iCtx.font = `${layer.fontWeight} ${fontSizePx}px ${fontStack}`;
+              iCtx.fillStyle = layer.color;
+              iCtx.textBaseline = 'top';
+              iCtx.translate(padPx, padPx);
+              if (layer.constrainBox) iCtx.scale(stretchX, stretchY);
               lines.forEach((line, idx) => {
                 let cx = 0;
                 const chars = Array.from(line);
-                const lw = chars.reduce((acc, ch, i) => acc + tCtx.measureText(ch).width + (i < chars.length - 1 ? letterSpPx : 0), 0);
+                const lw = chars.reduce((acc, ch, i) => acc + iCtx.measureText(ch).width + (i < chars.length - 1 ? letterSpPx : 0), 0);
                 if (anchor === 'center') cx = (natDims.widthMm * hiScale - lw) / 2;
                 else if (anchor === 'right') cx = natDims.widthMm * hiScale - lw;
                 chars.forEach(ch => {
-                  tCtx.fillText(ch, cx, idx * lineHPx);
-                  cx += tCtx.measureText(ch).width + letterSpPx;
+                  iCtx.fillText(ch, cx, idx * lineHPx);
+                  cx += iCtx.measureText(ch).width + letterSpPx;
                 });
               });
-              doc.addImage(tCanvas.toDataURL('image/png'), 'PNG', boxLeftMm, layer.yMm, tmpW / hiScale, tmpH / hiScale, undefined, 'NONE');
+              const tmpCanvas = document.createElement('canvas');
+              tmpCanvas.width = innerW;
+              tmpCanvas.height = innerH;
+              const tCtx = tmpCanvas.getContext('2d');
+              if (layer.shadowEnabled) {
+                tCtx.shadowColor = shadowRgbaString(layer);
+                tCtx.shadowBlur = blurMm * hiScale;
+                tCtx.shadowOffsetX = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1) * hiScale;
+                tCtx.shadowOffsetY = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1) * hiScale;
+              }
+              tCtx.drawImage(innerCanvas, 0, 0);
+              doc.addImage(tmpCanvas.toDataURL('image/png'), 'PNG',
+                boxLeftMm - padPx / hiScale, layer.yMm - padPx / hiScale,
+                tmpCanvas.width / hiScale, tmpCanvas.height / hiScale, undefined, 'NONE');
             }
           }
 
@@ -3030,7 +3257,7 @@
 
       const pdfBlob = doc.output('blob');
       triggerDownload(pdfBlob, `${safeProjectName}.pdf`);
-      showToast(`已生成真矢量 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页）`, 'success');
+      showToast(`已生成 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页）`, 'success');
     }
 
     async function handleBatchExport(format) {
@@ -3045,6 +3272,8 @@
       statusBadge.classList.remove('hidden');
 
       try {
+        statusText.textContent = '正在准备字体...';
+        try { await document.fonts.ready; } catch (e) { /* 字体就绪等待失败不阻断导出 */ }
         if (format === 'pdf') {
           await exportVectorPdfDirect(totalPages, safeProjectName, statusText);
         } else {
