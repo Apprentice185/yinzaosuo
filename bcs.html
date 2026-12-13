@@ -14,6 +14,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- OpenType.js for True Vector Glyph Paths in PDF -->
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -503,31 +504,36 @@
             <i data-lucide="layers-3" class="w-4 h-4 text-apple-blue"></i>
             <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">添加</h2>
           </div>
-          <div class="grid grid-cols-5 gap-1.5 flex-1">
+          <div class="grid grid-cols-6 gap-1.5 flex-1">
             <button type="button" onclick="addTextLayer()"
               class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
               <i data-lucide="type" class="w-3.5 h-3.5 text-apple-blue"></i>
-              <span class="text-[11px] font-medium">文字</span>
+              <span class="text-[11px] font-medium whitespace-nowrap">文字</span>
             </button>
             <button type="button" onclick="addImageLayer()"
               class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
               <i data-lucide="image-plus" class="w-3.5 h-3.5 text-emerald-600"></i>
-              <span class="text-[11px] font-medium">图片</span>
+              <span class="text-[11px] font-medium whitespace-nowrap">图片</span>
             </button>
             <button type="button" onclick="addShapeLayer('rect')"
               class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
               <i data-lucide="square" class="w-3.5 h-3.5 text-amber-600"></i>
-              <span class="text-[11px] font-medium">矩形</span>
+              <span class="text-[11px] font-medium whitespace-nowrap">矩形</span>
             </button>
             <button type="button" onclick="addShapeLayer('ellipse')"
               class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
               <i data-lucide="circle" class="w-3.5 h-3.5 text-purple-600"></i>
-              <span class="text-[11px] font-medium">椭圆形</span>
+              <span class="text-[11px] font-medium whitespace-nowrap">椭圆</span>
             </button>
             <button type="button" onclick="addShapeLayer('line')"
               class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
               <i data-lucide="minus" class="w-3.5 h-3.5 text-rose-600"></i>
-              <span class="text-[11px] font-medium">直线</span>
+              <span class="text-[11px] font-medium whitespace-nowrap">直线</span>
+            </button>
+            <button type="button" onclick="addQrLayer()"
+              class="flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border border-apple-border bg-gray-50/70 hover:bg-blue-50/70 hover:border-apple-blue/40 text-apple-text transition cursor-pointer">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5 text-apple-text"></i>
+              <span class="text-[11px] font-medium whitespace-nowrap">二维码</span>
             </button>
           </div>
         </section>
@@ -1764,6 +1770,64 @@
       commitHistory();
     }
 
+    function addQrLayer() {
+      const count = state.layers.filter(l => l.type === 'qrcode').length + 1;
+      const newLayer = {
+        id: 'layer_' + (layerIdCounter++),
+        type: 'qrcode',
+        name: `二维码 ${count}`,
+        collapsed: false,
+        useVariable: false,
+        text: 'https://yinzaosuo.com',
+        qrFgColor: '#000000',
+        qrBgColor: '#FFFFFF',
+        qrBgTransparent: false,
+        qrErrorLevel: 'M',
+        widthMm: 30,
+        heightMm: 30,
+        xMm: 25,
+        yMm: 25,
+        rotation: 0,
+        flipX: false,
+        flipY: false
+      };
+      applyShadowDefaults(newLayer);
+      state.layers.push(newLayer);
+      state.selectedLayerId = newLayer.id;
+      state.selectedLayerIds = [newLayer.id];
+      updateAlignToolbarState();
+      renderLayersUI();
+      updatePaginationState();
+      renderPreview();
+      commitHistory();
+    }
+
+    // 生成二维码模块矩阵（带缓存）；内容为空或库未加载时返回 null
+    const qrMatrixCache = new Map();
+    function buildQrMatrix(content, errorLevel) {
+      const text = String(content || '').trim();
+      if (!text || typeof qrcode === 'undefined') return null;
+      const key = errorLevel + '|' + text;
+      if (qrMatrixCache.has(key)) return qrMatrixCache.get(key);
+      let matrix = null;
+      try {
+        if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+          qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        }
+        const qr = qrcode(0, errorLevel || 'M');
+        qr.addData(text);
+        qr.make();
+        const count = qr.getModuleCount();
+        matrix = { count, isDark: (r, c) => qr.isDark(r, c) };
+      } catch (err) {
+        console.warn('二维码生成失败（内容可能过长）:', err);
+        matrix = null;
+      }
+      if (qrMatrixCache.size > 500) qrMatrixCache.clear();
+      qrMatrixCache.set(key, matrix);
+      return matrix;
+    }
+
     function toggleTextStyleCollapse(id) {
       const layer = state.layers.find(l => l.id === id);
       if (layer) {
@@ -2078,7 +2142,8 @@
       image: ['fillMode', 'focalX', 'focalY', 'borderEnabled', 'borderColor', 'borderWidthMm'],
       rect: ['fillColor', 'fillTransparent', 'strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm', 'borderRadiusMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
       ellipse: ['fillColor', 'fillTransparent', 'strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
-      line: ['strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm']
+      line: ['strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm'],
+      qrcode: ['qrFgColor', 'qrBgColor', 'qrBgTransparent', 'qrErrorLevel']
     };
     function copyLayerStyle(id) {
       const layer = state.layers.find(l => l.id === id);
@@ -2415,7 +2480,13 @@
         }
       });
       state.layers.forEach(l => {
-        if (l.type === 'image' && l.useVariable && l.variableImages.length && l.variableImages.length !== rows.length) {
+        if (l.type !== 'image') return;
+        if (l.dataColumnId) {
+          const stats = countPoolMatches(l);
+          if (stats.missing > 0) {
+            warnings.push(`图片图层「${l.name}」有 ${stats.missing} 行找不到对应照片（已上传 ${(l.imagePool || []).length} 张，检查文件名）`);
+          }
+        } else if (l.useVariable && l.variableImages.length && l.variableImages.length !== rows.length) {
           warnings.push(`图片图层「${l.name}」有 ${l.variableImages.length} 张，与数据表 ${rows.length} 行不一致`);
         }
       });
@@ -2521,7 +2592,8 @@
         container.innerHTML = '<p class="text-xs text-apple-subtext text-center py-10">暂无数据：在上方粘贴 Excel 整张表格导入，或点「从现有变量生成」</p>';
         return;
       }
-      const textLayers = state.layers.filter(l => l.type === 'text');
+      const bindableLayers = state.layers.filter(l => ['text', 'image', 'qrcode'].includes(l.type));
+      const bindTypeLabel = { text: '文字', image: '图片', qrcode: '二维码' };
       const headCells = columns.map(col => {
         const bound = getBoundLayerForColumn(col.id);
         return `
@@ -2536,10 +2608,10 @@
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
-            <select onchange="bindDataColumn('${col.id}', this.value)" title="映射到文字图层"
+            <select onchange="bindDataColumn('${col.id}', this.value)" title="映射到图层（文字/图片文件名/二维码内容）"
               class="w-full mt-1 px-1.5 py-1 text-[11px] ${bound ? 'text-apple-blue font-medium' : 'text-apple-subtext'} bg-white border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
               <option value="" ${!bound ? 'selected' : ''}>不绑定</option>
-              ${textLayers.map(l => `<option value="${l.id}" ${bound && bound.id === l.id ? 'selected' : ''}>→ ${escapeHtml(l.name)}</option>`).join('')}
+              ${bindableLayers.map(l => `<option value="${l.id}" ${bound && bound.id === l.id ? 'selected' : ''}>→ ${escapeHtml(l.name)}（${bindTypeLabel[l.type]}）</option>`).join('')}
             </select>
             <label class="inline-flex items-center gap-1 mt-1 text-[10px] text-apple-subtext cursor-pointer">
               <input type="checkbox" ${col.muteEmpty ? 'checked' : ''} onchange="toggleColumnMute('${col.id}', this.checked)"
@@ -2603,10 +2675,10 @@
         columns,
         rows: dataRows.map(r => Array.from({ length: colCount }, (_, i) => r[i] ?? ''))
       };
-      // 列名与文字图层同名时自动绑定（已有绑定优先保留）
+      // 列名与图层同名时自动绑定（已有绑定优先保留）
       columns.forEach(col => {
         if (getBoundLayerForColumn(col.id)) return;
-        const layer = state.layers.find(l => l.type === 'text' && l.name === col.name && !l.dataColumnId);
+        const layer = state.layers.find(l => ['text', 'image', 'qrcode'].includes(l.type) && l.name === col.name && !l.dataColumnId);
         if (layer) { layer.dataColumnId = col.id; layer.useVariable = true; }
       });
       if (state.exportNameColumnId && getDataColumnIndex(state.exportNameColumnId) < 0) {
@@ -2831,7 +2903,11 @@
       const W = state.canvasWidthMm, H = state.canvasHeightMm;
       for (const layer of state.layers) {
         if (layer.hidden) continue;
-        if (layer.type === 'text') {
+        if (layer.type === 'qrcode') {
+          const content = getActiveTextForLayer(layer, page);
+          if (!String(content).trim()) issues.push(`「${layer.name}」内容为空`);
+          else if (!buildQrMatrix(content, layer.qrErrorLevel)) issues.push(`「${layer.name}」内容过长`);
+        } else if (layer.type === 'text') {
           const boundCol = getBoundColumnForLayer(layer);
           const isVar = !!boundCol || layer.useVariable;
           const txt = getActiveTextForLayer(layer, page);
@@ -3236,6 +3312,40 @@
       input.value = '';
     }
 
+    async function handlePoolImagesUpload(id, input) {
+      const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) { showToast('未检测到有效图片文件', 'error'); return; }
+      const layer = state.layers.find(l => l.id === id);
+      if (!layer) return;
+      if (!Array.isArray(layer.imagePool)) layer.imagePool = [];
+      let added = 0;
+      for (const file of files) {
+        try {
+          const imgObj = await readImageFile(file);
+          const key = normalizeFileKey(imgObj.name);
+          const existIdx = layer.imagePool.findIndex(img => normalizeFileKey(img.name) === key);
+          if (existIdx >= 0) layer.imagePool[existIdx] = imgObj;
+          else layer.imagePool.push(imgObj);
+          added++;
+        } catch (err) {
+          console.warn('跳过无法读取的图片:', file.name, err);
+        }
+      }
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+      const stats = countPoolMatches(layer);
+      showToast(`照片库已上传 ${added} 张（共 ${layer.imagePool.length} 张），数据行匹配 ${stats.matched} 行${stats.missing ? `，仍缺 ${stats.missing} 行` : ''}`, stats.missing ? 'info' : 'success');
+    }
+    function clearImagePool(id) {
+      const layer = state.layers.find(l => l.id === id);
+      if (!layer) return;
+      layer.imagePool = [];
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+    }
+
     function removeVariableImageItem(id, index) {
       const layer = state.layers.find(l => l.id === id);
       if (!layer) return;
@@ -3288,12 +3398,24 @@
         };
       }
       if (layer.type === 'image') {
+        const boundCol = getBoundColumnForLayer(layer);
         return {
           icon: 'image', label: '图片', bg: 'bg-emerald-50', color: 'text-emerald-600',
-          badge: layer.useVariable ? `图库 ${layer.variableImages.length}` : '',
-          summary: layer.useVariable
-            ? `${layer.variableImages.length} 张变量图片 · ${dims}`
-            : `${layer.singleImage ? layer.singleImage.name : '未选择图片'} · ${dims}`
+          badge: boundCol ? `数据 ${state.dataTable.rows.length}` : (layer.useVariable ? `图库 ${layer.variableImages.length}` : ''),
+          summary: boundCol
+            ? `照片库 ${(layer.imagePool || []).length} 张 · 按文件名匹配 · ${dims}`
+            : (layer.useVariable
+              ? `${layer.variableImages.length} 张变量图片 · ${dims}`
+              : `${layer.singleImage ? layer.singleImage.name : '未选择图片'} · ${dims}`)
+        };
+      }
+      if (layer.type === 'qrcode') {
+        const boundCol = getBoundColumnForLayer(layer);
+        const content = boundCol ? getActiveTextForLayer(layer, state.currentPage) : (layer.text || '');
+        return {
+          icon: 'qr-code', label: '二维码', bg: 'bg-gray-100', color: 'text-apple-text',
+          badge: boundCol ? `数据 ${state.dataTable.rows.length}` : '',
+          summary: `${String(content).slice(0, 24) || '（空内容）'} · ${dims}`
         };
       }
       const shapeMeta = {
@@ -3548,7 +3670,33 @@
                   </label>
                 </div>
 
-                ${!layer.useVariable ? `
+                ${getBoundColumnForLayer(layer) ? `
+                  <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="table-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                      <p class="flex-1 min-w-0 text-xs text-apple-text truncate">已绑定数据列「${escapeHtml(getBoundColumnForLayer(layer).name)}」· 单元格填照片文件名</p>
+                      <button type="button" onclick="unbindLayerData('${layer.id}')"
+                        class="px-2 py-1 bg-white border border-apple-border rounded-lg text-[11px] text-apple-subtext hover:text-red-500 transition cursor-pointer shrink-0">解除</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <label class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-apple-border rounded-lg text-xs font-medium text-apple-text hover:bg-emerald-50/50 hover:border-emerald-300 cursor-pointer transition shadow-2xs">
+                        <i data-lucide="files" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>批量上传照片</span>
+                        <input type="file" accept="image/*" multiple class="hidden" onchange="handlePoolImagesUpload('${layer.id}', this)" />
+                      </label>
+                      <label class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-apple-border rounded-lg text-xs font-medium text-apple-text hover:bg-emerald-50/50 hover:border-emerald-300 cursor-pointer transition shadow-2xs">
+                        <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>上传整个文件夹</span>
+                        <input type="file" accept="image/*" webkitdirectory directory multiple class="hidden" onchange="handlePoolImagesUpload('${layer.id}', this)" />
+                      </label>
+                    </div>
+                    ${(() => { const st = countPoolMatches(layer); return `
+                      <p class="text-[11px] ${st.missing ? 'text-amber-600 font-medium' : 'text-apple-subtext'}">
+                        照片库 ${(layer.imagePool || []).length} 张 · 已匹配 ${st.matched} 行${st.missing ? ` · 缺 ${st.missing} 行` : ''}${st.empty ? ` · 空 ${st.empty} 行` : ''}
+                        ${(layer.imagePool || []).length ? `<button type="button" onclick="clearImagePool('${layer.id}')" class="ml-1 text-apple-subtext hover:text-red-500 underline cursor-pointer">清空照片库</button>` : ''}
+                      </p>`; })()}
+                  </div>
+                ` : (!layer.useVariable ? `
                   <div class="flex items-center gap-3 p-2.5 bg-gray-50/80 border border-dashed border-apple-border rounded-xl">
                     ${layer.singleImage ? `
                       <img src="${layer.singleImage.src}" class="w-12 h-12 object-contain rounded-lg bg-white border border-apple-border shrink-0" />
@@ -3594,7 +3742,7 @@
                       </div>
                     ` : `<p class="text-[11px] text-center text-apple-subtext py-2">上传多文件或文件夹后自动按文件名创建变量表</p>`}
                   </div>
-                `}
+                `)}
 
                 <!-- 图片尺寸设置 -->
                 <div class="space-y-1.5">
@@ -3641,6 +3789,76 @@
                   </div>
                 </div>
 
+                ${renderLayerStyleControls(layer)}
+                ${renderShadowControls(layer)}
+                ${renderTransformControls(layer)}`;
+      } else if (layer.type === 'qrcode') {
+        const boundCol = getBoundColumnForLayer(layer);
+        bodyHtml = `
+                <div>
+                  <label class="block text-xs font-medium text-apple-subtext mb-1.5">二维码内容</label>
+                  ${boundCol ? `
+                    <div class="bg-gray-50/80 border border-apple-border rounded-xl p-2.5 flex items-center gap-2">
+                      <i data-lucide="table-2" class="w-4 h-4 text-apple-blue shrink-0"></i>
+                      <p class="flex-1 min-w-0 text-xs text-apple-text truncate">已绑定数据列「${escapeHtml(boundCol.name)}」· 每页不同 · 当前：${escapeHtml(getActiveTextForLayer(layer, state.currentPage) || '（空）')}</p>
+                      <button type="button" onclick="openDataTableModal()"
+                        class="px-2 py-1 bg-white border border-apple-border rounded-lg text-[11px] font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer shrink-0">打开数据表</button>
+                      <button type="button" onclick="unbindLayerData('${layer.id}')"
+                        class="px-2 py-1 bg-white border border-apple-border rounded-lg text-[11px] text-apple-subtext hover:text-red-500 transition cursor-pointer shrink-0">解除</button>
+                    </div>
+                  ` : `
+                    <textarea rows="2" placeholder="网址、编号或任意文字；绑数据列后每页不同"
+                      oninput="updateLayerProp('${layer.id}', 'text', this.value)"
+                      class="w-full px-3 py-2 text-xs bg-gray-50/70 border border-apple-border rounded-xl focus:outline-none focus:border-apple-blue resize-none">${escapeHtml(layer.text || '')}</textarea>
+                  `}
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] text-apple-subtext mb-1">尺寸 (${u}，正方形)</label>
+                    <input type="number" step="any" min="5" id="input_w_${layer.id}" value="${formatDisplayNum(layer.widthMm, u)}"
+                      onchange="updateLayerProp('${layer.id}', 'widthMm', this.value, true); updateLayerProp('${layer.id}', 'heightMm', this.value, true)"
+                      class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-apple-subtext mb-1">纠错等级</label>
+                    <select onchange="updateLayerProp('${layer.id}', 'qrErrorLevel', this.value, false, true)"
+                      class="w-full px-2 py-1 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+                      ${['L', 'M', 'Q', 'H'].map(v => `<option value="${v}" ${(layer.qrErrorLevel || 'M') === v ? 'selected' : ''}>${v}${v === 'M' ? '（推荐）' : ''}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-apple-subtext mb-1">X 坐标 (${u})</label>
+                    <input type="number" step="any" id="input_x_${layer.id}" value="${formatDisplayNum(layer.xMm, u)}"
+                      onchange="updateLayerProp('${layer.id}', 'xMm', this.value, true)"
+                      class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-apple-subtext mb-1">Y 坐标 (${u})</label>
+                    <input type="number" step="any" id="input_y_${layer.id}" value="${formatDisplayNum(layer.yMm, u)}"
+                      onchange="updateLayerProp('${layer.id}', 'yMm', this.value, true)"
+                      class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+                  </div>
+                </div>
+                ${renderCompactColorPalette({
+                  paletteId: `qr_fg_${layer.id}`,
+                  label: '码颜色',
+                  currentColor: layer.qrFgColor || '#000000',
+                  onChangeExpr: `updateLayerProp('${layer.id}', 'qrFgColor', '__COLOR__', false, true)`
+                })}
+                <div class="space-y-1.5">
+                  ${renderCompactColorPalette({
+                    paletteId: `qr_bg_${layer.id}`,
+                    label: '底色',
+                    currentColor: layer.qrBgColor || '#FFFFFF',
+                    onChangeExpr: `updateLayerProp('${layer.id}', 'qrBgColor', '__COLOR__', false, true)`
+                  })}
+                  <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-subtext cursor-pointer">
+                    <input type="checkbox" ${layer.qrBgTransparent ? 'checked' : ''}
+                      onchange="updateLayerProp('${layer.id}', 'qrBgTransparent', this.checked, false, true)"
+                      class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+                    <span>透明底</span>
+                  </label>
+                </div>
                 ${renderLayerStyleControls(layer)}
                 ${renderShadowControls(layer)}
                 ${renderTransformControls(layer)}`;
@@ -4041,7 +4259,36 @@
       return layer.variables[idx] ?? '';
     }
 
+    // 文件名匹配键：去路径、去扩展名、小写、去空格
+    function normalizeFileKey(name) {
+      return String(name || '').trim().split(/[\\/]/).pop()
+        .replace(/\.[a-zA-Z0-9]+$/, '').trim().toLowerCase();
+    }
+    function findPoolImage(layer, cellValue) {
+      const key = normalizeFileKey(cellValue);
+      if (!key || !Array.isArray(layer.imagePool)) return null;
+      return layer.imagePool.find(img => normalizeFileKey(img.name) === key) || null;
+    }
+    function countPoolMatches(layer) {
+      const colIdx = layer.dataColumnId ? getDataColumnIndex(layer.dataColumnId) : -1;
+      if (colIdx < 0) return { matched: 0, missing: 0, empty: 0 };
+      let matched = 0, missing = 0, empty = 0;
+      state.dataTable.rows.forEach(row => {
+        const v = String(row[colIdx] ?? '').trim();
+        if (!v) empty++;
+        else if (findPoolImage(layer, v)) matched++;
+        else missing++;
+      });
+      return { matched, missing, empty };
+    }
+
     function getActiveImageForLayer(layer, pageIndex) {
+      const boundColIdx = layer.dataColumnId ? getDataColumnIndex(layer.dataColumnId) : -1;
+      if (boundColIdx >= 0) {
+        const row = state.dataTable.rows[pageIndex - 1];
+        const cell = row ? String(row[boundColIdx] ?? '') : '';
+        return findPoolImage(layer, cell);
+      }
       if (!layer.useVariable) return layer.singleImage;
       if (!layer.variableImages || layer.variableImages.length === 0) return null;
       const idx = Math.min(pageIndex - 1, layer.variableImages.length - 1);
@@ -4143,7 +4390,7 @@
         let layerTextFit = null;
 
         // 预先计算当前图层包围盒以应用旋转与镜像变换
-        if (layer.type === 'image' || layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'line') {
+        if (layer.type === 'image' || layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'line' || layer.type === 'qrcode') {
           boundsMm = { xMm: layer.xMm, yMm: layer.yMm, wMm: layer.widthMm, hMm: layer.heightMm };
         } else if (layer.type === 'text') {
           const content = getActiveTextForLayer(layer, pageIndex);
@@ -4235,6 +4482,43 @@
             ctx.textBaseline = 'middle';
             ctx.fillText('图片占位区', x + w / 2, y + h / 2);
           }
+        } else if (layer.type === 'qrcode') {
+          const x = mmToPx(layer.xMm) * scaleX;
+          const y = mmToPx(layer.yMm) * scaleY;
+          const w = mmToPx(layer.widthMm) * scaleX;
+          const h = mmToPx(layer.heightMm) * scaleY;
+          const content = getActiveTextForLayer(layer, pageIndex);
+          const matrix = buildQrMatrix(content, layer.qrErrorLevel);
+          applyCanvasShadow(ctx, layer, scaleX, scaleY);
+          if (!layer.qrBgTransparent) {
+            ctx.fillStyle = layer.qrBgColor || '#FFFFFF';
+            ctx.fillRect(x, y, w, h);
+          }
+          if (matrix) {
+            const quiet = 2;
+            const cellW = w / (matrix.count + quiet * 2);
+            const cellH = h / (matrix.count + quiet * 2);
+            ctx.fillStyle = layer.qrFgColor || '#000000';
+            for (let r = 0; r < matrix.count; r++) {
+              let runStart = -1;
+              for (let c = 0; c <= matrix.count; c++) {
+                const dark = c < matrix.count && matrix.isDark(r, c);
+                if (dark && runStart < 0) runStart = c;
+                if (!dark && runStart >= 0) {
+                  ctx.fillRect(x + (runStart + quiet) * cellW, y + (r + quiet) * cellH,
+                    (c - runStart) * cellW + 0.5, cellH + 0.5);
+                  runStart = -1;
+                }
+              }
+            }
+          } else if (isPreview) {
+            ctx.fillStyle = '#86868B';
+            ctx.font = `${Math.max(11, 12 * scaleX)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(content ? '内容过长' : '二维码（空）', x + w / 2, y + h / 2);
+          }
+          clearCanvasShadow(ctx);
         } else if (layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'line') {
           const x = mmToPx(layer.xMm) * scaleX;
           const y = mmToPx(layer.yMm) * scaleY;
@@ -5455,6 +5739,33 @@
                   const prepared = preparePdfImage(imgData, layer.widthMm, layer.heightMm, pdfImageCache);
                   if (prepared) {
                     doc.addImage(prepared.src, prepared.format, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, prepared.compression);
+                  }
+                }
+              }
+            }
+          } else if (layer.type === 'qrcode') {
+            const content = getActiveTextForLayer(layer, page);
+            const matrix = buildQrMatrix(content, layer.qrErrorLevel);
+            if (!layer.qrBgTransparent) {
+              const bg = hexToRgb(layer.qrBgColor || '#FFFFFF');
+              doc.setFillColor(bg.r, bg.g, bg.b);
+              doc.rect(layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, 'F');
+            }
+            if (matrix) {
+              const quiet = 2;
+              const cellW = layer.widthMm / (matrix.count + quiet * 2);
+              const cellH = layer.heightMm / (matrix.count + quiet * 2);
+              const fg = hexToRgb(layer.qrFgColor || '#000000');
+              doc.setFillColor(fg.r, fg.g, fg.b);
+              for (let r = 0; r < matrix.count; r++) {
+                let runStart = -1;
+                for (let c = 0; c <= matrix.count; c++) {
+                  const dark = c < matrix.count && matrix.isDark(r, c);
+                  if (dark && runStart < 0) runStart = c;
+                  if (!dark && runStart >= 0) {
+                    doc.rect(layer.xMm + (runStart + quiet) * cellW, layer.yMm + (r + quiet) * cellH,
+                      (c - runStart) * cellW + 0.02, cellH + 0.02, 'F');
+                    runStart = -1;
                   }
                 }
               }
