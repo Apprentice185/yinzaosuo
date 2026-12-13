@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>工具箱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --sub: #86868b;
+    --line: rgba(0,0,0,.08); --accent: #0071e3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000000; --card: #1c1c1e; --text: #f5f5f7; --sub: #98989f; --line: rgba(255,255,255,.12); }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 72px 24px 64px; }
+  header { margin-bottom: 40px; }
+  .kicker { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+  h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
+  .subtitle { margin-top: 14px; font-size: 17px; color: var(--sub); line-height: 1.5; }
+  .search {
+    margin-top: 32px; display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 16px; transition: border-color .2s, box-shadow .2s;
+  }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(0,113,227,.15); }
+  .search svg { flex-shrink: 0; color: var(--sub); }
+  .search input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 16px; color: var(--text); font-family: inherit;
+  }
+  .search input::placeholder { color: var(--sub); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 16px; margin-top: 24px; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 26px 24px 22px; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, border-color .25s;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,.10); border-color: transparent; }
+  .mono {
+    width: 48px; height: 48px; border-radius: 13px; margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 21px; font-weight: 700; color: #fff; letter-spacing: 0;
+  }
+  .card h2 { font-size: 19px; font-weight: 650; letter-spacing: -.01em; margin-bottom: 7px; }
+  .card p { font-size: 14px; line-height: 1.55; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .path { margin-top: 16px; font-size: 12px; color: var(--sub); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .75; }
+  .empty, .loading { margin-top: 48px; text-align: center; color: var(--sub); font-size: 15px; line-height: 1.7; }
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); line-height: 1.8; }
+  footer code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  @media (max-width: 560px) { .wrap { padding: 48px 18px 48px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Toolbox</div>
+    <h1>工具箱</h1>
+    <p class="subtitle">自己做的小工具，都在这里。</p>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" type="text" placeholder="搜索工具" autocomplete="off" />
+    </div>
+  </header>
+  <main>
+    <div id="grid" class="grid"></div>
+    <div id="status" class="loading">正在读取工具列表…</div>
+  </main>
+  <footer>
+    新增工具：把单文件工具的 <code>.html</code> 放进 <code>gj/</code> 文件夹即可自动出现；多文件工具在 <code>gj/</code> 下建一个文件夹、起始页命名为 <code>index.html</code>，整个文件夹即一个工具。<br>
+    工具名称与描述：在工具页面里写 <code>&lt;title&gt;名称&lt;/title&gt;</code> 和 <code>&lt;meta name="description" content="一句话描述"&gt;</code>，或用 <code>tool-name</code> / <code>tool-desc</code> 两个 meta 精确指定。
+  </footer>
+</div>
+<script>
+  // 工具箱起始页：自动发现 gj/ 下的工具
+  // 规则：gj/*.html（除 index.html）= 单文件工具；gj/子文件夹/index.html = 多文件工具
+  // 名称/描述从工具页面的 tool-name/tool-desc meta 读取，其次 title/description
+  const REPO = 'Apprentice185/yinzaosuo';
+  const DIR = 'gj';
+  // 不在 gj/ 下、但也要收进来的已有工具
+  const EXTRA_TOOLS = [
+    { href: '/zh/bj.html', name: '广告印刷算价', desc: '广告印刷综合快速算价工具', path: '/zh/bj.html' }
+  ];
+  const PALETTE = ['#0071e3', '#7d2ae8', '#e8321e', '#0a9d58', '#f28c00', '#0e7490', '#c2185b', '#5e35b1'];
+  let tools = [];
+
+  function colorFor(name) {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+  }
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function render(filter) {
+    const q = (filter || '').trim().toLowerCase();
+    const list = tools.filter(t => !q || (t.name + ' ' + t.desc + ' ' + t.path).toLowerCase().includes(q));
+    const grid = document.getElementById('grid');
+    const status = document.getElementById('status');
+    grid.innerHTML = list.map(t => `
+      <a class="card" href="${escapeHtml(t.href)}">
+        <div class="mono" style="background:${colorFor(t.name)}">${escapeHtml(t.name.trim().charAt(0) || '工')}</div>
+        <h2>${escapeHtml(t.name)}</h2>
+        <p>${escapeHtml(t.desc || '打开工具')}</p>
+        <div class="path">${escapeHtml(t.path)}</div>
+      </a>`).join('');
+    status.textContent = list.length ? '' : (tools.length ? '没有匹配的工具' : '还没有工具，把工具文件放进 gj/ 文件夹就会出现在这里');
+    status.className = list.length ? '' : 'empty';
+  }
+  async function readMeta(href, fallbackName) {
+    try {
+      const res = await fetch(href, { headers: { Range: 'bytes=0-65535' } });
+      const text = await res.text();
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      const meta = n => doc.querySelector(`meta[name="${n}"]`)?.getAttribute('content')?.trim();
+      return {
+        name: meta('tool-name') || doc.title.trim() || fallbackName,
+        desc: meta('tool-desc') || meta('description') || ''
+      };
+    } catch (e) {
+      return { name: fallbackName, desc: '' };
+    }
+  }
+  async function discover() {
+    const found = [];
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${DIR}`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (!res.ok) throw new Error('api ' + res.status);
+      const items = await res.json();
+      const jobs = [];
+      for (const item of items) {
+        if (item.type === 'file' && /\.html?$/i.test(item.name) && item.name.toLowerCase() !== 'index.html') {
+          const href = './' + encodeURIComponent(item.name);
+          jobs.push(readMeta(href, item.name.replace(/\.html?$/i, '')).then(m =>
+            found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name })));
+        } else if (item.type === 'dir') {
+          const href = './' + encodeURIComponent(item.name) + '/';
+          jobs.push(readMeta(href, item.name).then(m =>
+            found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name + '/' })));
+        }
+      }
+      await Promise.all(jobs);
+      found.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+      try { localStorage.setItem('gj-tools-cache', JSON.stringify(found)); } catch (e) {}
+    } catch (e) {
+      // 接口不可用时用上次缓存，页面不空白
+      try { found.push(...JSON.parse(localStorage.getItem('gj-tools-cache') || '[]')); } catch (err) {}
+    }
+    const seen = new Set(found.map(t => t.href));
+    tools = [...found, ...EXTRA_TOOLS.filter(t => !seen.has(t.href))];
+    render(document.getElementById('searchInput').value);
+  }
+  document.getElementById('searchInput').addEventListener('input', e => render(e.target.value));
+  discover();
+</script>
+</body>
+</html>
