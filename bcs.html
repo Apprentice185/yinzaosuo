@@ -590,7 +590,16 @@
             <input type="checkbox" id="showRulerCheck" checked onchange="renderPreview()" class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
             <span>网格与辅助框</span>
           </label>
-          <span id="zoomScaleBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-apple-border text-apple-subtext">100%</span>
+          <div class="inline-flex items-center bg-white border border-apple-border rounded-lg overflow-hidden">
+            <button type="button" onclick="zoomStep(-1)" title="缩小画布 (Ctrl+-)" class="px-2 py-1 text-apple-text hover:bg-gray-100 transition cursor-pointer">
+              <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+            </button>
+            <span id="zoomScaleBadge" class="text-[11px] font-mono px-1 text-apple-subtext min-w-[44px] text-center">100%</span>
+            <button type="button" onclick="zoomStep(1)" title="放大画布 (Ctrl+= / Ctrl+滚轮)" class="px-2 py-1 text-apple-text hover:bg-gray-100 transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="resetViewZoom()" title="适应窗口 (Ctrl+0)，空格+拖动平移画布" class="px-2 py-1 text-[11px] font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer border-l border-apple-border">适应</button>
+          </div>
         </div>
       </div>
 
@@ -932,9 +941,120 @@
       else closeFileMenu();
     }
 
+    // 画布视图缩放/平移（仅预览，不进模板与撤销）
+    let viewZoom = null; // null = 适应窗口；数字 = 相对适应比例的倍数
+    let viewPan = { x: 0, y: 0 };
+    let spacePanHeld = false;
+    function zoomStep(dir) {
+      const cur = viewZoom || 1;
+      viewZoom = Math.min(6, Math.max(0.2, cur * (dir > 0 ? 1.25 : 0.8)));
+      renderPreview();
+    }
+    function resetViewZoom() {
+      viewZoom = null;
+      viewPan = { x: 0, y: 0 };
+      renderPreview();
+    }
+    function setupViewControls() {
+      const viewport = document.getElementById('previewViewport');
+      if (!viewport) return;
+      viewport.addEventListener('wheel', (e) => {
+        if (!(e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        const cur = viewZoom || 1;
+        viewZoom = Math.min(6, Math.max(0.2, cur * (e.deltaY < 0 ? 1.1 : 0.9)));
+        renderPreview();
+      }, { passive: false });
+      let panning = null;
+      viewport.addEventListener('mousedown', (e) => {
+        if (!spacePanHeld && e.button !== 1) return;
+        e.preventDefault();
+        panning = { startX: e.clientX, startY: e.clientY, origX: viewPan.x, origY: viewPan.y };
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!panning) return;
+        viewPan.x = panning.origX + (e.clientX - panning.startX);
+        viewPan.y = panning.origY + (e.clientY - panning.startY);
+        const wrapper = document.getElementById('canvasWrapper');
+        if (wrapper) wrapper.style.transform = `translate(${viewPan.x}px, ${viewPan.y}px)`;
+      });
+      window.addEventListener('mouseup', () => { panning = null; });
+    }
+
+    function cloneLayerObject(orig, offsetMm) {
+      const clone = JSON.parse(JSON.stringify(orig));
+      clone.id = 'layer_' + (layerIdCounter++);
+      delete clone.dataColumnId;
+      clone.name = orig.name + ' 副本';
+      clone.xMm = Number((orig.xMm + offsetMm).toFixed(2));
+      clone.yMm = Number((orig.yMm + offsetMm).toFixed(2));
+      if (orig.type === 'image') {
+        clone.singleImage = orig.singleImage ? { ...orig.singleImage } : null;
+        clone.variableImages = (orig.variableImages || []).map(item => ({ ...item }));
+        clone.imagePool = (orig.imagePool || []).map(item => ({ ...item }));
+      }
+      return clone;
+    }
+    function duplicateSelectedLayers(offsetMm = 5) {
+      const selected = state.layers.filter(l => state.selectedLayerIds.includes(l.id));
+      if (!selected.length) return [];
+      const clones = selected.map(l => cloneLayerObject(l, offsetMm));
+      clones.forEach(c => state.layers.push(c));
+      state.selectedLayerIds = clones.map(c => c.id);
+      state.selectedLayerId = clones[clones.length - 1].id;
+      updateAlignToolbarState();
+      renderLayersUI();
+      updatePaginationState();
+      renderPreview();
+      commitHistory();
+      return clones;
+    }
+    function deleteSelectedLayers() {
+      if (!state.selectedLayerIds.length) return;
+      const ids = new Set(state.selectedLayerIds);
+      state.layers = state.layers.filter(l => !ids.has(l.id));
+      state.selectedLayerIds = [];
+      state.selectedLayerId = state.layers.length ? state.layers[state.layers.length - 1].id : null;
+      if (state.selectedLayerId) state.selectedLayerIds = [state.selectedLayerId];
+      updateAlignToolbarState();
+      renderLayersUI();
+      updatePaginationState();
+      renderPreview();
+      commitHistory();
+    }
+
     function setupKeyboardShortcuts() {
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closeFileMenu(); return; }
+        const target0 = e.target;
+        const editable0 = target0 && (target0.tagName === 'INPUT' || target0.tagName === 'TEXTAREA' || target0.tagName === 'SELECT' || target0.isContentEditable);
+        if (e.key === 'Escape') {
+          const menu = document.getElementById('fileMenu');
+          if (menu && !menu.classList.contains('hidden')) { closeFileMenu(); return; }
+          if (!editable0 && state.selectedLayerIds.length) {
+            state.selectedLayerId = null;
+            state.selectedLayerIds = [];
+            updateAlignToolbarState();
+            renderLayersUI();
+            renderPreview();
+          }
+          return;
+        }
+        if (e.code === 'Space' && !editable0 && !e.ctrlKey && !e.metaKey) {
+          if (!spacePanHeld) {
+            spacePanHeld = true;
+            const viewport = document.getElementById('previewViewport');
+            if (viewport) viewport.style.cursor = 'grab';
+          }
+          e.preventDefault();
+          return;
+        }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !editable0 && !e.ctrlKey && !e.metaKey) {
+          if (state.selectedLayerIds.length) {
+            e.preventDefault();
+            deleteSelectedLayers();
+          }
+          return;
+        }
         // 方向键微移选中图层：0.1mm，Shift 加速到 1mm（输入框内不劫持）
         if (e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey) {
           const t = e.target;
@@ -980,6 +1100,38 @@
         } else if (key === 'y') {
           e.preventDefault();
           redoHistory();
+        } else if (key === 'd') {
+          e.preventDefault();
+          duplicateSelectedLayers(5);
+        } else if (key === 'a') {
+          e.preventDefault();
+          state.selectedLayerIds = state.layers.map(l => l.id);
+          state.selectedLayerId = state.selectedLayerIds[state.selectedLayerIds.length - 1] || null;
+          updateAlignToolbarState();
+          renderLayersUI();
+          renderPreview();
+        } else if (key === 'g') {
+          e.preventDefault();
+          if (e.shiftKey) ungroupSelectedLayers(); else groupSelectedLayers();
+        } else if (key === '0') {
+          e.preventDefault();
+          resetViewZoom();
+        } else if (key === '=' || key === '+') {
+          e.preventDefault();
+          zoomStep(1);
+        } else if (key === '-') {
+          e.preventDefault();
+          zoomStep(-1);
+        } else if (key === ']' || key === '[') {
+          e.preventDefault();
+          if (state.selectedLayerId) moveLayer(state.selectedLayerId, key === ']' ? 1 : -1);
+        }
+      });
+      document.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          spacePanHeld = false;
+          const viewport = document.getElementById('previewViewport');
+          if (viewport) viewport.style.cursor = '';
         }
       });
       document.addEventListener('click', (e) => {
@@ -1426,6 +1578,7 @@
       updatePaginationState();
       setupCanvasInteractions();
       setupKeyboardShortcuts();
+      setupViewControls();
       renderDataTableCard();
       renderPreview();
       initHistory();
@@ -4766,21 +4919,26 @@
       const fullPxH = mmToPx(state.canvasHeightMm);
 
       const fitScale = Math.min(availW / fullPxW, availH / fullPxH, 1.5);
+      const scale = fitScale * (viewZoom || 1);
       const dpr = window.devicePixelRatio || 1;
-      const cssW = Math.round(fullPxW * fitScale);
-      const cssH = Math.round(fullPxH * fitScale);
+      const cssW = Math.round(fullPxW * scale);
+      const cssH = Math.round(fullPxH * scale);
 
       canvas.style.width = `${cssW}px`;
       canvas.style.height = `${cssH}px`;
+      const wrapper = document.getElementById('canvasWrapper');
+      if (wrapper) wrapper.style.transform = `translate(${viewPan.x}px, ${viewPan.y}px)`;
 
-      interactState.previewScale = (cssW * dpr) / fullPxW;
+      const pixelW = Math.min(4200, Math.round(cssW * dpr));
+      const pixelH = Math.max(1, Math.round(pixelW * cssH / Math.max(1, cssW)));
+      interactState.previewScale = pixelW / fullPxW;
 
-      document.getElementById('zoomScaleBadge').textContent = `${Math.round(fitScale * 100)}%`;
+      document.getElementById('zoomScaleBadge').textContent = `${Math.round(scale * 100)}%`;
 
       renderDesignToCanvas(canvas, state.currentPage, {
         isPreview: true,
-        pixelWidth: Math.round(cssW * dpr),
-        pixelHeight: Math.round(cssH * dpr)
+        pixelWidth: pixelW,
+        pixelHeight: pixelH
       });
       if (snapGuides.v.length || snapGuides.h.length) {
         const ctx = canvas.getContext('2d');
@@ -4848,6 +5006,7 @@
       };
 
       canvas.addEventListener('mousedown', (e) => {
+        if (spacePanHeld || e.button === 1) return;
         const { xMm, yMm, pxX, pxY } = getMousePosMmAndPx(e);
 
         const hitH = hitTestHandle(pxX, pxY);
@@ -4896,6 +5055,11 @@
             state.selectedLayerId = hitLayerId;
             renderLayersUI();
             renderPreview();
+          }
+          // Alt+拖拽：先复制选中图层，拖动的是副本
+          if (e.altKey) {
+            const clones = duplicateSelectedLayers(0);
+            if (clones.length) hitLayerId = state.selectedLayerId;
           }
           const layer = state.layers.find(l => l.id === hitLayerId);
           interactState.mode = 'move';
