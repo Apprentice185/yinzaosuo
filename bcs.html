@@ -937,7 +937,7 @@
             const ddy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
             state.selectedLayerIds.forEach(sid => {
               const sl = state.layers.find(item => item.id === sid);
-              if (sl) {
+              if (sl && !sl.locked) {
                 sl.xMm = Number((sl.xMm + ddx).toFixed(2));
                 sl.yMm = Number((sl.yMm + ddy).toFixed(2));
                 syncLayerNumericInputs(sl);
@@ -989,11 +989,73 @@
       shadowOffsetYMm: 0.8
     };
 
+    const LAYER_STYLE_DEFAULTS = {
+      opacity: 1,
+      hidden: false,
+      locked: false,
+      textStrokeEnabled: false,
+      textStrokeColor: '#000000',
+      textStrokeWidthMm: 0.5,
+      fillMode: 'stretch',
+      focalX: 50,
+      focalY: 50,
+      borderEnabled: false,
+      borderColor: '#000000',
+      borderWidthMm: 0.5
+    };
+
     function applyShadowDefaults(layer) {
       for (const key of Object.keys(SHADOW_DEFAULTS)) {
         if (layer[key] === undefined) layer[key] = SHADOW_DEFAULTS[key];
       }
+      for (const key of Object.keys(LAYER_STYLE_DEFAULTS)) {
+        if (layer[key] === undefined) layer[key] = LAYER_STYLE_DEFAULTS[key];
+      }
       return layer;
+    }
+
+    // 图片填充计算：返回源图裁切矩形与目标矩形（目标为相对框左上角的偏移，单位与 box 相同）
+    function computeImageDrawRect(layer, imgW, imgH, boxW, boxH) {
+      const mode = layer.fillMode || 'stretch';
+      if (mode === 'stretch' || !imgW || !imgH) {
+        return { sx: 0, sy: 0, sw: imgW, sh: imgH, dx: 0, dy: 0, dw: boxW, dh: boxH };
+      }
+      const focalX = Math.min(100, Math.max(0, Number(layer.focalX ?? 50))) / 100;
+      const focalY = Math.min(100, Math.max(0, Number(layer.focalY ?? 50))) / 100;
+      if (mode === 'cover') {
+        const scale = Math.max(boxW / imgW, boxH / imgH);
+        const sw = boxW / scale;
+        const sh = boxH / scale;
+        return {
+          sx: (imgW - sw) * focalX, sy: (imgH - sh) * focalY, sw, sh,
+          dx: 0, dy: 0, dw: boxW, dh: boxH
+        };
+      }
+      // contain：等比完整显示，焦点决定留白分布
+      const scale = Math.min(boxW / imgW, boxH / imgH);
+      const dw = imgW * scale;
+      const dh = imgH * scale;
+      return {
+        sx: 0, sy: 0, sw: imgW, sh: imgH,
+        dx: (boxW - dw) * focalX, dy: (boxH - dh) * focalY, dw, dh
+      };
+    }
+
+    function toggleLayerHidden(id) {
+      const layer = state.layers.find(l => l.id === id);
+      if (!layer) return;
+      layer.hidden = !layer.hidden;
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+    }
+    function toggleLayerLocked(id) {
+      const layer = state.layers.find(l => l.id === id);
+      if (!layer) return;
+      layer.locked = !layer.locked;
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
     }
 
     function shadowRgbaString(layer) {
@@ -1773,6 +1835,100 @@
       `;
     }
 
+    function renderLayerStyleControls(layer) {
+      const u = state.unit;
+      const opacityPct = Math.round(Math.min(1, Math.max(0, Number(layer.opacity ?? 1))) * 100);
+      let strokeHtml = '';
+      if (layer.type === 'text') {
+        strokeHtml = `
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
+            <input type="checkbox" ${layer.textStrokeEnabled ? 'checked' : ''}
+              onchange="updateLayerProp('${layer.id}', 'textStrokeEnabled', this.checked, false, true)"
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>文字描边</span>
+          </label>
+          ${layer.textStrokeEnabled ? `
+            ${renderCompactColorPalette({
+              paletteId: `text_stroke_color_${layer.id}`,
+              label: '描边颜色',
+              currentColor: layer.textStrokeColor || '#000000',
+              onChangeExpr: `updateLayerProp('${layer.id}', 'textStrokeColor', '__COLOR__', false, true)`
+            })}
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-apple-subtext shrink-0">描边粗细 (${u})</span>
+              <input type="number" step="any" min="0" value="${formatDisplayNum(layer.textStrokeWidthMm ?? 0.5, u)}"
+                onchange="updateLayerProp('${layer.id}', 'textStrokeWidthMm', Math.max(0, fromDisplayUnit(this.value)))"
+                class="w-24 px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+          ` : ''}`;
+      } else if (layer.type === 'image') {
+        strokeHtml = `
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
+            <input type="checkbox" ${layer.borderEnabled ? 'checked' : ''}
+              onchange="updateLayerProp('${layer.id}', 'borderEnabled', this.checked, false, true)"
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>图片边框</span>
+          </label>
+          ${layer.borderEnabled ? `
+            ${renderCompactColorPalette({
+              paletteId: `image_border_color_${layer.id}`,
+              label: '边框颜色',
+              currentColor: layer.borderColor || '#000000',
+              onChangeExpr: `updateLayerProp('${layer.id}', 'borderColor', '__COLOR__', false, true)`
+            })}
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-apple-subtext shrink-0">边框粗细 (${u})</span>
+              <input type="number" step="any" min="0" value="${formatDisplayNum(layer.borderWidthMm ?? 0.5, u)}"
+                onchange="updateLayerProp('${layer.id}', 'borderWidthMm', Math.max(0, fromDisplayUnit(this.value)))"
+                class="w-24 px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+          ` : ''}`;
+      }
+      return `
+        <div class="pt-2 border-t border-gray-100 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-apple-text shrink-0">不透明度</span>
+            <input type="range" min="0" max="100" step="1" value="${opacityPct}"
+              oninput="updateLayerProp('${layer.id}', 'opacity', this.value / 100); this.nextElementSibling.textContent = this.value + '%'"
+              class="flex-1 accent-[#0071E3] cursor-pointer" />
+            <span class="text-[11px] font-mono text-apple-subtext w-9 text-right shrink-0">${opacityPct}%</span>
+          </div>
+          ${strokeHtml}
+        </div>`;
+    }
+
+    function renderImageFillControls(layer) {
+      const mode = layer.fillMode || 'stretch';
+      return `
+        <div class="pt-2 border-t border-gray-100 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-apple-text shrink-0">填充方式</span>
+            <select onchange="updateLayerProp('${layer.id}', 'fillMode', this.value, false, true)"
+              class="flex-1 px-2 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+              <option value="stretch" ${mode === 'stretch' ? 'selected' : ''}>拉伸填满（可能变形）</option>
+              <option value="cover" ${mode === 'cover' ? 'selected' : ''}>等比填满裁切</option>
+              <option value="contain" ${mode === 'contain' ? 'selected' : ''}>等比完整显示（留白）</option>
+            </select>
+          </div>
+          ${mode !== 'stretch' ? `
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-apple-subtext mb-0.5">焦点 X %（0 左 · 100 右）</label>
+                <input type="number" min="0" max="100" step="5" value="${Math.round(layer.focalX ?? 50)}"
+                  onchange="updateLayerProp('${layer.id}', 'focalX', Math.min(100, Math.max(0, parseFloat(this.value) || 50)))"
+                  class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-apple-subtext mb-0.5">焦点 Y %（0 上 · 100 下）</label>
+                <input type="number" min="0" max="100" step="5" value="${Math.round(layer.focalY ?? 50)}"
+                  onchange="updateLayerProp('${layer.id}', 'focalY', Math.min(100, Math.max(0, parseFloat(this.value) || 50)))"
+                  class="w-full px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+              </div>
+            </div>
+          ` : ''}
+        </div>`;
+    }
+
     function renderShadowControls(layer) {
       const u = state.unit;
       const enabled = !!layer.shadowEnabled;
@@ -2468,6 +2624,7 @@
       const issues = [];
       const W = state.canvasWidthMm, H = state.canvasHeightMm;
       for (const layer of state.layers) {
+        if (layer.hidden) continue;
         if (layer.type === 'text') {
           const boundCol = getBoundColumnForLayer(layer);
           const isVar = !!boundCol || layer.useVariable;
@@ -3170,6 +3327,7 @@
                   })}
                 </div>
 
+                ${renderLayerStyleControls(layer)}
                 ${renderShadowControls(layer)}
                 ${renderTransformControls(layer)}`;
       } else if (layer.type === 'image') {
@@ -3259,6 +3417,8 @@
                   </div>
                 </div>
 
+                ${renderImageFillControls(layer)}
+
                 <!-- 图片位置设置 -->
                 <div class="grid grid-cols-2 gap-2">
                   <div>
@@ -3275,6 +3435,7 @@
                   </div>
                 </div>
 
+                ${renderLayerStyleControls(layer)}
                 ${renderShadowControls(layer)}
                 ${renderTransformControls(layer)}`;
       } else {
@@ -3390,7 +3551,8 @@
                 })}
               </div>
 
-              ${renderShadowControls(layer)}
+              ${renderLayerStyleControls(layer)}
+                ${renderShadowControls(layer)}
                 ${renderTransformControls(layer)}`;
       }
 
@@ -3483,6 +3645,7 @@
           ? 'text-white/85 hover:bg-white/20'
           : 'text-apple-subtext hover:bg-gray-200/70';
         const actionsVisible = isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100';
+        const rowDim = layer.hidden ? 'opacity-45' : '';
         const thumbImg = layer.type === 'image'
           ? (layer.useVariable
               ? (layer.variableImages && layer.variableImages[0])
@@ -3491,7 +3654,7 @@
 
         return `
           <div onclick="selectLayer('${layer.id}', event.shiftKey)" title="${escapeHtml(layer.name)}"
-            class="group flex items-center gap-2 px-2.5 py-2 cursor-pointer transition-colors ${rowClass}">
+            class="group flex items-center gap-2 px-2.5 py-2 cursor-pointer transition-colors ${rowClass} ${rowDim}">
             ${thumbImg && thumbImg.src ? `
               <img src="${thumbImg.src}" class="w-8 h-8 object-cover rounded-md bg-white border ${isPrimary ? 'border-white/40' : 'border-apple-border'} shrink-0" />
             ` : `
@@ -3507,6 +3670,16 @@
                 ${meta.badge ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0 ${isPrimary ? 'bg-white/25 text-white' : 'bg-blue-100/80 text-apple-blue'}">${meta.badge}</span>` : ''}
               </div>
               <p class="text-[11px] truncate ${subClass}">${escapeHtml(meta.summary)}</p>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" onclick="event.stopPropagation(); toggleLayerHidden('${layer.id}')" title="${layer.hidden ? '显示图层' : '隐藏图层'}"
+                class="p-1 rounded cursor-pointer ${actionClass} ${layer.hidden ? 'opacity-100' : actionsVisible}">
+                <i data-lucide="${layer.hidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); toggleLayerLocked('${layer.id}')" title="${layer.locked ? '解锁图层' : '锁定图层（防误拖）'}"
+                class="p-1 rounded cursor-pointer ${actionClass} ${layer.locked ? 'opacity-100' : actionsVisible}">
+                <i data-lucide="${layer.locked ? 'lock' : 'lock-open'}" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
             <div class="flex items-center gap-0.5 shrink-0 transition-opacity ${actionsVisible}">
               <button type="button" onclick="event.stopPropagation(); moveLayer('${layer.id}', 1)" ${index === state.layers.length - 1 ? 'disabled' : ''} title="上移一层"
@@ -3725,6 +3898,13 @@
           boundsMm = { xMm: boxLeftMm, yMm: layer.yMm, wMm: targetWMm, hMm: targetHMm };
         }
 
+        if (layer.hidden) {
+          ctx.restore();
+          if (isPreview) computedBoundsMap[layer.id] = boundsMm;
+          continue;
+        }
+        ctx.globalAlpha = Math.min(1, Math.max(0, Number(layer.opacity ?? 1)));
+
         const rotDeg = Number(layer.rotation || 0);
         const flipX = !!layer.flipX;
         const flipY = !!layer.flipY;
@@ -3745,9 +3925,19 @@
 
           const imgData = getActiveImageForLayer(layer, pageIndex);
           if (imgData && imgData.imgElement) {
+            const imgEl = imgData.imgElement;
+            const srcW = imgEl.naturalWidth || imgEl.width;
+            const srcH = imgEl.naturalHeight || imgEl.height;
+            const r = computeImageDrawRect(layer, srcW, srcH, w, h);
             applyCanvasShadow(ctx, layer, scaleX, scaleY);
-            ctx.drawImage(imgData.imgElement, x, y, w, h);
+            ctx.drawImage(imgEl, r.sx, r.sy, r.sw, r.sh, x + r.dx, y + r.dy, r.dw, r.dh);
             clearCanvasShadow(ctx);
+            if (layer.borderEnabled && (layer.borderWidthMm || 0) > 0) {
+              ctx.strokeStyle = layer.borderColor || '#000000';
+              ctx.lineWidth = mmToPx(layer.borderWidthMm) * scaleX;
+              ctx.setLineDash([]);
+              ctx.strokeRect(x, y, w, h);
+            }
           } else if (isPreview) {
             ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
             ctx.fillRect(x, y, w, h);
@@ -3822,6 +4012,9 @@
 
           ctx.font = `${layer.fontWeight} ${fontSizePx}px ${fontStack}`;
           ctx.fillStyle = layer.color;
+          ctx.strokeStyle = layer.textStrokeColor || '#000000';
+          ctx.lineWidth = mmToPx(layer.textStrokeWidthMm || 0.5) * scaleX;
+          ctx.lineJoin = 'round';
           ctx.textBaseline = 'top';
           ctx.textAlign = 'left';
 
@@ -3860,6 +4053,9 @@
               else if (anchor === 'right') cursorX += naturalWidthPx - lineObj.width;
               const cursorY = originY + lineIdx * lineHeightPx;
               lineObj.chars.forEach(ch => {
+                if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                  targetCtx.strokeText(ch, cursorX, cursorY);
+                }
                 targetCtx.fillText(ch, cursorX, cursorY);
                 cursorX += targetCtx.measureText(ch).width + letterSpacingPx;
               });
@@ -3881,6 +4077,9 @@
             const offCtx = offCanvas.getContext('2d');
             offCtx.font = ctx.font;
             offCtx.fillStyle = layer.color;
+            offCtx.strokeStyle = ctx.strokeStyle;
+            offCtx.lineWidth = ctx.lineWidth;
+            offCtx.lineJoin = 'round';
             offCtx.textBaseline = 'top';
             offCtx.textAlign = 'left';
             drawTextLines(offCtx, padPx, padPx);
@@ -4055,6 +4254,8 @@
 
       const hitTestHandle = (pxX, pxY) => {
         if (!state.selectedLayerId) return null;
+        const selLayer = state.layers.find(l => l.id === state.selectedLayerId);
+        if (!selLayer || selLayer.locked || selLayer.hidden) return null;
         const b = computedBoundsMap[state.selectedLayerId];
         if (!b) return null;
         const bx = mmToPx(b.xMm) * interactState.previewScale;
@@ -4097,6 +4298,7 @@
         let hitLayerId = null;
         for (let i = state.layers.length - 1; i >= 0; i--) {
           const l = state.layers[i];
+          if (l.hidden || l.locked) continue;
           const b = computedBoundsMap[l.id];
           if (!b) continue;
           const pad = 2.5;
@@ -4186,7 +4388,7 @@
             const targetsX = [0, state.canvasWidthMm / 2, state.canvasWidthMm];
             const targetsY = [0, state.canvasHeightMm / 2, state.canvasHeightMm];
             state.layers.forEach(l => {
-              if (state.selectedLayerIds.includes(l.id)) return;
+              if (state.selectedLayerIds.includes(l.id) || l.hidden) return;
               const b = computedBoundsMap[l.id];
               if (!b) return;
               const left = Math.min(b.xMm, b.xMm + b.wMm);
@@ -4773,6 +4975,7 @@
 
         // 3. 逐层写入原生矢量图形、原图无损图片与真矢量文字
         for (const layer of state.layers) {
+          if (layer.hidden) continue;
           const rotDeg = Number(layer.rotation || 0);
           const flipX = !!layer.flipX;
           const flipY = !!layer.flipY;
@@ -4826,6 +5029,14 @@
             }
           }
 
+          const layerOpacity = Math.min(1, Math.max(0, Number(layer.opacity ?? 1)));
+          let opacityApplied = false;
+          if (layerOpacity < 1 && typeof doc.GState === 'function' && typeof doc.setGState === 'function') {
+            doc.saveGraphicsState();
+            doc.setGState(new doc.GState({ opacity: layerOpacity }));
+            opacityApplied = true;
+          }
+
           if (layer.type === 'image') {
             const imgData = getActiveImageForLayer(layer, page);
             if (imgData && imgData.src) {
@@ -4834,7 +5045,7 @@
                 const pxPerMm = 600 / 25.4;
                 const blurMm = Math.max(0, layer.shadowBlurMm || 0);
                 const padMm = blurMm + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0)) + 0.5;
-                const shadowCacheKey = [layer.id, layer.widthMm, layer.heightMm, layer.shadowColor, layer.shadowOpacity, blurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY].join('|');
+                const shadowCacheKey = [layer.id, layer.widthMm, layer.heightMm, layer.shadowColor, layer.shadowOpacity, blurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY, layer.fillMode, layer.focalX, layer.focalY, layer.borderEnabled, layer.borderColor, layer.borderWidthMm].join('|');
                 let perImageShadowCache = pdfShadowImageCache.get(imgData);
                 let shadowImage = perImageShadowCache ? perImageShadowCache.get(shadowCacheKey) : null;
                 if (!shadowImage) {
@@ -4846,7 +5057,16 @@
                   offCtx.shadowBlur = blurMm * pxPerMm;
                   offCtx.shadowOffsetX = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1) * pxPerMm;
                   offCtx.shadowOffsetY = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1) * pxPerMm;
-                  offCtx.drawImage(imgData.imgElement, padMm * pxPerMm, padMm * pxPerMm, layer.widthMm * pxPerMm, layer.heightMm * pxPerMm);
+                  const imgEl2 = imgData.imgElement;
+                  const r2 = computeImageDrawRect(layer, imgEl2.naturalWidth || imgEl2.width, imgEl2.naturalHeight || imgEl2.height, layer.widthMm * pxPerMm, layer.heightMm * pxPerMm);
+                  offCtx.drawImage(imgEl2, r2.sx, r2.sy, r2.sw, r2.sh, padMm * pxPerMm + r2.dx, padMm * pxPerMm + r2.dy, r2.dw, r2.dh);
+                  if (layer.borderEnabled && (layer.borderWidthMm || 0) > 0) {
+                    offCtx.shadowColor = 'transparent';
+                    offCtx.shadowBlur = 0;
+                    offCtx.strokeStyle = layer.borderColor || '#000000';
+                    offCtx.lineWidth = layer.borderWidthMm * pxPerMm;
+                    offCtx.strokeRect(padMm * pxPerMm, padMm * pxPerMm, layer.widthMm * pxPerMm, layer.heightMm * pxPerMm);
+                  }
                   shadowImage = {
                     src: offCanvas.toDataURL('image/png'),
                     compression: pdfCompressionForPixels(offCanvas.width * offCanvas.height)
@@ -4862,9 +5082,41 @@
                 if (layer.shadowEnabled) {
                   drawPdfShadowRect(doc, layer, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, flipX, flipY);
                 }
-                const prepared = preparePdfImage(imgData, layer.widthMm, layer.heightMm, pdfImageCache);
-                if (prepared) {
-                  doc.addImage(prepared.src, prepared.format, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, prepared.compression);
+                if (((layer.fillMode && layer.fillMode !== 'stretch') || layer.borderEnabled) && imgData.imgElement) {
+                  const pxPerMm = 600 / 25.4;
+                  const boxPxW = Math.max(1, Math.round(layer.widthMm * pxPerMm));
+                  const boxPxH = Math.max(1, Math.round(layer.heightMm * pxPerMm));
+                  const fillCacheKey = ['fill', layer.widthMm, layer.heightMm, layer.fillMode, layer.focalX, layer.focalY, layer.borderEnabled, layer.borderColor, layer.borderWidthMm].join('|');
+                  let perFillCache = pdfImageCache.get(imgData);
+                  let fillImage = perFillCache ? perFillCache.get(fillCacheKey) : null;
+                  if (!fillImage) {
+                    const fc = document.createElement('canvas');
+                    fc.width = boxPxW;
+                    fc.height = boxPxH;
+                    const fCtx = fc.getContext('2d');
+                    const imgEl3 = imgData.imgElement;
+                    const r3 = computeImageDrawRect(layer, imgEl3.naturalWidth || imgEl3.width, imgEl3.naturalHeight || imgEl3.height, boxPxW, boxPxH);
+                    fCtx.drawImage(imgEl3, r3.sx, r3.sy, r3.sw, r3.sh, r3.dx, r3.dy, r3.dw, r3.dh);
+                    if (layer.borderEnabled && (layer.borderWidthMm || 0) > 0) {
+                      fCtx.strokeStyle = layer.borderColor || '#000000';
+                      fCtx.lineWidth = layer.borderWidthMm * pxPerMm;
+                      fCtx.strokeRect(0, 0, boxPxW, boxPxH);
+                    }
+                    const useJpeg = layer.fillMode === 'cover';
+                    fillImage = {
+                      src: useJpeg ? fc.toDataURL('image/jpeg', 0.92) : fc.toDataURL('image/png'),
+                      format: useJpeg ? 'JPEG' : 'PNG',
+                      compression: pdfCompressionForPixels(boxPxW * boxPxH)
+                    };
+                    if (!perFillCache) { perFillCache = new Map(); pdfImageCache.set(imgData, perFillCache); }
+                    perFillCache.set(fillCacheKey, fillImage);
+                  }
+                  doc.addImage(fillImage.src, fillImage.format, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, fillImage.compression);
+                } else {
+                  const prepared = preparePdfImage(imgData, layer.widthMm, layer.heightMm, pdfImageCache);
+                  if (prepared) {
+                    doc.addImage(prepared.src, prepared.format, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, prepared.compression);
+                  }
                 }
               }
             }
@@ -4872,6 +5124,7 @@
             const hasFill = layer.type !== 'line' && !layer.fillTransparent;
             const hasStroke = (layer.strokeWidthMm || 0) > 0;
             if (!hasFill && !hasStroke) {
+              if (opacityApplied) doc.restoreGraphicsState();
               if (hasTransform) doc.restoreGraphicsState();
               continue;
             }
@@ -4973,7 +5226,13 @@
                     });
                     drawOpenTypePathToPdf(doc, rawPath, rgb);
 
-                    if (withBoldStroke) {
+                    if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                      const sRgb = hexToRgb(layer.textStrokeColor || '#000000');
+                      doc.setDrawColor(sRgb.r, sRgb.g, sRgb.b);
+                      doc.setLineWidth(layer.textStrokeWidthMm);
+                      doc.setLineJoin('round');
+                      doc.stroke();
+                    } else if (withBoldStroke) {
                       doc.setDrawColor(rgb.r, rgb.g, rgb.b);
                       doc.setLineWidth(layer.fontSizeMm * 0.032 * fit.scale);
                       doc.stroke();
@@ -4999,7 +5258,8 @@
                 layer.letterSpacingMm, layer.lineHeightRatio, layer.color, anchor,
                 layer.fitWidthEnabled, layer.fitMaxWidthMm, layer.fitMinCondense, fit.scale, fit.condense, fit.letterSpacingMm, targetWMm, targetHMm,
                 layer.shadowEnabled, layer.shadowColor, layer.shadowOpacity,
-                layer.shadowBlurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY
+                layer.shadowBlurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY,
+                layer.textStrokeEnabled, layer.textStrokeColor, layer.textStrokeWidthMm
               ].join('|');
               const cachedStaticText = staticTextCacheKey ? pdfStaticTextCache.get(staticTextCacheKey) : null;
               if (cachedStaticText) {
@@ -5008,9 +5268,10 @@
                   cachedStaticText.wMm, cachedStaticText.hMm, undefined, cachedStaticText.compression);
               } else {
               const blurMm = layer.shadowEnabled ? Math.max(0, layer.shadowBlurMm || 0) : 0;
-              const padMm = layer.shadowEnabled
+              const strokePadMm = layer.textStrokeEnabled ? (layer.textStrokeWidthMm || 0) : 0;
+              const padMm = (layer.shadowEnabled
                 ? blurMm + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0)) + 0.5
-                : 1;
+                : 1) + strokePadMm;
               const padPx = Math.ceil(padMm * hiScale);
               const innerW = Math.max(4, Math.ceil(targetWMm * hiScale)) + padPx * 2;
               const innerH = Math.max(4, Math.ceil(targetHMm * hiScale)) + padPx * 2;
@@ -5023,6 +5284,9 @@
               const lineHPx = fontSizePx * (layer.lineHeightRatio || 1.2);
               iCtx.font = `${layer.fontWeight} ${fontSizePx}px ${fontStack}`;
               iCtx.fillStyle = layer.color;
+              iCtx.strokeStyle = layer.textStrokeColor || '#000000';
+              iCtx.lineWidth = (layer.textStrokeWidthMm || 0.5) * hiScale;
+              iCtx.lineJoin = 'round';
               iCtx.textBaseline = 'top';
               iCtx.translate(padPx, padPx);
               if (stretchX !== 1 || stretchY !== 1) iCtx.scale(stretchX, stretchY);
@@ -5033,6 +5297,9 @@
                 if (anchor === 'center') cx = (fit.baseWidthMm * hiScale - lw) / 2;
                 else if (anchor === 'right') cx = fit.baseWidthMm * hiScale - lw;
                 chars.forEach(ch => {
+                  if (layer.textStrokeEnabled && (layer.textStrokeWidthMm || 0) > 0) {
+                    iCtx.strokeText(ch, cx, idx * lineHPx);
+                  }
                   iCtx.fillText(ch, cx, idx * lineHPx);
                   cx += iCtx.measureText(ch).width + letterSpPx;
                 });
@@ -5063,6 +5330,7 @@
             }
           }
 
+          if (opacityApplied) doc.restoreGraphicsState();
           if (hasTransform) {
             doc.restoreGraphicsState();
           }
