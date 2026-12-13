@@ -284,8 +284,10 @@
       const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${DIR}/private`, {
         headers: { Accept: 'application/vnd.github+json' }
       });
+      if (res.status === 404) { err.textContent = '内部区暂无工具。'; return; }
       if (!res.ok) throw new Error('list');
       const items = (await res.json()).filter(i => i.type === 'file' && /\.enc$/i.test(i.name));
+      if (!items.length) { err.textContent = '内部区暂无工具。'; return; }
       const decrypted = [];
       for (const item of items) {
         const enc = await (await fetch('./private/' + encodeURIComponent(item.name))).json();
