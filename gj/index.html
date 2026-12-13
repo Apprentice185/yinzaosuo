@@ -45,30 +45,45 @@
   .section-head { display: flex; align-items: baseline; gap: 14px; margin: 56px 0 24px; }
   .section-head .t { font-size: 24px; font-weight: 600; }
   .section-head .n { font-size: 13px; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
   .card {
-    display: block; text-decoration: none; color: inherit;
-    background: #ffffff; border: 1px solid var(--line); border-radius: 2px;
-    padding: 28px 28px 24px;
-    box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 0 2px rgba(0,0,0,.08);
-    transition: box-shadow .2s, transform .2s;
+    display: flex; flex-direction: column; text-decoration: none; color: inherit;
+    background: #ffffff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 12px 24px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.05), 0 0 2px rgba(0,0,0,.06);
+    transition: box-shadow .25s, transform .25s;
   }
-  .card:hover { box-shadow: 0 8px 20px rgba(0,0,0,.12), 0 0 2px rgba(0,0,0,.08); transform: translateY(-2px); }
-  .card .row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
-  .mono {
-    width: 48px; height: 48px; border-radius: 2px;
+  .card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.13), 0 0 2px rgba(0,0,0,.06); transform: translateY(-3px); }
+  .card .visual {
+    height: 176px; border-radius: 8px; margin-bottom: 22px; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 600; color: #ffffff; background: #000000;
+    background:
+      radial-gradient(420px 200px at 78% 8%, rgba(0,103,184,.14), transparent 62%),
+      linear-gradient(150deg, #f3f3f3 0%, #e9eef3 58%, #dde7f0 100%);
   }
-  .card .no { font-size: 12px; color: #a19f9d; letter-spacing: .12em; padding-top: 4px; font-family: ui-monospace, Menlo, monospace; }
-  .card h2 { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
-  .card p { font-size: 15px; line-height: 1.65; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 50px; }
-  .card .foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; }
+  .card .visual .glyph {
+    font-size: 76px; font-weight: 600; color: #111111; line-height: 1;
+    text-shadow: 0 10px 28px rgba(0,0,0,.14); transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .card:hover .visual .glyph { transform: scale(1.07); }
+  .card .visual .no {
+    position: absolute; right: 16px; bottom: 12px;
+    font-size: 12px; color: #8a8886; letter-spacing: .14em; font-family: ui-monospace, Menlo, monospace;
+  }
+  .card .body { padding: 0 14px; display: flex; flex-direction: column; flex: 1; }
+  .card .badge {
+    align-self: flex-start; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+    background: #e8f2fb; color: var(--blue-dark); border-radius: 3px; padding: 3px 9px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 21px; font-weight: 600; line-height: 1.35; margin-bottom: 10px; }
+  .card p { font-size: 15px; line-height: 1.65; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .foot { margin-top: auto; padding-top: 26px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .card .path { font-size: 12px; color: #a19f9d; font-family: ui-monospace, Menlo, monospace; }
-  .card .open { font-size: 15px; font-weight: 600; color: var(--blue); display: inline-flex; align-items: center; gap: 4px; }
-  .card:hover .open { color: var(--blue-dark); text-decoration: underline; }
-  .card .open .arr { font-size: 13px; transition: transform .2s; }
-  .card:hover .open .arr { transform: translateX(3px); }
+  .card .btn {
+    font-size: 14px; font-weight: 600; color: #ffffff; background: var(--blue);
+    border-radius: 4px; padding: 9px 20px; white-space: nowrap; transition: background .15s;
+  }
+  .card:hover .btn { background: var(--blue-dark); }
   .empty, .loading { margin: 56px 0; color: var(--muted); font-size: 15px; line-height: 1.8; }
   footer {
     margin-top: 80px; background: #f2f2f2; color: #616161;
@@ -141,15 +156,18 @@
     const status = document.getElementById('status');
     grid.innerHTML = list.map((t, i) => `
       <a class="card" href="${escapeHtml(t.href)}">
-        <div class="row">
-          <div class="mono">${escapeHtml(t.name.trim().charAt(0) || '工')}</div>
+        <div class="visual">
+          <span class="glyph">${escapeHtml(t.name.trim().charAt(0) || '工')}</span>
           <span class="no">NO. ${String(i + 1).padStart(2, '0')}</span>
         </div>
-        <h2>${escapeHtml(t.name)}</h2>
-        <p>${escapeHtml(t.desc || '打开工具')}</p>
-        <div class="foot">
-          <span class="path">${escapeHtml(t.path)}</span>
-          <span class="open">打开工具 <span class="arr">›</span></span>
+        <div class="body">
+          <span class="badge">${t.path.endsWith('/') ? '多文件工具' : '单文件工具'}</span>
+          <h2>${escapeHtml(t.name)}</h2>
+          <p>${escapeHtml(t.desc || '打开工具')}</p>
+          <div class="foot">
+            <span class="path">${escapeHtml(t.path)}</span>
+            <span class="btn">打开工具</span>
+          </div>
         </div>
       </a>`).join('');
     document.getElementById('toolCount').textContent = tools.length ? tools.length + ' 个工具' : '';
