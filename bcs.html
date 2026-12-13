@@ -682,6 +682,7 @@
       dataTable: { columns: [], rows: [] },
       exportNameColumnId: null,
       imposition: { sheetPreset: 'A3', sheetW: 297, sheetH: 420, gapMm: 5, marginMm: 10, bleedMm: 0, allowRotate: true, cropMarks: true, ppi: 300 },
+      layerGroups: {},
       selectedLayerId: null,
       selectedLayerIds: [],
       layers: []
@@ -760,6 +761,7 @@
         dataTable: cloneForHistory(state.dataTable),
         exportNameColumnId: state.exportNameColumnId,
         imposition: cloneForHistory(state.imposition),
+        layerGroups: cloneForHistory(state.layerGroups || {}),
         selectedLayerId: state.selectedLayerId,
         selectedLayerIds: [...state.selectedLayerIds],
         layers: cloneForHistory(state.layers)
@@ -833,6 +835,7 @@
         state.dataTable = cloneForHistory(snap.dataTable || { columns: [], rows: [] });
         state.exportNameColumnId = snap.exportNameColumnId || null;
         if (snap.imposition) state.imposition = cloneForHistory(snap.imposition);
+        state.layerGroups = cloneForHistory(snap.layerGroups || {});
         state.layers = cloneForHistory(snap.layers);
 
         // 恢复图片元素（优先缓存，缺失则异步解码后重绘）
@@ -1001,8 +1004,61 @@
       focalY: 50,
       borderEnabled: false,
       borderColor: '#000000',
-      borderWidthMm: 0.5
+      borderWidthMm: 0.5,
+      blendMode: 'normal',
+      gradientEnabled: false,
+      gradientColor1: '#0071E3',
+      gradientColor2: '#AF52DE',
+      gradientAngle: 90,
+      clipped: false,
+      groupId: null
     };
+
+    const BLEND_MODES = [
+      ['normal', '正常'], ['multiply', '正片叠底'], ['screen', '滤色'],
+      ['overlay', '叠加'], ['darken', '变暗'], ['lighten', '变亮'],
+      ['color-dodge', '颜色减淡'], ['color-burn', '颜色加深'],
+      ['hard-light', '强光'], ['soft-light', '柔光'],
+      ['difference', '差值'], ['exclusion', '排除']
+    ];
+
+    function makeLayerGradient(ctx, layer, x, y, w, h) {
+      const angle = ((Number(layer.gradientAngle ?? 90)) * Math.PI) / 180;
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const half = (Math.abs(w * Math.cos(angle)) + Math.abs(h * Math.sin(angle))) / 2 || 1;
+      const dx = Math.cos(angle) * half;
+      const dy = Math.sin(angle) * half;
+      const grad = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+      grad.addColorStop(0, layer.gradientColor1 || '#0071E3');
+      grad.addColorStop(1, layer.gradientColor2 || '#AF52DE');
+      return grad;
+    }
+
+    function computeLayerBoundsMm(layer, pageIndex) {
+      if (layer.type === 'text') {
+        const content = getActiveTextForLayer(layer, pageIndex);
+        const anchor = layer.anchor || 'left';
+        const fontStack = layer.customFont && layer.customFont.trim()
+          ? `"${layer.customFont.trim()}", ${layer.fontFamily}`
+          : layer.fontFamily;
+        const fit = computeTextFit(layer, content, fontStack);
+        let boxLeftMm = layer.xMm;
+        if (anchor === 'center') boxLeftMm = layer.xMm - fit.widthMm / 2;
+        else if (anchor === 'right') boxLeftMm = layer.xMm - fit.widthMm;
+        return { xMm: boxLeftMm, yMm: layer.yMm, wMm: fit.widthMm, hMm: fit.heightMm };
+      }
+      return { xMm: layer.xMm, yMm: layer.yMm, wMm: layer.widthMm || 0, hMm: layer.heightMm || 0 };
+    }
+
+    // 剪贴蒙版的基底：下方最近的非剪贴图层
+    function findClipBase(layer) {
+      const idx = state.layers.indexOf(layer);
+      for (let i = idx - 1; i >= 0; i--) {
+        if (!state.layers[i].clipped) return state.layers[i];
+      }
+      return null;
+    }
 
     function applyShadowDefaults(layer) {
       for (const key of Object.keys(SHADOW_DEFAULTS)) {
@@ -1055,6 +1111,74 @@
       layer.locked = !layer.locked;
       renderLayersUI();
       renderPreview();
+      commitHistory();
+    }
+
+    function groupSelectedLayers() {
+      const ids = state.selectedLayerIds.filter(id => state.layers.some(l => l.id === id));
+      if (ids.length < 2) { showToast('Shift 多选至少两个图层再编组', 'info'); return; }
+      const groupId = 'group_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+      const groupNo = Object.keys(state.layerGroups || {}).length + 1;
+      state.layerGroups[groupId] = { name: `组 ${groupNo}`, collapsed: false };
+      // 选中图层收拢到一起（保持相对顺序，插到最上层选中图层的位置）
+      const selected = state.layers.filter(l => ids.includes(l.id));
+      const rest = state.layers.filter(l => !ids.includes(l.id));
+      const topIdx = Math.max(...selected.map(l => state.layers.indexOf(l)));
+      const insertAt = rest.filter(l => state.layers.indexOf(l) < topIdx).length;
+      selected.forEach(l => { l.groupId = groupId; });
+      state.layers = [...rest.slice(0, insertAt), ...selected, ...rest.slice(insertAt)];
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+      showToast(`已编组 ${selected.length} 个图层`, 'success');
+    }
+    function ungroupLayers(groupId) {
+      state.layers.forEach(l => { if (l.groupId === groupId) l.groupId = null; });
+      delete state.layerGroups[groupId];
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+    }
+    function ungroupSelectedLayers() {
+      const groupIds = [...new Set(state.layers
+        .filter(l => state.selectedLayerIds.includes(l.id) && l.groupId)
+        .map(l => l.groupId))];
+      if (!groupIds.length) { showToast('选中的图层不在组里', 'info'); return; }
+      groupIds.forEach(gid => {
+        state.layers.forEach(l => { if (l.groupId === gid) l.groupId = null; });
+        delete state.layerGroups[gid];
+      });
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+    }
+    function toggleGroupCollapsed(groupId) {
+      const g = state.layerGroups[groupId];
+      if (!g) return;
+      g.collapsed = !g.collapsed;
+      renderLayersUI();
+    }
+    function selectGroup(groupId) {
+      const members = state.layers.filter(l => l.groupId === groupId);
+      if (!members.length) return;
+      state.selectedLayerIds = members.map(l => l.id);
+      state.selectedLayerId = members[members.length - 1].id;
+      renderLayersUI();
+      renderPreview();
+    }
+    function toggleGroupFlag(groupId, flag) {
+      const members = state.layers.filter(l => l.groupId === groupId);
+      if (!members.length) return;
+      const next = !members.every(l => l[flag]);
+      members.forEach(l => { l[flag] = next; });
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+    }
+    function renameGroup(groupId, name) {
+      const g = state.layerGroups[groupId];
+      if (!g) return;
+      g.name = name.trim() || g.name;
       commitHistory();
     }
 
@@ -1884,17 +2008,99 @@
             </div>
           ` : ''}`;
       }
+      const layerIdx = state.layers.indexOf(layer);
+      const gradientHtml = (layer.type === 'text' || layer.type === 'rect' || layer.type === 'ellipse') ? `
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer">
+            <input type="checkbox" ${layer.gradientEnabled ? 'checked' : ''}
+              onchange="updateLayerProp('${layer.id}', 'gradientEnabled', this.checked, false, true)"
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>渐变填充</span>
+          </label>
+          ${layer.gradientEnabled ? `
+            ${renderCompactColorPalette({
+              paletteId: `grad_color1_${layer.id}`,
+              label: '渐变起始',
+              currentColor: layer.gradientColor1 || '#0071E3',
+              onChangeExpr: `updateLayerProp('${layer.id}', 'gradientColor1', '__COLOR__', false, true)`
+            })}
+            ${renderCompactColorPalette({
+              paletteId: `grad_color2_${layer.id}`,
+              label: '渐变结束',
+              currentColor: layer.gradientColor2 || '#AF52DE',
+              onChangeExpr: `updateLayerProp('${layer.id}', 'gradientColor2', '__COLOR__', false, true)`
+            })}
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-apple-subtext shrink-0">渐变角度 °（0 横向 · 90 纵向）</span>
+              <input type="number" step="15" value="${Math.round(layer.gradientAngle ?? 90)}"
+                onchange="updateLayerProp('${layer.id}', 'gradientAngle', parseFloat(this.value) || 0)"
+                class="w-20 px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+          ` : ''}` : '';
+      const clipHtml = layerIdx > 0 ? `
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-apple-text cursor-pointer" title="只显示与下一图层重叠的部分">
+            <input type="checkbox" ${layer.clipped ? 'checked' : ''}
+              onchange="updateLayerProp('${layer.id}', 'clipped', this.checked, false, true)"
+              class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+            <span>剪贴蒙版（剪贴到下一层）</span>
+          </label>` : '';
       return `
         <div class="pt-2 border-t border-gray-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-apple-text">图层样式</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="copyLayerStyle('${layer.id}')" title="复制此图层的样式"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">复制样式</button>
+              <button type="button" onclick="pasteLayerStyle('${layer.id}')" title="把复制的样式应用到此图层"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">粘贴样式</button>
+            </div>
+          </div>
           <div class="flex items-center gap-2">
             <span class="text-xs font-medium text-apple-text shrink-0">不透明度</span>
             <input type="range" min="0" max="100" step="1" value="${opacityPct}"
               oninput="updateLayerProp('${layer.id}', 'opacity', this.value / 100); this.nextElementSibling.textContent = this.value + '%'"
-              class="flex-1 accent-[#0071E3] cursor-pointer" />
+              class="flex-1 min-w-0 accent-[#0071E3] cursor-pointer" />
             <span class="text-[11px] font-mono text-apple-subtext w-9 text-right shrink-0">${opacityPct}%</span>
+            <select onchange="updateLayerProp('${layer.id}', 'blendMode', this.value, false, true)" title="混合模式"
+              class="w-[104px] shrink-0 px-1.5 py-1 text-[11px] bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+              ${BLEND_MODES.map(([v, label]) => `<option value="${v}" ${(layer.blendMode || 'normal') === v ? 'selected' : ''}>${label}</option>`).join('')}
+            </select>
           </div>
           ${strokeHtml}
+          ${gradientHtml}
+          ${clipHtml}
         </div>`;
+    }
+
+    let copiedLayerStyle = null;
+    const STYLE_FIELDS_COMMON = ['opacity', 'blendMode', 'shadowEnabled', 'shadowColor', 'shadowOpacity', 'shadowBlurMm', 'shadowOffsetXMm', 'shadowOffsetYMm'];
+    const STYLE_FIELDS_BY_TYPE = {
+      text: ['color', 'fontFamily', 'customFont', 'fontWeight', 'fontSizeMm', 'letterSpacingMm', 'lineHeightRatio', 'textStrokeEnabled', 'textStrokeColor', 'textStrokeWidthMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
+      image: ['fillMode', 'focalX', 'focalY', 'borderEnabled', 'borderColor', 'borderWidthMm'],
+      rect: ['fillColor', 'fillTransparent', 'strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm', 'borderRadiusMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
+      ellipse: ['fillColor', 'fillTransparent', 'strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm', 'gradientEnabled', 'gradientColor1', 'gradientColor2', 'gradientAngle'],
+      line: ['strokeColor', 'strokeWidthMm', 'strokeDashed', 'dashLengthMm', 'dashGapMm']
+    };
+    function copyLayerStyle(id) {
+      const layer = state.layers.find(l => l.id === id);
+      if (!layer) return;
+      const fields = [...STYLE_FIELDS_COMMON, ...(STYLE_FIELDS_BY_TYPE[layer.type] || [])];
+      copiedLayerStyle = { type: layer.type, values: {} };
+      fields.forEach(f => { if (layer[f] !== undefined) copiedLayerStyle.values[f] = layer[f]; });
+      showToast(`已复制「${layer.name}」的样式`, 'success');
+    }
+    function pasteLayerStyle(id) {
+      const layer = state.layers.find(l => l.id === id);
+      if (!layer) return;
+      if (!copiedLayerStyle) { showToast('先复制一个图层的样式', 'info'); return; }
+      Object.entries(copiedLayerStyle.values).forEach(([f, v]) => {
+        const allowed = STYLE_FIELDS_COMMON.includes(f)
+          || (STYLE_FIELDS_BY_TYPE[layer.type] || []).includes(f);
+        if (allowed) layer[f] = v;
+      });
+      renderLayersUI();
+      renderPreview();
+      commitHistory();
+      showToast(`样式已应用到「${layer.name}」`, 'success');
     }
 
     function renderImageFillControls(layer) {
@@ -3633,7 +3839,54 @@
       }
 
       // 列表顺序与 Photoshop 一致：最上层图层排在最上面（数组末尾 = 绘制最上层）
-      const rowsHtml = state.layers.map((layer, index) => ({ layer, index })).reverse().map(({ layer, index }) => {
+      const seenGroups = new Set();
+      const rowItems = [];
+      state.layers.map((layer, index) => ({ layer, index })).reverse().forEach(item => {
+        const gid = item.layer.groupId;
+        if (gid && state.layerGroups[gid]) {
+          if (!seenGroups.has(gid)) {
+            seenGroups.add(gid);
+            rowItems.push({ groupId: gid });
+          }
+          if (state.layerGroups[gid].collapsed) return;
+        }
+        rowItems.push(item);
+      });
+      const rowsHtml = rowItems.map(item => {
+        if (item.groupId) {
+          const gid = item.groupId;
+          const g = state.layerGroups[gid];
+          const members = state.layers.filter(l => l.groupId === gid);
+          const allHidden = members.length && members.every(l => l.hidden);
+          const allLocked = members.length && members.every(l => l.locked);
+          const groupSelected = members.length && members.every(l => state.selectedLayerIds.includes(l.id));
+          return `
+          <div onclick="selectGroup('${gid}')" title="点击选中整组"
+            class="group flex items-center gap-1.5 px-2 py-1.5 cursor-pointer transition-colors ${groupSelected ? 'bg-blue-50 text-apple-text' : 'bg-gray-50/80 text-apple-text hover:bg-gray-100/80'}">
+            <button type="button" onclick="event.stopPropagation(); toggleGroupCollapsed('${gid}')" title="${g.collapsed ? '展开组' : '折叠组'}"
+              class="p-0.5 rounded hover:bg-gray-200/70 cursor-pointer shrink-0">
+              <i data-lucide="${g.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+            </button>
+            <i data-lucide="folder" class="w-4 h-4 text-apple-blue shrink-0"></i>
+            <input type="text" value="${escapeHtml(g.name)}" onclick="event.stopPropagation()"
+              onchange="renameGroup('${gid}', this.value)"
+              class="flex-1 min-w-0 bg-transparent text-xs font-semibold focus:outline-none focus:bg-white rounded px-1 py-0.5" />
+            <span class="text-[10px] text-apple-subtext shrink-0">${members.length}</span>
+            <button type="button" onclick="event.stopPropagation(); toggleGroupFlag('${gid}', 'hidden')" title="${allHidden ? '显示整组' : '隐藏整组'}"
+              class="p-1 rounded hover:bg-gray-200/70 cursor-pointer shrink-0">
+              <i data-lucide="${allHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); toggleGroupFlag('${gid}', 'locked')" title="${allLocked ? '解锁整组' : '锁定整组'}"
+              class="p-1 rounded hover:bg-gray-200/70 cursor-pointer shrink-0">
+              <i data-lucide="${allLocked ? 'lock' : 'lock-open'}" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); ungroupLayers('${gid}')" title="解组"
+              class="p-1 rounded hover:bg-gray-200/70 cursor-pointer shrink-0">
+              <i data-lucide="ungroup" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>`;
+        }
+        const { layer, index } = item;
         const meta = getLayerMeta(layer);
         const isPrimary = state.selectedLayerId === layer.id;
         const isSelected = state.selectedLayerIds.includes(layer.id);
@@ -3654,7 +3907,7 @@
 
         return `
           <div onclick="selectLayer('${layer.id}', event.shiftKey)" title="${escapeHtml(layer.name)}"
-            class="group flex items-center gap-2 px-2.5 py-2 cursor-pointer transition-colors ${rowClass} ${rowDim}">
+            class="group flex items-center gap-2 ${layer.groupId && state.layerGroups[layer.groupId] ? 'pl-9 pr-2.5' : 'px-2.5'} py-2 cursor-pointer transition-colors ${rowClass} ${rowDim}">
             ${thumbImg && thumbImg.src ? `
               <img src="${thumbImg.src}" class="w-8 h-8 object-cover rounded-md bg-white border ${isPrimary ? 'border-white/40' : 'border-apple-border'} shrink-0" />
             ` : `
@@ -3708,6 +3961,12 @@
           <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center gap-2">
             <i data-lucide="layers" class="w-4 h-4 text-apple-blue"></i>
             <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">图层</h2>
+            <div class="ml-auto flex items-center gap-1">
+              <button type="button" onclick="groupSelectedLayers()" title="Shift 多选图层后编组"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-100 transition cursor-pointer">编组</button>
+              <button type="button" onclick="ungroupSelectedLayers()" title="解除选中图层所在的组"
+                class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white border border-apple-border text-apple-text hover:bg-gray-100 transition cursor-pointer">解组</button>
+            </div>
           </div>
           <div class="max-h-64 overflow-y-auto divide-y divide-gray-100">${rowsHtml}</div>
         </section>
@@ -3824,7 +4083,7 @@
     }
 
     function renderDesignToCanvas(canvas, pageIndex, options = {}) {
-      const { isPreview = false, pixelWidth, pixelHeight } = options;
+      const { isPreview = false, pixelWidth, pixelHeight, onlyLayerId = null, transparentBg = false } = options;
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
 
@@ -3835,11 +4094,13 @@
       const scaleY = pixelHeight / mmToPx(state.canvasHeightMm);
 
       // 1. 绘制画布背景底色
-      ctx.fillStyle = state.canvasBgColor;
-      ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+      if (!transparentBg) {
+        ctx.fillStyle = state.canvasBgColor;
+        ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+      }
 
       // 2. 绘制参考背景图（辅助对齐，导出时可自动隐藏）
-      if (state.refBgImageObj && (isPreview || !state.refBgExcludeFromExport)) {
+      if (!transparentBg && state.refBgImageObj && (isPreview || !state.refBgExcludeFromExport)) {
         ctx.save();
         ctx.globalAlpha = state.refBgOpacity;
         ctx.drawImage(state.refBgImageObj, 0, 0, pixelWidth, pixelHeight);
@@ -3876,6 +4137,7 @@
 
       // 4. 逐层渲染内容元素
       for (const layer of state.layers) {
+        if (onlyLayerId && layer.id !== onlyLayerId) continue;
         ctx.save();
         let boundsMm = { xMm: layer.xMm, yMm: layer.yMm, wMm: 10, hMm: 10 };
         let layerTextFit = null;
@@ -3904,6 +4166,28 @@
           continue;
         }
         ctx.globalAlpha = Math.min(1, Math.max(0, Number(layer.opacity ?? 1)));
+        if (layer.blendMode && layer.blendMode !== 'normal') {
+          ctx.globalCompositeOperation = layer.blendMode;
+        }
+        if (layer.clipped) {
+          const base = findClipBase(layer);
+          if (base) {
+            const bb = computeLayerBoundsMm(base, pageIndex);
+            const bx = mmToPx(bb.xMm) * scaleX;
+            const by = mmToPx(bb.yMm) * scaleY;
+            const bw = mmToPx(bb.wMm) * scaleX;
+            const bh = mmToPx(bb.hMm) * scaleY;
+            ctx.beginPath();
+            if (base.type === 'ellipse') {
+              ctx.ellipse(bx + bw / 2, by + bh / 2, Math.abs(bw) / 2, Math.abs(bh) / 2, 0, 0, Math.PI * 2);
+            } else if (base.type === 'rect' && (base.borderRadiusMm || 0) > 0) {
+              drawRoundedRectPath(ctx, bx, by, bw, bh, mmToPx(base.borderRadiusMm) * scaleX);
+            } else {
+              ctx.rect(bx, by, bw, bh);
+            }
+            ctx.clip();
+          }
+        }
 
         const rotDeg = Number(layer.rotation || 0);
         const flipX = !!layer.flipX;
@@ -3968,7 +4252,9 @@
 
           ctx.lineWidth = strokeW;
           ctx.strokeStyle = layer.strokeColor;
-          ctx.fillStyle = layer.fillColor;
+          ctx.fillStyle = (layer.gradientEnabled && layer.type !== 'line')
+            ? makeLayerGradient(ctx, layer, x, y, w, h)
+            : layer.fillColor;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
 
@@ -4066,6 +4352,9 @@
           if (stretchX !== 1 || stretchY !== 1) {
             ctx.scale(stretchX, stretchY);
           }
+          if (layer.gradientEnabled) {
+            ctx.fillStyle = makeLayerGradient(ctx, layer, 0, 0, naturalWidthPx, naturalHeightPx);
+          }
 
           if (layer.shadowEnabled) {
             // 先把整段文字画到离屏画布再整体投影，避免逐字阴影互相叠加变脏
@@ -4076,7 +4365,9 @@
             offCanvas.height = Math.max(1, Math.ceil(naturalHeightPx) + padPx * 2);
             const offCtx = offCanvas.getContext('2d');
             offCtx.font = ctx.font;
-            offCtx.fillStyle = layer.color;
+            offCtx.fillStyle = layer.gradientEnabled
+              ? makeLayerGradient(offCtx, layer, padPx, padPx, naturalWidthPx, naturalHeightPx)
+              : layer.color;
             offCtx.strokeStyle = ctx.strokeStyle;
             offCtx.lineWidth = ctx.lineWidth;
             offCtx.lineJoin = 'round';
@@ -4099,7 +4390,7 @@
       }
 
       // 5. 预览选中高亮框、基准参考线与 8 向控制手柄（支持多选框显示）
-      if (isPreview && state.selectedLayerIds.length > 0) {
+      if (isPreview && !onlyLayerId && state.selectedLayerIds.length > 0) {
         state.selectedLayerIds.forEach(selId => {
           const b = computedBoundsMap[selId];
           if (!b) return;
@@ -4578,6 +4869,7 @@
           dataTable: state.dataTable,
           exportNameColumnId: state.exportNameColumnId,
           imposition: state.imposition,
+          layerGroups: state.layerGroups || {},
           layers: serializedLayers
         };
 
@@ -4618,6 +4910,7 @@
             ? data.dataTable : { columns: [], rows: [] };
           state.exportNameColumnId = data.exportNameColumnId || null;
           if (data.imposition) state.imposition = { ...state.imposition, ...data.imposition };
+          state.layerGroups = data.layerGroups || {};
           const pdfImageOptCheck = document.getElementById('pdfImageOptimizationCheck');
           if (pdfImageOptCheck) pdfImageOptCheck.checked = state.pdfImageOptimization;
           state.refBgFileName = data.refBgFileName || '';
@@ -4954,12 +5247,28 @@
             wMm, hMm, pdfImageCache)
         : null;
 
+      let usedBlendRaster = false;
       for (let page = 1; page <= totalPages; page++) {
         statusText.textContent = `正在生成 PDF (${page}/${totalPages})...`;
         await new Promise(r => setTimeout(r, 8));
 
         if (page > 1) {
           doc.addPage([wMm, hMm], orientation);
+        }
+
+        // 混合模式在 PDF 矢量层无法表达：整页 600 PPI 渲染保证与预览一致
+        const hasBlendLayer = state.layers.some(l => !l.hidden && l.blendMode && l.blendMode !== 'normal');
+        if (hasBlendLayer) {
+          usedBlendRaster = true;
+          const pxPerMm = 600 / 25.4;
+          const pageCanvas = document.createElement('canvas');
+          renderDesignToCanvas(pageCanvas, page, {
+            isPreview: false,
+            pixelWidth: Math.max(1, Math.round(wMm * pxPerMm)),
+            pixelHeight: Math.max(1, Math.round(hMm * pxPerMm))
+          });
+          doc.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, wMm, hMm, undefined, 'FAST');
+          continue;
         }
 
         // 1. 矢量画布底色
@@ -4976,6 +5285,36 @@
         // 3. 逐层写入原生矢量图形、原图无损图片与真矢量文字
         for (const layer of state.layers) {
           if (layer.hidden) continue;
+          // 渐变/剪贴蒙版图层：单独 600 PPI 透明渲染后裁切贴入，其余图层保持矢量
+          if (layer.clipped || (layer.gradientEnabled && layer.type !== 'image' && layer.type !== 'line')) {
+            const pxPerMm = 600 / 25.4;
+            const fullCanvas = document.createElement('canvas');
+            renderDesignToCanvas(fullCanvas, page, {
+              isPreview: false, transparentBg: true, onlyLayerId: layer.id,
+              pixelWidth: Math.max(1, Math.round(wMm * pxPerMm)),
+              pixelHeight: Math.max(1, Math.round(hMm * pxPerMm))
+            });
+            const lb = computeLayerBoundsMm(layer, page);
+            let padMm = 2 + (layer.shadowEnabled
+              ? (layer.shadowBlurMm || 0) + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0))
+              : 0) + (layer.textStrokeEnabled ? (layer.textStrokeWidthMm || 0) : 0);
+            if (Number(layer.rotation || 0) !== 0) padMm += Math.max(lb.wMm, lb.hMm) * 0.6;
+            const cropXMm = Math.max(0, lb.xMm - padMm);
+            const cropYMm = Math.max(0, lb.yMm - padMm);
+            const cropWMm = Math.min(wMm - cropXMm, lb.wMm + padMm * 2);
+            const cropHMm = Math.min(hMm - cropYMm, lb.hMm + padMm * 2);
+            if (cropWMm > 0 && cropHMm > 0) {
+              const cropCanvas = document.createElement('canvas');
+              cropCanvas.width = Math.max(1, Math.round(cropWMm * pxPerMm));
+              cropCanvas.height = Math.max(1, Math.round(cropHMm * pxPerMm));
+              cropCanvas.getContext('2d').drawImage(fullCanvas,
+                cropXMm * pxPerMm, cropYMm * pxPerMm, cropWMm * pxPerMm, cropHMm * pxPerMm,
+                0, 0, cropCanvas.width, cropCanvas.height);
+              doc.addImage(cropCanvas.toDataURL('image/png'), 'PNG', cropXMm, cropYMm, cropWMm, cropHMm, undefined,
+                pdfCompressionForPixels(cropCanvas.width * cropCanvas.height));
+            }
+            continue;
+          }
           const rotDeg = Number(layer.rotation || 0);
           const flipX = !!layer.flipX;
           const flipY = !!layer.flipY;
@@ -5342,7 +5681,7 @@
       const pdfSizeText = pdfBlob.size >= 1048576
         ? `${(pdfBlob.size / 1048576).toFixed(1)} MB`
         : `${Math.max(1, Math.round(pdfBlob.size / 1024))} KB`;
-      showToast(`已生成 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页，${pdfSizeText}）`, 'success');
+      showToast(`已生成 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页，${pdfSizeText}）${usedBlendRaster ? '；含混合模式，整页按 600 PPI 渲染' : ''}`, 'success');
     }
 
     function getExportFileBase(page, totalPages, safeProjectName) {
