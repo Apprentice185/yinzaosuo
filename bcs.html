@@ -662,10 +662,10 @@
 
     // 常用字体列表
     const FONT_OPTIONS = [
-      { label: '思源黑体 / Noto Sans SC', value: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif' },
+      { label: '思源黑体常规（默认）', value: '"Noto Sans SC", "Source Han Sans SC", "思源黑体", "Microsoft YaHei", "PingFang SC", sans-serif' },
       { label: '思源宋体 / Noto Serif SC', value: '"Noto Serif SC", "Songti SC", "SimSun", serif' },
-      { label: '苹方 / PingFang SC', value: '"PingFang SC", "Noto Sans SC", sans-serif' },
-      { label: '微软雅黑 / Microsoft YaHei', value: '"Microsoft YaHei", "Noto Sans SC", sans-serif' },
+      { label: '微软雅黑 / Microsoft YaHei', value: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif' },
+      { label: '苹方 / PingFang SC', value: '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif' },
       { label: '黑体 / SimHei', value: '"SimHei", "Noto Sans SC", sans-serif' },
       { label: '楷体 / KaiTi', value: '"KaiTi", "STKaiti", serif' },
       { label: 'Inter (现代无衬线英文)', value: 'Inter, "Noto Sans SC", sans-serif' },
@@ -1227,6 +1227,15 @@
       }
       for (const key of Object.keys(LAYER_STYLE_DEFAULTS)) {
         if (layer[key] === undefined) layer[key] = LAYER_STYLE_DEFAULTS[key];
+      }
+      // 旧模板字体栈迁移到新默认回退顺序
+      if (layer.type === 'text' && layer.fontFamily) {
+        const oldStacks = {
+          '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif': FONT_OPTIONS[0].value,
+          '"PingFang SC", "Noto Sans SC", sans-serif': '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif',
+          '"Microsoft YaHei", "Noto Sans SC", sans-serif': '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif'
+        };
+        if (oldStacks[layer.fontFamily]) layer.fontFamily = oldStacks[layer.fontFamily];
       }
       return layer;
     }
@@ -2038,6 +2047,33 @@
       if (qrMatrixCache.size > 500) qrMatrixCache.clear();
       qrMatrixCache.set(key, matrix);
       return matrix;
+    }
+
+    // 本机字体列表（Chrome/Edge 的 Local Font Access，首次需授权）
+    let localFontFamilies = null;
+    async function loadLocalFonts(layerId) {
+      if (!window.queryLocalFonts) {
+        showToast('当前浏览器不支持读取本机字体列表（需 Chrome/Edge），可手动输入字体名', 'info');
+        return;
+      }
+      try {
+        const fonts = await window.queryLocalFonts();
+        const families = [...new Set(fonts.map(f => f.family).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, 'zh-CN'));
+        localFontFamilies = families;
+        let dl = document.getElementById('localFontList');
+        if (!dl) {
+          dl = document.createElement('datalist');
+          dl.id = 'localFontList';
+          document.body.appendChild(dl);
+        }
+        dl.innerHTML = families.map(f => `<option value="${escapeHtml(f)}"></option>`).join('');
+        renderLayersUI();
+        showToast(`已读取本机 ${families.length} 种字体，在字体名输入框里输入即可搜索选择`, 'success');
+      } catch (err) {
+        console.warn('读取本机字体失败:', err);
+        showToast('未获得字体读取授权，可手动输入字体名', 'info');
+      }
     }
 
     function toggleTextStyleCollapse(id) {
@@ -3753,11 +3789,14 @@
                       </div>
                     </div>
 
-                    <!-- 自定义本地字体名称（可选） -->
-                    <div>
-                      <input type="text" value="${escapeHtml(layer.customFont)}" placeholder="可选：输入本机系统字体精确名称"
+                    <!-- 本机字体：读取列表后可搜索选择，也可手动输入 -->
+                    <div class="flex items-center gap-1.5">
+                      <input type="text" value="${escapeHtml(layer.customFont)}" list="localFontList"
+                        placeholder="${localFontFamilies ? `本机 ${localFontFamilies.length} 种字体，输入搜索选择` : '可选：本机字体名（留空用上方字体）'}"
                         onchange="updateLayerProp('${layer.id}', 'customFont', this.value, false, true)"
-                        class="w-full px-2.5 py-1 text-xs bg-gray-50/50 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+                        class="flex-1 min-w-0 px-2.5 py-1 text-xs bg-gray-50/50 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+                      <button type="button" onclick="loadLocalFonts('${layer.id}')" title="读取电脑上安装的字体列表（Chrome/Edge，首次需授权）"
+                        class="px-2 py-1 rounded-lg text-[11px] font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer shrink-0">本机字体</button>
                     </div>
 
                     <!-- 大小、字间距、行间距 -->
