@@ -491,6 +491,19 @@
                 class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
               <span>PDF 图片优化</span>
             </label>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-text cursor-pointer"
+              title="画布背景透明：PNG 导出透明底，PDF 无底色，JPG 垫背景色">
+              <input type="checkbox" id="canvasBgTransparentCheck"
+                onchange="state.canvasBgTransparent = this.checked; renderPreview(); commitHistory()"
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+              <span>透明背景</span>
+            </label>
+          </div>
+          <div class="pt-2 border-t border-gray-100 flex items-center gap-2">
+            <span class="text-[11px] text-apple-subtext shrink-0">导出页码范围</span>
+            <input type="text" id="exportRangeInput" placeholder="全部，如 1-10,15"
+              onchange="state.exportRange = this.value.trim(); commitHistory()"
+              class="flex-1 min-w-0 px-2 py-1 text-xs font-mono bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
           </div>
           </div>
         </section>
@@ -686,6 +699,8 @@
       canvasWidthMm: 150,
       canvasHeightMm: 100,
       canvasBgColor: '#FFFFFF',
+      canvasBgTransparent: false,
+      exportRange: '',
       refBgImageSrc: null,
       refBgImageObj: null,
       refBgFileName: '',
@@ -767,6 +782,8 @@
         canvasWidthMm: state.canvasWidthMm,
         canvasHeightMm: state.canvasHeightMm,
         canvasBgColor: state.canvasBgColor,
+        canvasBgTransparent: state.canvasBgTransparent,
+        exportRange: state.exportRange,
         refBgImageSrc: state.refBgImageSrc,
         refBgFileName: state.refBgFileName,
         refBgOpacity: state.refBgOpacity,
@@ -841,6 +858,8 @@
         state.canvasWidthMm = snap.canvasWidthMm;
         state.canvasHeightMm = snap.canvasHeightMm;
         state.canvasBgColor = snap.canvasBgColor;
+        state.canvasBgTransparent = !!snap.canvasBgTransparent;
+        state.exportRange = snap.exportRange || '';
         state.refBgImageSrc = snap.refBgImageSrc;
         state.refBgFileName = snap.refBgFileName;
         state.refBgOpacity = snap.refBgOpacity;
@@ -888,6 +907,10 @@
           state.selectedLayerIds = [state.selectedLayerId];
         }
 
+        const bgTransparentCheck = document.getElementById('canvasBgTransparentCheck');
+        if (bgTransparentCheck) bgTransparentCheck.checked = !!state.canvasBgTransparent;
+        const exportRangeInput = document.getElementById('exportRangeInput');
+        if (exportRangeInput) exportRangeInput.value = state.exportRange || '';
         const pdfFidelityCheck = document.getElementById('pdfTextFidelityCheck');
         if (pdfFidelityCheck) pdfFidelityCheck.checked = state.pdfTextFidelity;
         const pdfImageOptCheck = document.getElementById('pdfImageOptimizationCheck');
@@ -3284,7 +3307,7 @@
       const cellH = useRotated ? pieceW : pieceH;
       const usedW = chosen.cols ? chosen.cols * cellW + (chosen.cols - 1) * cfg.gapMm : 0;
       const usedH = chosen.rows ? chosen.rows * cellH + (chosen.rows - 1) * cfg.gapMm : 0;
-      const total = getTotalPages();
+      const total = getExportPages(getTotalPages()).length;
       return {
         ...chosen, rotated: useRotated, pieceW, pieceH, cellW, cellH, bleed,
         startX: (cfg.sheetW - usedW) / 2,
@@ -3462,14 +3485,16 @@
         const trimPxH = Math.round(state.canvasHeightMm * pxPerMm);
         const bleedPx = Math.round(layout.bleed * pxPerMm);
         const pieceCanvas = document.createElement('canvas');
+        const exportPages = getExportPages(getTotalPages());
         let done = 0;
         for (let sheet = 0; sheet < layout.sheets; sheet++) {
           if (sheet > 0) pdf.addPage([cfg.sheetW, cfg.sheetH], cfg.sheetW > cfg.sheetH ? 'landscape' : 'portrait');
           for (let slot = 0; slot < layout.per; slot++) {
-            const page = sheet * layout.per + slot + 1;
-            if (page > layout.total) break;
-            statusText.textContent = `拼版导出 ${page}/${layout.total}...`;
-            renderDesignToCanvas(pieceCanvas, page, { isPreview: false, pixelWidth: trimPxW, pixelHeight: trimPxH });
+            const pageIdx = sheet * layout.per + slot;
+            if (pageIdx >= exportPages.length) break;
+            const page = exportPages[pageIdx];
+            statusText.textContent = `拼版导出 ${pageIdx + 1}/${layout.total}...`;
+            renderDesignToCanvas(pieceCanvas, page, { isPreview: false, pixelWidth: trimPxW, pixelHeight: trimPxH, forceSolidBg: true });
             let imgCanvas = makeBleedCanvas(pieceCanvas, bleedPx);
             if (layout.rotated) imgCanvas = rotateCanvas90(imgCanvas);
             const col = slot % layout.cols;
@@ -4606,7 +4631,7 @@
     }
 
     function renderDesignToCanvas(canvas, pageIndex, options = {}) {
-      const { isPreview = false, pixelWidth, pixelHeight, onlyLayerId = null, transparentBg = false } = options;
+      const { isPreview = false, pixelWidth, pixelHeight, onlyLayerId = null, transparentBg = false, forceSolidBg = false } = options;
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
 
@@ -4616,10 +4641,22 @@
       const scaleX = pixelWidth / mmToPx(state.canvasWidthMm);
       const scaleY = pixelHeight / mmToPx(state.canvasHeightMm);
 
-      // 1. 绘制画布背景底色
+      // 1. 绘制画布背景底色（透明背景：预览显示棋盘格，导出保持透明）
       if (!transparentBg) {
-        ctx.fillStyle = state.canvasBgColor;
-        ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+        if (state.canvasBgTransparent && isPreview) {
+          const cell = Math.max(6, Math.round(pixelWidth / 60));
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+          ctx.fillStyle = '#D8D8DE';
+          for (let gy = 0; gy * cell < pixelHeight; gy++) {
+            for (let gx = (gy % 2); gx * cell < pixelWidth; gx += 2) {
+              ctx.fillRect(gx * cell, gy * cell, cell, cell);
+            }
+          }
+        } else if (!state.canvasBgTransparent || options.forceSolidBg) {
+          ctx.fillStyle = state.canvasBgColor;
+          ctx.fillRect(0, 0, pixelWidth, pixelHeight);
+        }
       }
 
       // 2. 绘制参考背景图（辅助对齐，导出时可自动隐藏）
@@ -5453,6 +5490,8 @@
           canvasWidthMm: state.canvasWidthMm,
           canvasHeightMm: state.canvasHeightMm,
           canvasBgColor: state.canvasBgColor,
+          canvasBgTransparent: state.canvasBgTransparent,
+          exportRange: state.exportRange,
           refBgImageSrc: state.refBgImageSrc,
           refBgFileName: state.refBgFileName,
           refBgOpacity: state.refBgOpacity,
@@ -5493,6 +5532,8 @@
           state.canvasWidthMm = Number(data.canvasWidthMm) || 150;
           state.canvasHeightMm = Number(data.canvasHeightMm) || 100;
           state.canvasBgColor = data.canvasBgColor || '#FFFFFF';
+          state.canvasBgTransparent = !!data.canvasBgTransparent;
+          state.exportRange = data.exportRange || '';
           state.refBgOpacity = typeof data.refBgOpacity === 'number' ? data.refBgOpacity : 0.4;
           state.refBgExcludeFromExport = data.refBgExcludeFromExport !== false;
           state.pdfTextFidelity = data.pdfTextFidelity !== false;
@@ -5813,7 +5854,8 @@
       return prepared;
     }
 
-    async function exportVectorPdfDirect(totalPages, safeProjectName, statusText) {
+    async function exportVectorPdfDirect(exportPages, safeProjectName, statusText) {
+      const totalPages = exportPages.length;
       statusText.textContent = state.pdfTextFidelity ? '正在准备 PDF 导出...' : '正在加载真矢量字体引擎...';
       const vectorFont = state.pdfTextFidelity ? null : await ensureVectorFontLoaded();
 
@@ -5841,11 +5883,12 @@
         : null;
 
       let usedBlendRaster = false;
-      for (let page = 1; page <= totalPages; page++) {
-        statusText.textContent = `正在生成 PDF (${page}/${totalPages})...`;
+      for (let pageIdx = 0; pageIdx < exportPages.length; pageIdx++) {
+        const page = exportPages[pageIdx];
+        statusText.textContent = `正在生成 PDF (${pageIdx + 1}/${totalPages})...`;
         await new Promise(r => setTimeout(r, 8));
 
-        if (page > 1) {
+        if (pageIdx > 0) {
           doc.addPage([wMm, hMm], orientation);
         }
 
@@ -5860,13 +5903,19 @@
             pixelWidth: Math.max(1, Math.round(wMm * pxPerMm)),
             pixelHeight: Math.max(1, Math.round(hMm * pxPerMm))
           });
-          doc.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, wMm, hMm, undefined, 'FAST');
+          if (state.canvasBgTransparent) {
+            doc.addImage(pageCanvas.toDataURL('image/png'), 'PNG', 0, 0, wMm, hMm, undefined, 'FAST');
+          } else {
+            doc.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, wMm, hMm, undefined, 'FAST');
+          }
           continue;
         }
 
-        // 1. 矢量画布底色
-        doc.setFillColor(bgRgb.r, bgRgb.g, bgRgb.b);
-        doc.rect(0, 0, wMm, hMm, 'F');
+        // 1. 矢量画布底色（透明背景时不铺底）
+        if (!state.canvasBgTransparent) {
+          doc.setFillColor(bgRgb.r, bgRgb.g, bgRgb.b);
+          doc.rect(0, 0, wMm, hMm, 'F');
+        }
 
         // 2. 参考背景图（若未勾选导出隐藏）
         if (preparedRefBg) {
@@ -6368,8 +6417,31 @@
       return `${safeProjectName}_${seqStr}`;
     }
 
+    // 解析导出页码范围：空 = 全部；支持 1-10,15,20-（逗号/空格分隔）
+    function getExportPages(totalPages) {
+      const raw = String(state.exportRange || '').trim();
+      if (!raw) return Array.from({ length: totalPages }, (_, i) => i + 1);
+      const pages = new Set();
+      raw.split(/[,，\s]+/).filter(Boolean).forEach(part => {
+        const m = part.match(/^(\d*)\s*-\s*(\d*)$/);
+        if (m) {
+          const from = m[1] ? parseInt(m[1], 10) : 1;
+          const to = m[2] ? parseInt(m[2], 10) : totalPages;
+          for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+            if (i >= 1 && i <= totalPages) pages.add(i);
+          }
+        } else if (/^\d+$/.test(part)) {
+          const n = parseInt(part, 10);
+          if (n >= 1 && n <= totalPages) pages.add(n);
+        }
+      });
+      return [...pages].sort((a, b) => a - b);
+    }
+
     async function handleBatchExport(format) {
       const totalPages = getTotalPages();
+      const exportPages = getExportPages(totalPages);
+      if (!exportPages.length) { showToast('导出页码范围没有有效页码，请检查范围设置', 'error'); return; }
       const safeProjectName = sanitizeFilename(state.projectName || '未命名项目');
 
       const statusBadge = document.getElementById('exportStatusBadge');
@@ -6383,7 +6455,7 @@
         statusText.textContent = '正在准备字体...';
         try { await document.fonts.ready; } catch (e) { /* 字体就绪等待失败不阻断导出 */ }
         if (format === 'pdf') {
-          await exportVectorPdfDirect(totalPages, safeProjectName, statusText);
+          await exportVectorPdfDirect(exportPages, safeProjectName, statusText);
         } else {
           // 600 PPI 超清位图渲染
           const exportPpi = 600;
@@ -6397,14 +6469,17 @@
           const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
           const ext = format === 'jpg' ? 'jpg' : 'png';
 
-          for (let page = 1; page <= totalPages; page++) {
-            statusText.textContent = `正在生成超清 ${ext.toUpperCase()} (${page}/${totalPages})...`;
+          for (let pageIdx = 0; pageIdx < exportPages.length; pageIdx++) {
+            const page = exportPages[pageIdx];
+            statusText.textContent = `正在生成超清 ${ext.toUpperCase()} (${pageIdx + 1}/${exportPages.length})...`;
             await new Promise(r => setTimeout(r, 8));
 
             renderDesignToCanvas(offscreenCanvas, page, {
               isPreview: false,
               pixelWidth: exportW,
-              pixelHeight: exportH
+              pixelHeight: exportH,
+              // PNG：透明背景默认导出透明底；JPG 无透明通道，垫背景色
+              forceSolidBg: format === 'jpg'
             });
 
             let fileBase = getExportFileBase(page, totalPages, safeProjectName);
@@ -6420,7 +6495,7 @@
           statusText.textContent = '正在打包 ZIP 压缩包...';
           const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } });
           triggerDownload(zipBlob, `${safeProjectName}.zip`);
-          showToast(`已成功导出 600 PPI 超清压缩包：${safeProjectName}.zip（共 ${totalPages} 张）`, 'success');
+          showToast(`已成功导出 600 PPI 超清压缩包：${safeProjectName}.zip（共 ${exportPages.length} 张${format === 'png' && state.canvasBgTransparent ? '，透明底' : ''}）`, 'success');
         }
       } catch (err) {
         console.error('导出失败:', err);
