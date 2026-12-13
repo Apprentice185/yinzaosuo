@@ -126,6 +126,15 @@
         <span id="exportStatusText">正在处理...</span>
       </div>
 
+      <button id="btnUndo" onclick="undoHistory()" title="撤销 (Ctrl+Z)" disabled
+        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100/90 border border-apple-border text-apple-text hover:bg-gray-200/70 transition shadow-2xs cursor-pointer disabled:opacity-35 disabled:cursor-default">
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btnRedo" onclick="redoHistory()" title="重做 (Ctrl+Shift+Z)" disabled
+        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100/90 border border-apple-border text-apple-text hover:bg-gray-200/70 transition shadow-2xs cursor-pointer disabled:opacity-35 disabled:cursor-default">
+        <i data-lucide="redo-2" class="w-4 h-4"></i>
+      </button>
+
       <!-- 导入模板 -->
       <input type="file" id="templateFileInput" accept=".json,application/json" class="hidden" onchange="handleImportTemplate(this)" />
       <button id="btnImportTemplate" onclick="document.getElementById('templateFileInput').click()"
@@ -165,6 +174,23 @@
     </div>
   </header>
 
+  <!-- Ctrl+Shift+S 导出菜单 -->
+  <div id="exportMenu" class="hidden fixed top-16 right-4 z-50 bg-white border border-apple-border rounded-2xl shadow-xl p-1.5 w-44">
+    <p class="text-[11px] text-apple-subtext px-2.5 pt-1.5 pb-1">导出成品</p>
+    <button type="button" onclick="closeExportMenu(); handleBatchExport('jpg')"
+      class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
+      <i data-lucide="file-image" class="w-4 h-4 text-apple-subtext"></i><span>导出 JPG</span>
+    </button>
+    <button type="button" onclick="closeExportMenu(); handleBatchExport('png')"
+      class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
+      <i data-lucide="image" class="w-4 h-4 text-apple-subtext"></i><span>导出 PNG</span>
+    </button>
+    <button type="button" onclick="closeExportMenu(); handleBatchExport('pdf')"
+      class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
+      <i data-lucide="file-text" class="w-4 h-4 text-apple-blue"></i><span>导出 PDF</span>
+    </button>
+  </div>
+
   <!-- 主体左右分栏 -->
   <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
@@ -195,7 +221,7 @@
             <div class="col-span-7">
               <label class="block text-xs font-medium text-apple-subtext mb-1">项目名称</label>
               <input type="text" id="projectNameInput" value="批量设计项目" placeholder="输入项目名称"
-                oninput="state.projectName = this.value.trim() || '未命名项目'"
+                oninput="state.projectName = this.value.trim() || '未命名项目'; scheduleHistoryCommit('projectName')"
                 class="w-full px-3 py-1.5 text-sm bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:bg-white focus:border-apple-blue transition" />
             </div>
             <div class="col-span-5">
@@ -267,7 +293,7 @@
               <div class="flex items-center justify-between">
                 <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-text cursor-pointer">
                   <input type="checkbox" id="refBgExcludeExportCheck" checked
-                    onchange="state.refBgExcludeFromExport = this.checked"
+                    onchange="state.refBgExcludeFromExport = this.checked; commitHistory()"
                     class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
                   <span>导出成品时自动隐藏此参考图</span>
                 </label>
@@ -281,14 +307,14 @@
             <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-text cursor-pointer"
               title="文字按所选字体以 600 PPI 写入 PDF，与预览一致；取消则用矢量轮廓（仅思源黑体）">
               <input type="checkbox" id="pdfTextFidelityCheck" checked
-                onchange="state.pdfTextFidelity = this.checked"
+                onchange="state.pdfTextFidelity = this.checked; commitHistory()"
                 class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
               <span>PDF 使用所选字体</span>
             </label>
             <label class="inline-flex items-center gap-1.5 text-[11px] text-apple-text cursor-pointer"
               title="超过 600 PPI 的图片自动缩放；大照片以高质量 JPEG 重编码，透明图保持无损">
               <input type="checkbox" id="pdfImageOptimizationCheck" checked
-                onchange="state.pdfImageOptimization = this.checked"
+                onchange="state.pdfImageOptimization = this.checked; commitHistory()"
                 class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
               <span>PDF 图片优化</span>
             </label>
@@ -512,6 +538,225 @@
     const computedBoundsMap = {};
 
     let layerIdCounter = 1;
+
+    // =========================================================================
+    // 撤销 / 重做（快照式历史，Ctrl+Z / Ctrl+Shift+Z）
+    // =========================================================================
+    const historyState = { stack: [], index: -1, pendingTimer: null, pendingKey: null, restoring: false };
+    const imageElementCache = new Map(); // src -> HTMLImageElement，恢复快照时免重新解码
+
+    function cloneForHistory(value) {
+      if (Array.isArray(value)) return value.map(cloneForHistory);
+      if (value && typeof value === 'object') {
+        if (value.imgElement && value.src) imageElementCache.set(value.src, value.imgElement);
+        const out = {};
+        for (const k of Object.keys(value)) {
+          if (k === 'imgElement') continue;
+          out[k] = cloneForHistory(value[k]);
+        }
+        return out;
+      }
+      return value;
+    }
+
+    function takeSnapshot() {
+      return {
+        projectName: state.projectName,
+        canvasWidthMm: state.canvasWidthMm,
+        canvasHeightMm: state.canvasHeightMm,
+        canvasBgColor: state.canvasBgColor,
+        refBgImageSrc: state.refBgImageSrc,
+        refBgFileName: state.refBgFileName,
+        refBgOpacity: state.refBgOpacity,
+        refBgExcludeFromExport: state.refBgExcludeFromExport,
+        pdfTextFidelity: state.pdfTextFidelity,
+        pdfImageOptimization: state.pdfImageOptimization,
+        selectedLayerId: state.selectedLayerId,
+        selectedLayerIds: [...state.selectedLayerIds],
+        layers: cloneForHistory(state.layers)
+      };
+    }
+
+    function snapshotKey(snap) {
+      // 选择状态不计入变化判定；超长字符串（图片 dataURL）只取长度与首尾做指纹
+      return JSON.stringify(snap, (k, v) => {
+        if (k === 'selectedLayerId' || k === 'selectedLayerIds') return undefined;
+        if (typeof v === 'string' && v.length > 256) return `str:${v.length}:${v.slice(0, 64)}:${v.slice(-64)}`;
+        return v;
+      });
+    }
+
+    function updateUndoRedoButtons() {
+      const btnUndo = document.getElementById('btnUndo');
+      const btnRedo = document.getElementById('btnRedo');
+      if (btnUndo) btnUndo.disabled = historyState.index <= 0;
+      if (btnRedo) btnRedo.disabled = historyState.index >= historyState.stack.length - 1;
+    }
+
+    function commitHistory() {
+      if (historyState.restoring) return;
+      if (historyState.pendingTimer) { clearTimeout(historyState.pendingTimer); historyState.pendingTimer = null; }
+      historyState.pendingKey = null;
+      const snap = takeSnapshot();
+      const key = snapshotKey(snap);
+      const current = historyState.stack[historyState.index];
+      if (current && current.key === key) { updateUndoRedoButtons(); return; }
+      historyState.stack = historyState.stack.slice(0, historyState.index + 1);
+      historyState.stack.push({ snap, key });
+      if (historyState.stack.length > 80) historyState.stack.shift();
+      historyState.index = historyState.stack.length - 1;
+      updateUndoRedoButtons();
+    }
+
+    // 连续输入（打字、拖滑杆、选色）合并为一步：停顿 600ms 后落账
+    function scheduleHistoryCommit(key) {
+      if (historyState.restoring) return;
+      if (historyState.pendingKey && historyState.pendingKey !== key) commitHistory();
+      historyState.pendingKey = key;
+      if (historyState.pendingTimer) clearTimeout(historyState.pendingTimer);
+      historyState.pendingTimer = setTimeout(commitHistory, 600);
+    }
+
+    function flushHistory() {
+      if (historyState.pendingTimer) commitHistory();
+    }
+
+    function initHistory() {
+      const snap = takeSnapshot();
+      historyState.stack = [{ snap, key: snapshotKey(snap) }];
+      historyState.index = 0;
+      updateUndoRedoButtons();
+    }
+
+    async function restoreSnapshot(snap) {
+      historyState.restoring = true;
+      try {
+        state.projectName = snap.projectName;
+        state.canvasWidthMm = snap.canvasWidthMm;
+        state.canvasHeightMm = snap.canvasHeightMm;
+        state.canvasBgColor = snap.canvasBgColor;
+        state.refBgImageSrc = snap.refBgImageSrc;
+        state.refBgFileName = snap.refBgFileName;
+        state.refBgOpacity = snap.refBgOpacity;
+        state.refBgExcludeFromExport = snap.refBgExcludeFromExport;
+        state.pdfTextFidelity = snap.pdfTextFidelity;
+        state.pdfImageOptimization = snap.pdfImageOptimization;
+        state.layers = cloneForHistory(snap.layers);
+
+        // 恢复图片元素（优先缓存，缺失则异步解码后重绘）
+        const pendingLoads = [];
+        const rehydrate = (imgObj) => {
+          if (!imgObj || !imgObj.src) return;
+          const cached = imageElementCache.get(imgObj.src);
+          if (cached) { imgObj.imgElement = cached; return; }
+          pendingLoads.push(loadImageFromDataUrl(imgObj.src).then(img => {
+            if (img) { imgObj.imgElement = img; imageElementCache.set(imgObj.src, img); }
+          }));
+        };
+        state.layers.forEach(l => {
+          if (l.type !== 'image') return;
+          rehydrate(l.singleImage);
+          (l.variableImages || []).forEach(rehydrate);
+        });
+        if (state.refBgImageSrc) {
+          const cached = imageElementCache.get(state.refBgImageSrc);
+          if (cached) state.refBgImageObj = cached;
+          else pendingLoads.push(loadImageFromDataUrl(state.refBgImageSrc).then(img => {
+            state.refBgImageObj = img;
+            if (img) imageElementCache.set(state.refBgImageSrc, img);
+          }));
+        } else {
+          state.refBgImageObj = null;
+        }
+
+        const validIds = new Set(state.layers.map(l => l.id));
+        state.selectedLayerIds = (snap.selectedLayerIds || []).filter(id => validIds.has(id));
+        state.selectedLayerId = validIds.has(snap.selectedLayerId)
+          ? snap.selectedLayerId
+          : (state.selectedLayerIds[state.selectedLayerIds.length - 1] || (state.layers.length ? state.layers[state.layers.length - 1].id : null));
+        if (state.selectedLayerId && !state.selectedLayerIds.includes(state.selectedLayerId)) {
+          state.selectedLayerIds = [state.selectedLayerId];
+        }
+
+        const pdfFidelityCheck = document.getElementById('pdfTextFidelityCheck');
+        if (pdfFidelityCheck) pdfFidelityCheck.checked = state.pdfTextFidelity;
+        const pdfImageOptCheck = document.getElementById('pdfImageOptimizationCheck');
+        if (pdfImageOptCheck) pdfImageOptCheck.checked = state.pdfImageOptimization;
+
+        syncCanvasInputs();
+        renderCanvasBgPaletteUI();
+        syncRefBgUI();
+        updateAlignToolbarState();
+        renderLayersUI();
+        updatePaginationState();
+        renderPreview();
+        if (pendingLoads.length) Promise.all(pendingLoads).then(() => renderPreview());
+      } finally {
+        historyState.restoring = false;
+        updateUndoRedoButtons();
+      }
+    }
+
+    function undoHistory() {
+      flushHistory();
+      if (historyState.index <= 0) return;
+      historyState.index--;
+      restoreSnapshot(historyState.stack[historyState.index].snap);
+    }
+
+    function redoHistory() {
+      flushHistory();
+      if (historyState.index >= historyState.stack.length - 1) return;
+      historyState.index++;
+      restoreSnapshot(historyState.stack[historyState.index].snap);
+    }
+
+    // =========================================================================
+    // 快捷键：Ctrl+Z 撤销 / Ctrl+Shift+Z（或 Ctrl+Y）重做 /
+    // Ctrl+S 导出模板 / Ctrl+Shift+S（或 Ctrl+Shift+E）导出菜单
+    // =========================================================================
+    function openExportMenu() {
+      const menu = document.getElementById('exportMenu');
+      if (menu) { menu.classList.remove('hidden'); lucide.createIcons(); }
+    }
+    function closeExportMenu() {
+      const menu = document.getElementById('exportMenu');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeExportMenu(); return; }
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+        const key = (e.key || '').toLowerCase();
+        if (key === 's') {
+          e.preventDefault();
+          if (e.shiftKey) openExportMenu();
+          else exportTemplateConfig();
+          return;
+        }
+        if (key === 'e' && e.shiftKey) {
+          e.preventDefault();
+          openExportMenu();
+          return;
+        }
+        // 输入框里打字时保留浏览器原生撤销，不劫持
+        const t = e.target;
+        const editable = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+        if (editable) return;
+        if (key === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redoHistory(); else undoHistory();
+        } else if (key === 'y') {
+          e.preventDefault();
+          redoHistory();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('exportMenu');
+        if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) closeExportMenu();
+      });
+    }
 
     // 图层阴影默认值（文字 / 图片 / 形状通用）
     const SHADOW_DEFAULTS = {
@@ -767,7 +1012,9 @@
       renderLayersUI();
       updatePaginationState();
       setupCanvasInteractions();
+      setupKeyboardShortcuts();
       renderPreview();
+      initHistory();
 
       window.addEventListener('resize', renderPreview);
     }
@@ -883,6 +1130,7 @@
       state.canvasBgColor = hex;
       renderCanvasBgPaletteUI();
       renderPreview();
+      scheduleHistoryCommit('canvasBg');
     }
 
     function switchUnit(newUnit) {
@@ -927,6 +1175,7 @@
       }
       syncCanvasInputs();
       renderPreview();
+      commitHistory();
     }
 
     function updatePixelBadge() {
@@ -949,6 +1198,7 @@
           state.refBgFileName = file.name;
           syncRefBgUI();
           renderPreview();
+          commitHistory();
           showToast('参考背景图已加载', 'success');
         };
         img.src = src;
@@ -963,6 +1213,7 @@
       state.refBgFileName = '';
       syncRefBgUI();
       renderPreview();
+      commitHistory();
       showToast('已移除参考背景图', 'info');
     }
 
@@ -971,6 +1222,7 @@
       state.refBgOpacity = pct / 100;
       document.getElementById('refBgOpacityLabel').textContent = `${pct}%`;
       renderPreview();
+      scheduleHistoryCommit('refBgOpacity');
     }
 
     function syncRefBgUI() {
@@ -1033,6 +1285,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function addImageLayer() {
@@ -1062,6 +1315,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function addShapeLayer(shapeType) {
@@ -1096,6 +1350,7 @@
       updateAlignToolbarState();
       renderLayersUI();
       renderPreview();
+      commitHistory();
     }
 
     function toggleTextStyleCollapse(id) {
@@ -1205,6 +1460,7 @@
 
       renderLayersUI();
       renderPreview();
+      commitHistory();
     }
 
     function distributeSelectedLayers(axis) {
@@ -1243,6 +1499,7 @@
 
       renderLayersUI();
       renderPreview();
+      commitHistory();
     }
 
     function renderTransformControls(layer) {
@@ -1350,6 +1607,7 @@
       state.layers[targetIdx] = temp;
       renderLayersUI();
       renderPreview();
+      commitHistory();
     }
 
     function duplicateLayer(id) {
@@ -1371,6 +1629,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
       showToast(`已复制图层：${clone.name}`, 'info');
     }
 
@@ -1389,6 +1648,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function updateLayerProp(id, prop, value, isPhysicalUnit = false, rerenderUI = false) {
@@ -1417,6 +1677,7 @@
       if (rerenderUI) renderLayersUI();
       if (prop === 'useVariable') updatePaginationState();
       renderPreview();
+      scheduleHistoryCommit(`prop:${id}:${prop}`);
     }
 
     // 切换文字水平基准点（左 / 中 / 右），并自动保持当前视觉位置不跳动
@@ -1439,6 +1700,7 @@
       layer.anchor = newAnchor;
       renderLayersUI();
       renderPreview();
+      commitHistory();
     }
 
     // =========================================================================
@@ -1456,6 +1718,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function updateTextVariableItem(id, index, val) {
@@ -1463,6 +1726,7 @@
       if (!layer) return;
       layer.variables[index] = val;
       renderPreview();
+      scheduleHistoryCommit(`var:${id}:${index}`);
     }
 
     function addTextVariableRow(id) {
@@ -1471,6 +1735,7 @@
       layer.variables.push('');
       renderLayersUI();
       updatePaginationState();
+      commitHistory();
     }
 
     function removeTextVariableRow(id, index) {
@@ -1483,6 +1748,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function clearTextVariables(id) {
@@ -1492,6 +1758,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function handleVariableExcelPaste(event, id, startIndex) {
@@ -1524,6 +1791,7 @@
         renderLayersUI();
         updatePaginationState();
         renderPreview();
+        commitHistory();
         showToast(`已从剪贴板导入 ${cleanedRows.length} 条变量数据`, 'success');
       }
     }
@@ -1544,6 +1812,7 @@
         }
         renderLayersUI();
         renderPreview();
+        commitHistory();
         showToast(`已加载图片：${file.name}`, 'success');
       });
     }
@@ -1582,6 +1851,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
       showToast(`已成功导入 ${loadedList.length} 张变量图片`, 'success');
       input.value = '';
     }
@@ -1593,6 +1863,7 @@
       renderLayersUI();
       updatePaginationState();
       renderPreview();
+      commitHistory();
     }
 
     function readImageFile(file) {
@@ -2913,6 +3184,7 @@
           interactState.handle = null;
           canvas.style.cursor = 'default';
           renderLayersUI();
+          commitHistory();
         }
       });
     }
@@ -3080,6 +3352,7 @@
           renderLayersUI();
           updatePaginationState();
           renderPreview();
+          commitHistory();
           showToast(`已成功导入模板：${file.name}`, 'success');
         } catch (err) {
           console.error('导入模板失败:', err);
