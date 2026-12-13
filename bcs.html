@@ -176,6 +176,10 @@
       class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
       <i data-lucide="file-text" class="w-4 h-4 text-apple-blue"></i><span class="flex-1 text-left">导出 PDF</span>
     </button>
+    <button type="button" onclick="closeFileMenu(); openImpositionModal()"
+      class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-apple-text hover:bg-gray-100 transition cursor-pointer">
+      <i data-lucide="layout-template" class="w-4 h-4 text-emerald-600"></i><span class="flex-1 text-left">拼版导出 PDF</span>
+    </button>
   </div>
 
   <!-- 自动保存草稿恢复提示 -->
@@ -186,6 +190,104 @@
       class="px-3 py-1.5 rounded-lg text-xs font-medium bg-apple-blue text-white hover:bg-apple-blueHover transition cursor-pointer shrink-0">恢复草稿</button>
     <button type="button" onclick="discardDraft()"
       class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer shrink-0">不用</button>
+  </div>
+
+  <!-- 拼版导出弹窗 -->
+  <div id="impositionModal" class="hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-apple-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="layout-template" class="w-4 h-4 text-emerald-600"></i>
+          <h2 class="text-sm font-semibold text-apple-text">拼版导出 PDF</h2>
+          <span id="impositionSummary" class="text-[11px] text-apple-subtext"></span>
+        </div>
+        <button type="button" onclick="closeImpositionModal()" title="关闭"
+          class="p-1.5 rounded-lg text-apple-subtext hover:bg-gray-100 hover:text-apple-text transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4 flex gap-5 flex-col sm:flex-row">
+        <div class="flex-1 space-y-3 min-w-0">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">纸张</label>
+              <select id="impSheetPreset" onchange="applyImpositionPreset(this.value)"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+                <option value="A3">A3（297 × 420）</option>
+                <option value="A4">A4（210 × 297）</option>
+                <option value="A5">A5（148 × 210）</option>
+                <option value="SRA3">SRA3（320 × 450）</option>
+                <option value="custom">自定义</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">清晰度</label>
+              <select id="impPpi" onchange="updateImpositionFromInputs()"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue cursor-pointer">
+                <option value="300">300 PPI（印刷）</option>
+                <option value="600">600 PPI（超清）</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">纸宽 (mm)</label>
+              <input type="number" id="impSheetW" min="10" step="1" oninput="updateImpositionFromInputs(true)"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">纸高 (mm)</label>
+              <input type="number" id="impSheetH" min="10" step="1" oninput="updateImpositionFromInputs(true)"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">成品间距 (mm)</label>
+              <input type="number" id="impGap" min="0" step="0.5" oninput="updateImpositionFromInputs()"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">纸边距 (mm)</label>
+              <input type="number" id="impMargin" min="0" step="1" oninput="updateImpositionFromInputs()"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-apple-subtext mb-1">出血 (mm)</label>
+              <input type="number" id="impBleed" min="0" max="10" step="0.5" oninput="updateImpositionFromInputs()"
+                class="w-full px-2.5 py-1.5 text-xs bg-gray-50/70 border border-apple-border rounded-lg focus:outline-none focus:border-apple-blue" />
+            </div>
+            <div class="flex items-end pb-1">
+              <button type="button" onclick="swapImpositionSheet()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">
+                <i data-lucide="repeat" class="w-3.5 h-3.5"></i><span>纸张横竖互换</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <label class="inline-flex items-center gap-1.5 text-xs text-apple-text cursor-pointer">
+              <input type="checkbox" id="impCropMarks" onchange="updateImpositionFromInputs()"
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+              <span>裁切线</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-apple-text cursor-pointer">
+              <input type="checkbox" id="impAllowRotate" onchange="updateImpositionFromInputs()"
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue" />
+              <span>允许旋转 90° 拼更多</span>
+            </label>
+          </div>
+          <p id="impositionDetail" class="text-[11px] text-apple-subtext leading-relaxed"></p>
+        </div>
+        <div class="shrink-0 flex flex-col items-center gap-1.5">
+          <canvas id="impositionPreview" class="border border-apple-border rounded-lg bg-gray-50 shadow-2xs"></canvas>
+          <span class="text-[10px] text-apple-subtext">第一版预览</span>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-apple-border flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeImpositionModal()"
+          class="px-4 py-1.5 rounded-lg text-xs font-medium bg-gray-100 border border-apple-border text-apple-text hover:bg-gray-200/70 transition cursor-pointer">取消</button>
+        <button type="button" id="btnExportImposition" onclick="exportImpositionPdf()"
+          class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium bg-apple-blue text-white hover:bg-apple-blueHover transition cursor-pointer">
+          <i data-lucide="layout-template" class="w-3.5 h-3.5"></i><span>导出拼版 PDF</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- 全页总览弹窗 -->
@@ -392,6 +494,9 @@
           </div>
         </section>
 
+        <!-- 数据表（多列变量数据，列映射到文字图层） -->
+        <div id="dataTableCard"></div>
+
         <!-- 添加栏：一行紧凑，标题 + 五个图标按钮 -->
         <section class="bg-apple-card rounded-2xl border border-apple-border px-3.5 py-2.5 shadow-2xs flex items-center gap-2.5">
           <div class="flex items-center gap-1.5 shrink-0">
@@ -426,9 +531,6 @@
             </button>
           </div>
         </section>
-
-        <!-- 数据表（多列变量数据，列映射到文字图层） -->
-        <div id="dataTableCard"></div>
 
         <!-- 图层列表（Photoshop 式：紧凑行，上层在上） -->
         <div id="layersContainer"></div>
@@ -579,6 +681,7 @@
       currentPage: 1,
       dataTable: { columns: [], rows: [] },
       exportNameColumnId: null,
+      imposition: { sheetPreset: 'A3', sheetW: 297, sheetH: 420, gapMm: 5, marginMm: 10, bleedMm: 0, allowRotate: true, cropMarks: true, ppi: 300 },
       selectedLayerId: null,
       selectedLayerIds: [],
       layers: []
@@ -653,6 +756,7 @@
         pdfImageOptimization: state.pdfImageOptimization,
         dataTable: cloneForHistory(state.dataTable),
         exportNameColumnId: state.exportNameColumnId,
+        imposition: cloneForHistory(state.imposition),
         selectedLayerId: state.selectedLayerId,
         selectedLayerIds: [...state.selectedLayerIds],
         layers: cloneForHistory(state.layers)
@@ -725,6 +829,7 @@
         state.pdfImageOptimization = snap.pdfImageOptimization;
         state.dataTable = cloneForHistory(snap.dataTable || { columns: [], rows: [] });
         state.exportNameColumnId = snap.exportNameColumnId || null;
+        if (snap.imposition) state.imposition = cloneForHistory(snap.imposition);
         state.layers = cloneForHistory(snap.layers);
 
         // 恢复图片元素（优先缓存，缺失则异步解码后重绘）
@@ -2443,6 +2548,247 @@
     }
 
     // =========================================================================
+    // 6.8 拼版导出（多成品拼一张纸 + 裁切线/出血）
+    // =========================================================================
+    const IMPOSITION_PRESETS = { A3: [297, 420], A4: [210, 297], A5: [148, 210], SRA3: [320, 450] };
+
+    function computeImposition() {
+      const cfg = state.imposition;
+      const bleed = Math.max(0, cfg.bleedMm || 0);
+      const pieceW = state.canvasWidthMm + bleed * 2;
+      const pieceH = state.canvasHeightMm + bleed * 2;
+      const availW = cfg.sheetW - cfg.marginMm * 2;
+      const availH = cfg.sheetH - cfg.marginMm * 2;
+      const fit = (pw, ph) => {
+        const cols = Math.floor((availW + cfg.gapMm) / (pw + cfg.gapMm));
+        const rows = Math.floor((availH + cfg.gapMm) / (ph + cfg.gapMm));
+        return { cols: Math.max(0, cols), rows: Math.max(0, rows), per: Math.max(0, cols) * Math.max(0, rows) };
+      };
+      const normal = fit(pieceW, pieceH);
+      const rotatedFit = cfg.allowRotate ? fit(pieceH, pieceW) : null;
+      const useRotated = !!(rotatedFit && rotatedFit.per > normal.per);
+      const chosen = useRotated ? rotatedFit : normal;
+      const cellW = useRotated ? pieceH : pieceW;
+      const cellH = useRotated ? pieceW : pieceH;
+      const usedW = chosen.cols ? chosen.cols * cellW + (chosen.cols - 1) * cfg.gapMm : 0;
+      const usedH = chosen.rows ? chosen.rows * cellH + (chosen.rows - 1) * cfg.gapMm : 0;
+      const total = getTotalPages();
+      return {
+        ...chosen, rotated: useRotated, pieceW, pieceH, cellW, cellH, bleed,
+        startX: (cfg.sheetW - usedW) / 2,
+        startY: (cfg.sheetH - usedH) / 2,
+        total,
+        sheets: chosen.per ? Math.ceil(total / chosen.per) : 0
+      };
+    }
+
+    function openImpositionModal() {
+      const cfg = state.imposition;
+      document.getElementById('impSheetPreset').value = cfg.sheetPreset || 'custom';
+      document.getElementById('impSheetW').value = cfg.sheetW;
+      document.getElementById('impSheetH').value = cfg.sheetH;
+      document.getElementById('impGap').value = cfg.gapMm;
+      document.getElementById('impMargin').value = cfg.marginMm;
+      document.getElementById('impBleed').value = cfg.bleedMm;
+      document.getElementById('impCropMarks').checked = !!cfg.cropMarks;
+      document.getElementById('impAllowRotate').checked = !!cfg.allowRotate;
+      document.getElementById('impPpi').value = String(cfg.ppi || 300);
+      const modal = document.getElementById('impositionModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshImpositionPreview();
+      lucide.createIcons();
+    }
+    function closeImpositionModal() {
+      const modal = document.getElementById('impositionModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function applyImpositionPreset(name) {
+      const cfg = state.imposition;
+      cfg.sheetPreset = name;
+      if (IMPOSITION_PRESETS[name]) {
+        [cfg.sheetW, cfg.sheetH] = IMPOSITION_PRESETS[name];
+        document.getElementById('impSheetW').value = cfg.sheetW;
+        document.getElementById('impSheetH').value = cfg.sheetH;
+      }
+      refreshImpositionPreview();
+    }
+    function swapImpositionSheet() {
+      const cfg = state.imposition;
+      [cfg.sheetW, cfg.sheetH] = [cfg.sheetH, cfg.sheetW];
+      cfg.sheetPreset = 'custom';
+      document.getElementById('impSheetPreset').value = 'custom';
+      document.getElementById('impSheetW').value = cfg.sheetW;
+      document.getElementById('impSheetH').value = cfg.sheetH;
+      refreshImpositionPreview();
+    }
+    function updateImpositionFromInputs(sizeChanged = false) {
+      const cfg = state.imposition;
+      const num = (id, fallback) => {
+        const v = parseFloat(document.getElementById(id).value);
+        return Number.isFinite(v) ? v : fallback;
+      };
+      cfg.sheetW = Math.max(10, num('impSheetW', cfg.sheetW));
+      cfg.sheetH = Math.max(10, num('impSheetH', cfg.sheetH));
+      cfg.gapMm = Math.max(0, num('impGap', 0));
+      cfg.marginMm = Math.max(0, num('impMargin', 0));
+      cfg.bleedMm = Math.min(10, Math.max(0, num('impBleed', 0)));
+      cfg.cropMarks = document.getElementById('impCropMarks').checked;
+      cfg.allowRotate = document.getElementById('impAllowRotate').checked;
+      cfg.ppi = parseInt(document.getElementById('impPpi').value, 10) || 300;
+      if (sizeChanged) {
+        cfg.sheetPreset = 'custom';
+        document.getElementById('impSheetPreset').value = 'custom';
+      }
+      refreshImpositionPreview();
+    }
+
+    function refreshImpositionPreview() {
+      const cfg = state.imposition;
+      const layout = computeImposition();
+      const summary = document.getElementById('impositionSummary');
+      const detail = document.getElementById('impositionDetail');
+      if (!layout.per) {
+        summary.textContent = '拼不下';
+        detail.textContent = `成品 ${state.canvasWidthMm} × ${state.canvasHeightMm} mm（含出血 ${layout.pieceW} × ${layout.pieceH} mm）放不进 ${cfg.sheetW} × ${cfg.sheetH} mm 纸张，请换大纸或减小边距。`;
+      } else {
+        summary.textContent = `每版 ${layout.per} 个 · 共 ${layout.sheets} 版`;
+        detail.textContent = `成品 ${state.canvasWidthMm} × ${state.canvasHeightMm} mm${layout.bleed ? `（含 ${layout.bleed} mm 出血）` : ''}，纸张 ${cfg.sheetW} × ${cfg.sheetH} mm，每版 ${layout.cols} 列 × ${layout.rows} 行 = ${layout.per} 个${layout.rotated ? '（成品旋转 90° 拼版）' : ''}，共 ${layout.total} 个成品、${layout.sheets} 版。`;
+      }
+      const canvas = document.getElementById('impositionPreview');
+      const maxW = 220, maxH = 300;
+      const scale = Math.min(maxW / cfg.sheetW, maxH / cfg.sheetH);
+      canvas.width = Math.round(cfg.sheetW * scale);
+      canvas.height = Math.round(cfg.sheetH * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (layout.per) {
+        let n = 0;
+        for (let r = 0; r < layout.rows; r++) {
+          for (let c = 0; c < layout.cols; c++) {
+            n++;
+            if (n > layout.total) break;
+            const x = (layout.startX + c * (layout.cellW + cfg.gapMm)) * scale;
+            const y = (layout.startY + r * (layout.cellH + cfg.gapMm)) * scale;
+            ctx.fillStyle = 'rgba(0,113,227,0.12)';
+            ctx.strokeStyle = 'rgba(0,113,227,0.55)';
+            ctx.fillRect(x, y, layout.cellW * scale, layout.cellH * scale);
+            ctx.strokeRect(x, y, layout.cellW * scale, layout.cellH * scale);
+            ctx.fillStyle = '#0071E3';
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(n), x + layout.cellW * scale / 2, y + layout.cellH * scale / 2 + 3);
+          }
+        }
+      }
+    }
+
+    function makeBleedCanvas(src, bleedPx) {
+      if (!bleedPx) return src;
+      const out = document.createElement('canvas');
+      out.width = src.width + bleedPx * 2;
+      out.height = src.height + bleedPx * 2;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(src, bleedPx, bleedPx);
+      // 四边像素拉伸延伸做出血
+      ctx.drawImage(src, 0, 0, 1, src.height, 0, bleedPx, bleedPx, src.height);
+      ctx.drawImage(src, src.width - 1, 0, 1, src.height, bleedPx + src.width, bleedPx, bleedPx, src.height);
+      ctx.drawImage(src, 0, 0, src.width, 1, bleedPx, 0, src.width, bleedPx);
+      ctx.drawImage(src, 0, src.height - 1, src.width, 1, bleedPx, bleedPx + src.height, src.width, bleedPx);
+      ctx.drawImage(src, 0, 0, 1, 1, 0, 0, bleedPx, bleedPx);
+      ctx.drawImage(src, src.width - 1, 0, 1, 1, bleedPx + src.width, 0, bleedPx, bleedPx);
+      ctx.drawImage(src, 0, src.height - 1, 1, 1, 0, bleedPx + src.height, bleedPx, bleedPx);
+      ctx.drawImage(src, src.width - 1, src.height - 1, 1, 1, bleedPx + src.width, bleedPx + src.height, bleedPx, bleedPx);
+      return out;
+    }
+    function rotateCanvas90(src) {
+      const out = document.createElement('canvas');
+      out.width = src.height;
+      out.height = src.width;
+      const ctx = out.getContext('2d');
+      ctx.translate(out.width / 2, out.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(src, -src.width / 2, -src.height / 2);
+      return out;
+    }
+    function drawCropMarks(pdf, trimX, trimY, trimW, trimH, bleed) {
+      const len = 4, off = bleed + 1.5;
+      pdf.setDrawColor(0, 0, 0);
+      pdf.setLineWidth(0.09);
+      const corners = [
+        [trimX, trimY, -1, -1], [trimX + trimW, trimY, 1, -1],
+        [trimX, trimY + trimH, -1, 1], [trimX + trimW, trimY + trimH, 1, 1]
+      ];
+      for (const [cx, cy, sx, sy] of corners) {
+        pdf.line(cx + sx * off, cy, cx + sx * (off + len), cy);
+        pdf.line(cx, cy + sy * off, cx, cy + sy * (off + len));
+      }
+    }
+
+    async function exportImpositionPdf() {
+      const cfg = state.imposition;
+      const layout = computeImposition();
+      if (!layout.per) { showToast('当前纸张拼不下成品，请调整设置', 'error'); return; }
+      const btn = document.getElementById('btnExportImposition');
+      const statusBadge = document.getElementById('exportStatusBadge');
+      const statusText = document.getElementById('exportStatusText');
+      btn.disabled = true;
+      statusBadge.classList.remove('hidden');
+      try {
+        await document.fonts.ready;
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          unit: 'mm',
+          format: [cfg.sheetW, cfg.sheetH],
+          orientation: cfg.sheetW > cfg.sheetH ? 'landscape' : 'portrait',
+          compress: true
+        });
+        const pxPerMm = cfg.ppi / 25.4;
+        const trimPxW = Math.round(state.canvasWidthMm * pxPerMm);
+        const trimPxH = Math.round(state.canvasHeightMm * pxPerMm);
+        const bleedPx = Math.round(layout.bleed * pxPerMm);
+        const pieceCanvas = document.createElement('canvas');
+        let done = 0;
+        for (let sheet = 0; sheet < layout.sheets; sheet++) {
+          if (sheet > 0) pdf.addPage([cfg.sheetW, cfg.sheetH], cfg.sheetW > cfg.sheetH ? 'landscape' : 'portrait');
+          for (let slot = 0; slot < layout.per; slot++) {
+            const page = sheet * layout.per + slot + 1;
+            if (page > layout.total) break;
+            statusText.textContent = `拼版导出 ${page}/${layout.total}...`;
+            renderDesignToCanvas(pieceCanvas, page, { isPreview: false, pixelWidth: trimPxW, pixelHeight: trimPxH });
+            let imgCanvas = makeBleedCanvas(pieceCanvas, bleedPx);
+            if (layout.rotated) imgCanvas = rotateCanvas90(imgCanvas);
+            const col = slot % layout.cols;
+            const row = Math.floor(slot / layout.cols);
+            const cellX = layout.startX + col * (layout.cellW + cfg.gapMm);
+            const cellY = layout.startY + row * (layout.cellH + cfg.gapMm);
+            pdf.addImage(imgCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', cellX, cellY, layout.cellW, layout.cellH);
+            if (cfg.cropMarks) {
+              const trimW = layout.rotated ? state.canvasHeightMm : state.canvasWidthMm;
+              const trimH = layout.rotated ? state.canvasWidthMm : state.canvasHeightMm;
+              drawCropMarks(pdf, cellX + layout.bleed, cellY + layout.bleed, trimW, trimH, layout.bleed);
+            }
+            done++;
+            if (done % 4 === 0) await new Promise(r => requestAnimationFrame(r));
+          }
+        }
+        const blob = pdf.output('blob');
+        const safeName = sanitizeFilename(state.projectName || '未命名项目');
+        triggerDownload(blob, `${safeName}_拼版.pdf`);
+        closeImpositionModal();
+        showToast(`拼版 PDF 已导出：${layout.sheets} 版，每版 ${layout.per} 个，${(blob.size / 1024 / 1024).toFixed(1)} MB`, 'success');
+      } catch (err) {
+        console.error('拼版导出失败:', err);
+        showToast('拼版导出失败：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        statusBadge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
     // 7. 图片上传（单图 + 多图/整个文件夹批量导入）
     // =========================================================================
     function handleSingleImageUpload(id, input) {
@@ -3916,6 +4262,7 @@
           pdfImageOptimization: state.pdfImageOptimization,
           dataTable: state.dataTable,
           exportNameColumnId: state.exportNameColumnId,
+          imposition: state.imposition,
           layers: serializedLayers
         };
 
@@ -3955,6 +4302,7 @@
           state.dataTable = (data.dataTable && Array.isArray(data.dataTable.columns) && Array.isArray(data.dataTable.rows))
             ? data.dataTable : { columns: [], rows: [] };
           state.exportNameColumnId = data.exportNameColumnId || null;
+          if (data.imposition) state.imposition = { ...state.imposition, ...data.imposition };
           const pdfImageOptCheck = document.getElementById('pdfImageOptimizationCheck');
           if (pdfImageOptCheck) pdfImageOptCheck.checked = state.pdfImageOptimization;
           state.refBgFileName = data.refBgFileName || '';
