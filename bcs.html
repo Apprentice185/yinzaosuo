@@ -278,6 +278,12 @@
                 class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue mt-0.5" />
               <span>PDF 文字使用所选字体（600 PPI 高清图，与预览一致）<span class="text-apple-subtext">；取消则用矢量轮廓（仅思源黑体，字体可能与所选不一致）</span></span>
             </label>
+            <label class="inline-flex items-start gap-1.5 text-[11px] text-apple-text cursor-pointer mt-2">
+              <input type="checkbox" id="pdfImageOptimizationCheck" checked
+                onchange="state.pdfImageOptimization = this.checked"
+                class="rounded border-gray-300 text-apple-blue focus:ring-apple-blue mt-0.5" />
+              <span>PDF 图片体积优化<span class="text-apple-subtext">（超过 600 PPI 自动缩放；大照片以高质量 JPEG 重编码，透明图保持无损）</span></span>
+            </label>
           </div>
         </section>
 
@@ -320,8 +326,11 @@
           </div>
         </section>
 
-        <!-- 图层列表容器 -->
-        <div id="layersContainer" class="space-y-3 pb-6"></div>
+        <!-- 图层列表（Photoshop 式：紧凑行，上层在上） -->
+        <div id="layersContainer"></div>
+
+        <!-- 当前图层属性（只显示选中图层，切换选择即切换属性） -->
+        <div id="layerPropertiesContainer" class="pb-6"></div>
 
       </div>
     </aside>
@@ -458,6 +467,7 @@
       refBgOpacity: 0.4,
       refBgExcludeFromExport: true,
       pdfTextFidelity: true,
+      pdfImageOptimization: true,
       currentPage: 1,
       selectedLayerId: null,
       selectedLayerIds: [],
@@ -995,14 +1005,6 @@
       renderPreview();
     }
 
-    function toggleLayerCollapse(id) {
-      const layer = state.layers.find(l => l.id === id);
-      if (layer) {
-        layer.collapsed = !layer.collapsed;
-        renderLayersUI();
-      }
-    }
-
     function toggleTextStyleCollapse(id) {
       const layer = state.layers.find(l => l.id === id);
       if (layer) {
@@ -1525,77 +1527,62 @@
     // =========================================================================
     // 8. 渲染左侧图层编辑 UI
     // =========================================================================
-    function renderLayersUI() {
-      const container = document.getElementById('layersContainer');
-      const countBadge = document.getElementById('layerCountBadge');
-      countBadge.textContent = `${state.layers.length} 个图层`;
+    // 图层元信息（列表行与属性面板共用）
+    function getLayerMeta(layer) {
+      const u = state.unit;
+      const dims = `${formatDisplayNum(layer.widthMm || 0, u)} × ${formatDisplayNum(layer.heightMm || 0, u)} ${u}`;
+      if (layer.type === 'text') {
+        const raw = layer.useVariable
+          ? ((layer.variables && layer.variables[0]) || '')
+          : (layer.text || '');
+        const snippet = String(raw).split('\n')[0].trim();
+        return {
+          icon: 'type', label: '文字', bg: 'bg-blue-50', color: 'text-apple-blue',
+          badge: layer.useVariable ? `变量 ${layer.variables.length}` : '',
+          summary: snippet || '（空文本）'
+        };
+      }
+      if (layer.type === 'image') {
+        return {
+          icon: 'image', label: '图片', bg: 'bg-emerald-50', color: 'text-emerald-600',
+          badge: layer.useVariable ? `图库 ${layer.variableImages.length}` : '',
+          summary: layer.useVariable
+            ? `${layer.variableImages.length} 张变量图片 · ${dims}`
+            : `${layer.singleImage ? layer.singleImage.name : '未选择图片'} · ${dims}`
+        };
+      }
+      const shapeMeta = {
+        rect: { icon: 'square', label: '矩形', bg: 'bg-amber-50', color: 'text-amber-600' },
+        ellipse: { icon: 'circle', label: '椭圆形', bg: 'bg-purple-50', color: 'text-purple-600' },
+        line: { icon: 'minus', label: '直线', bg: 'bg-rose-50', color: 'text-rose-600' }
+      }[layer.type] || { icon: 'square', label: '形状', bg: 'bg-gray-100', color: 'text-apple-subtext' };
+      return { ...shapeMeta, badge: '', summary: dims };
+    }
 
-      if (state.layers.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white/60 border border-dashed border-apple-border rounded-2xl p-8 text-center">
-            <p class="text-xs text-apple-subtext">暂无内容元素，点击上方按钮添加图层</p>
+    // 当前图层属性面板：只渲染选中图层的全部属性，切换选择即整体切换
+    function renderLayerProperties(layer) {
+      if (!layer) {
+        return `
+          <div class="bg-white/60 border border-dashed border-apple-border rounded-2xl p-6 text-center">
+            <p class="text-xs text-apple-subtext">未选中图层，点击上方图层列表或画布中的元素进行编辑</p>
           </div>
         `;
-        return;
       }
 
       const u = state.unit;
+      const meta = getLayerMeta(layer);
+      const multiCount = state.selectedLayerIds.length;
+      let bodyHtml = '';
 
-      container.innerHTML = state.layers.map((layer, index) => {
-        const isSelected = state.selectedLayerIds.includes(layer.id);
-        const borderClass = isSelected ? 'border-apple-blue ring-1 ring-apple-blue/25' : 'border-apple-border';
-
-        const renderHeader = (iconName, iconBg, iconColor, extraBadge = '') => `
-          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-              <button type="button" onclick="event.stopPropagation(); toggleLayerCollapse('${layer.id}')" class="text-apple-subtext hover:text-apple-text cursor-pointer">
-                <i data-lucide="${layer.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4"></i>
-              </button>
-              <span class="w-6 h-6 rounded-md ${iconBg} ${iconColor} flex items-center justify-center shrink-0">
-                <i data-lucide="${iconName}" class="w-3.5 h-3.5"></i>
-              </span>
-              <input type="text" value="${escapeHtml(layer.name)}"
-                onclick="event.stopPropagation()"
-                onchange="updateLayerProp('${layer.id}', 'name', this.value)"
-                class="text-xs font-semibold text-apple-text bg-transparent border-b border-transparent hover:border-gray-300 focus:border-apple-blue focus:outline-none truncate w-28" />
-              ${extraBadge}
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="event.stopPropagation(); moveLayer('${layer.id}', -1)" ${index === 0 ? 'disabled' : ''} title="上移图层"
-                class="p-1 rounded hover:bg-gray-200/70 text-apple-subtext disabled:opacity-30 cursor-pointer">
-                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
-              </button>
-              <button type="button" onclick="event.stopPropagation(); moveLayer('${layer.id}', 1)" ${index === state.layers.length - 1 ? 'disabled' : ''} title="下移图层"
-                class="p-1 rounded hover:bg-gray-200/70 text-apple-subtext disabled:opacity-30 cursor-pointer">
-                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
-              </button>
-              <button type="button" onclick="event.stopPropagation(); duplicateLayer('${layer.id}')" title="复制图层"
-                class="p-1 rounded hover:bg-gray-200/70 text-apple-subtext cursor-pointer">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              </button>
-              <button type="button" onclick="event.stopPropagation(); deleteLayer('${layer.id}')" title="删除图层"
-                class="p-1 rounded hover:bg-red-50 text-red-500 cursor-pointer">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
-        `;
-
-        // 1. 文字图层
-        if (layer.type === 'text') {
-          const tag = layer.useVariable ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-100/80 text-apple-blue shrink-0">变量 (${layer.variables.length})</span>` : '';
-          const anchor = layer.anchor || 'left';
-          const isStyleCollapsed = layer.styleCollapsed !== false;
-          const activeFontObj = FONT_OPTIONS.find(f => f.value === layer.fontFamily);
-          const fontShortName = (layer.customFont && layer.customFont.trim())
-            ? layer.customFont.trim()
-            : (activeFontObj ? activeFontObj.label.split('/')[0].trim() : '默认字体');
-          const styleSummary = `${fontShortName} · ${formatDisplayNum(layer.fontSizeMm, u)}${u} · (${formatDisplayNum(layer.xMm, u)}, ${formatDisplayNum(layer.yMm, u)})`;
-
-          return `
-            <div onclick="selectLayer('${layer.id}', event.shiftKey)" class="bg-apple-card rounded-2xl border ${borderClass} shadow-2xs transition-all overflow-hidden">
-              ${renderHeader('type', 'bg-blue-50', 'text-apple-blue', tag)}
-              <div onclick="event.stopPropagation()" class="${layer.collapsed ? 'hidden' : 'p-3.5 space-y-3'}">
+      if (layer.type === 'text') {
+        const anchor = layer.anchor || 'left';
+        const isStyleCollapsed = layer.styleCollapsed !== false;
+        const activeFontObj = FONT_OPTIONS.find(f => f.value === layer.fontFamily);
+        const fontShortName = (layer.customFont && layer.customFont.trim())
+          ? layer.customFont.trim()
+          : (activeFontObj ? activeFontObj.label.split('/')[0].trim() : '默认字体');
+        const styleSummary = `${fontShortName} · ${formatDisplayNum(layer.fontSizeMm, u)}${u} · (${formatDisplayNum(layer.xMm, u)}, ${formatDisplayNum(layer.yMm, u)})`;
+        bodyHtml = `
                 <!-- 内容与变量切换 -->
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
@@ -1783,19 +1770,9 @@
                 </div>
 
                 ${renderShadowControls(layer)}
-                ${renderTransformControls(layer)}
-              </div>
-            </div>
-          `;
-        }
-
-        // 2. 图片图层
-        if (layer.type === 'image') {
-          const tag = layer.useVariable ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100/80 text-emerald-700 shrink-0">图库 (${layer.variableImages.length})</span>` : '';
-          return `
-            <div onclick="selectLayer('${layer.id}', event.shiftKey)" class="bg-apple-card rounded-2xl border ${borderClass} shadow-2xs transition-all overflow-hidden">
-              ${renderHeader('image', 'bg-emerald-50', 'text-emerald-600', tag)}
-              <div onclick="event.stopPropagation()" class="${layer.collapsed ? 'hidden' : 'p-3.5 space-y-3'}">
+                ${renderTransformControls(layer)}`;
+      } else if (layer.type === 'image') {
+        bodyHtml = `
                 <div class="flex items-center justify-between">
                   <label class="text-xs font-medium text-apple-subtext">图片来源模式</label>
                   <label class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 cursor-pointer">
@@ -1898,23 +1875,9 @@
                 </div>
 
                 ${renderShadowControls(layer)}
-                ${renderTransformControls(layer)}
-              </div>
-            </div>
-          `;
-        }
-
-        // 3. 几何形状图层（矩形 rect / 椭圆形 ellipse / 直线 line）
-        const shapeMeta = {
-          rect: { icon: 'square', bg: 'bg-amber-50', color: 'text-amber-600' },
-          ellipse: { icon: 'circle', bg: 'bg-purple-50', color: 'text-purple-600' },
-          line: { icon: 'minus', bg: 'bg-rose-50', color: 'text-rose-600' }
-        }[layer.type];
-
-        return `
-          <div onclick="selectLayer('${layer.id}', event.shiftKey)" class="bg-apple-card rounded-2xl border ${borderClass} shadow-2xs transition-all overflow-hidden">
-            ${renderHeader(shapeMeta.icon, shapeMeta.bg, shapeMeta.color)}
-            <div onclick="event.stopPropagation()" class="${layer.collapsed ? 'hidden' : 'p-3.5 space-y-3'}">
+                ${renderTransformControls(layer)}`;
+      } else {
+        bodyHtml = `
               <!-- 尺寸与坐标 -->
               <div class="grid grid-cols-2 gap-2">
                 <div>
@@ -2027,11 +1990,120 @@
               </div>
 
               ${renderShadowControls(layer)}
-                ${renderTransformControls(layer)}
+                ${renderTransformControls(layer)}`;
+      }
+
+      return `
+        <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md ${meta.bg} ${meta.color} flex items-center justify-center shrink-0">
+              <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
+            </span>
+            <input type="text" value="${escapeHtml(layer.name)}" title="图层名称"
+              onchange="updateLayerProp('${layer.id}', 'name', this.value, false, true)"
+              class="text-xs font-semibold text-apple-text bg-transparent border-b border-transparent hover:border-gray-300 focus:border-apple-blue focus:outline-none truncate flex-1 min-w-0" />
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-200/70 text-apple-subtext shrink-0">${meta.label}属性</span>
+            ${multiCount > 1 ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-100/80 text-apple-blue shrink-0">已多选 ${multiCount} 项</span>` : ''}
+          </div>
+          <div class="p-3.5 space-y-3">${bodyHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    // Photoshop 式图层面板：紧凑列表（上层在上）+ 单一属性面板
+    function renderLayersUI() {
+      const container = document.getElementById('layersContainer');
+      const propsContainer = document.getElementById('layerPropertiesContainer');
+      const countBadge = document.getElementById('layerCountBadge');
+      countBadge.textContent = `${state.layers.length} 个图层`;
+
+      if (state.layers.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white/60 border border-dashed border-apple-border rounded-2xl p-8 text-center">
+            <p class="text-xs text-apple-subtext">暂无内容元素，点击上方按钮添加图层</p>
+          </div>
+        `;
+        if (propsContainer) propsContainer.innerHTML = '';
+        lucide.createIcons();
+        return;
+      }
+
+      // 列表顺序与 Photoshop 一致：最上层图层排在最上面（数组末尾 = 绘制最上层）
+      const rowsHtml = state.layers.map((layer, index) => ({ layer, index })).reverse().map(({ layer, index }) => {
+        const meta = getLayerMeta(layer);
+        const isPrimary = state.selectedLayerId === layer.id;
+        const isSelected = state.selectedLayerIds.includes(layer.id);
+        const rowClass = isPrimary
+          ? 'bg-apple-blue text-white'
+          : (isSelected ? 'bg-blue-50 text-apple-text' : 'text-apple-text hover:bg-gray-50');
+        const subClass = isPrimary ? 'text-white/75' : 'text-apple-subtext';
+        const actionClass = isPrimary
+          ? 'text-white/85 hover:bg-white/20'
+          : 'text-apple-subtext hover:bg-gray-200/70';
+        const actionsVisible = isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100';
+        const thumbImg = layer.type === 'image'
+          ? (layer.useVariable
+              ? (layer.variableImages && layer.variableImages[0])
+              : layer.singleImage)
+          : null;
+
+        return `
+          <div onclick="selectLayer('${layer.id}', event.shiftKey)" title="${escapeHtml(layer.name)}"
+            class="group flex items-center gap-2 px-2.5 py-2 cursor-pointer transition-colors ${rowClass}">
+            ${thumbImg && thumbImg.src ? `
+              <img src="${thumbImg.src}" class="w-8 h-8 object-cover rounded-md bg-white border ${isPrimary ? 'border-white/40' : 'border-apple-border'} shrink-0" />
+            ` : `
+              <span class="w-8 h-8 rounded-md ${isPrimary ? 'bg-white/20 text-white' : meta.bg + ' ' + meta.color} flex items-center justify-center shrink-0">
+                <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+              </span>
+            `}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-medium truncate">${escapeHtml(layer.name)}</span>
+                ${meta.badge ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0 ${isPrimary ? 'bg-white/25 text-white' : 'bg-blue-100/80 text-apple-blue'}">${meta.badge}</span>` : ''}
+              </div>
+              <p class="text-[11px] truncate ${subClass}">${escapeHtml(meta.summary)}</p>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0 transition-opacity ${actionsVisible}">
+              <button type="button" onclick="event.stopPropagation(); moveLayer('${layer.id}', 1)" ${index === state.layers.length - 1 ? 'disabled' : ''} title="上移一层"
+                class="p-1 rounded disabled:opacity-30 cursor-pointer ${actionClass}">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); moveLayer('${layer.id}', -1)" ${index === 0 ? 'disabled' : ''} title="下移一层"
+                class="p-1 rounded disabled:opacity-30 cursor-pointer ${actionClass}">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); duplicateLayer('${layer.id}')" title="复制图层"
+                class="p-1 rounded cursor-pointer ${actionClass}">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); deleteLayer('${layer.id}')" title="删除图层"
+                class="p-1 rounded cursor-pointer ${isPrimary ? 'text-white/85 hover:bg-red-500/70' : 'text-red-500 hover:bg-red-50'}">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           </div>
         `;
       }).join('');
+
+      container.innerHTML = `
+        <section class="bg-apple-card rounded-2xl border border-apple-border shadow-2xs overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-gray-50/80 border-b border-apple-border/70 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-apple-blue"></i>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-apple-text">图层</h2>
+            </div>
+            <span class="text-[11px] text-apple-subtext">上层在上 · Shift 多选</span>
+          </div>
+          <div class="max-h-64 overflow-y-auto divide-y divide-gray-100">${rowsHtml}</div>
+        </section>
+      `;
+
+      const selectedLayer = state.layers.find(l => l.id === state.selectedLayerId)
+        || state.layers.find(l => l.id === state.selectedLayerIds[state.selectedLayerIds.length - 1])
+        || null;
+      if (propsContainer) propsContainer.innerHTML = renderLayerProperties(selectedLayer);
 
       lucide.createIcons();
     }
@@ -2738,6 +2810,7 @@
           refBgOpacity: state.refBgOpacity,
           refBgExcludeFromExport: state.refBgExcludeFromExport,
           pdfTextFidelity: state.pdfTextFidelity,
+          pdfImageOptimization: state.pdfImageOptimization,
           layers: serializedLayers
         };
 
@@ -2773,6 +2846,9 @@
           state.pdfTextFidelity = data.pdfTextFidelity !== false;
           const pdfFidelityCheck = document.getElementById('pdfTextFidelityCheck');
           if (pdfFidelityCheck) pdfFidelityCheck.checked = state.pdfTextFidelity;
+          state.pdfImageOptimization = data.pdfImageOptimization !== false;
+          const pdfImageOptCheck = document.getElementById('pdfImageOptimizationCheck');
+          if (pdfImageOptCheck) pdfImageOptCheck.checked = state.pdfImageOptimization;
           state.refBgFileName = data.refBgFileName || '';
 
           if (data.refBgImageSrc) {
@@ -2813,7 +2889,7 @@
           }
 
           state.layers = restoredLayers;
-          state.selectedLayerId = restoredLayers.length ? restoredLayers[0].id : null;
+          state.selectedLayerId = restoredLayers.length ? restoredLayers[restoredLayers.length - 1].id : null;
           state.selectedLayerIds = state.selectedLayerId ? [state.selectedLayerId] : [];
           state.currentPage = 1;
 
@@ -2961,6 +3037,114 @@
       });
     }
 
+    // PDF 体积优化：带透明通道的 PNG 若以 NONE 写入，jsPDF 会把 RGB+Alpha 原始像素
+    // 无压缩塞进 PDF（每页每层数 MB，123 页即数百 MB）；Acrobat 另存之所以变小，
+    // 靠的就是重新做 Flate 压缩。这里直接以无损 Flate 写入，画质与分辨率不变。
+    // 大图改用 FAST 避免 Paeth 滤波在浏览器里耗时过久，小图/文字用 SLOW 压到最小。
+    const PDF_MAX_IMAGE_PPI = 600;
+    function pdfCompressionForPixels(pixelCount) {
+      return pixelCount <= 3000000 ? 'SLOW' : 'FAST';
+    }
+
+    function getDataUrlMime(src) {
+      const m = /^data:([^;,]+)/.exec(src || '');
+      return m ? m[1].toLowerCase() : '';
+    }
+
+    function canvasHasTransparency(canvas) {
+      try {
+        const ctx = canvas.getContext('2d');
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] < 255) return true;
+        }
+        return false;
+      } catch (e) {
+        return true; // 无法确认时按有透明处理，走无损 PNG
+      }
+    }
+
+    // 为 PDF 准备图片：同一图片跨页复用缓存；超过 600 PPI（按摆放尺寸计）自动缩放；
+    // 体积异常大的照片以高质量 JPEG 重编码；透明图与线条图保持无损 PNG。
+    function preparePdfImage(imgData, displayWMm, displayHMm, cache) {
+      if (!imgData || !imgData.src) return null;
+      const src = imgData.src;
+      const mime = getDataUrlMime(src);
+      const originalFormat = mime === 'image/jpeg' ? 'JPEG' : 'PNG';
+      const imgEl = imgData.imgElement || null;
+      const srcW = (imgEl && (imgEl.naturalWidth || imgEl.width)) || imgData.width || 0;
+      const srcH = (imgEl && (imgEl.naturalHeight || imgEl.height)) || imgData.height || 0;
+      const fallback = {
+        src,
+        format: originalFormat,
+        compression: pdfCompressionForPixels(srcW * srcH)
+      };
+      if (!state.pdfImageOptimization || !imgEl || !srcW || !srcH || !(displayWMm > 0) || !(displayHMm > 0)) {
+        return fallback;
+      }
+
+      const targetW = Math.min(srcW, Math.max(1, Math.ceil((displayWMm / MM_PER_INCH) * PDF_MAX_IMAGE_PPI)));
+      const targetH = Math.min(srcH, Math.max(1, Math.ceil((displayHMm / MM_PER_INCH) * PDF_MAX_IMAGE_PPI)));
+      const needsResize = targetW < srcW || targetH < srcH;
+      const approxBytes = src.length * 0.75;
+      const bytesPerPixel = approxBytes / (srcW * srcH);
+      const isJpeg = mime === 'image/jpeg';
+      const isPng = mime === 'image/png';
+      // JPEG 质量过高（如 100）或 PNG 照片：即使不缩放也值得重编码
+      const needsReencode = (!isJpeg && !isPng)
+        || (isJpeg && bytesPerPixel > 0.55 && srcW * srcH > 300000)
+        || (isPng && bytesPerPixel > 0.35 && srcW * srcH > 300000);
+      if (!needsResize && !needsReencode) return fallback;
+
+      const cacheKey = `${targetW}x${targetH}`;
+      let perImageCache = cache ? cache.get(imgData) : null;
+      if (perImageCache && perImageCache.has(cacheKey)) return perImageCache.get(cacheKey);
+
+      let prepared = fallback;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(imgEl, 0, 0, targetW, targetH);
+
+        if (isJpeg) {
+          prepared = { src: canvas.toDataURL('image/jpeg', 0.92), format: 'JPEG', compression: 'FAST' };
+        } else if (isPng && bytesPerPixel <= 0.35) {
+          // 线条图 / Logo / 透明图：无损 PNG，避免 JPEG 边缘 artifacts
+          prepared = {
+            src: canvas.toDataURL('image/png'),
+            format: 'PNG',
+            compression: pdfCompressionForPixels(targetW * targetH)
+          };
+        } else if (canvasHasTransparency(canvas)) {
+          prepared = {
+            src: canvas.toDataURL('image/png'),
+            format: 'PNG',
+            compression: pdfCompressionForPixels(targetW * targetH)
+          };
+        } else {
+          prepared = { src: canvas.toDataURL('image/jpeg', 0.92), format: 'JPEG', compression: 'FAST' };
+        }
+        // 重编码后反而更大（小图、线条图）则保留原图
+        if (!needsResize && prepared.src.length >= src.length) prepared = fallback;
+      } catch (e) {
+        console.warn('PDF 图片优化失败，改用原图:', e);
+        prepared = fallback;
+      }
+
+      if (cache) {
+        if (!perImageCache) {
+          perImageCache = new Map();
+          cache.set(imgData, perImageCache);
+        }
+        perImageCache.set(cacheKey, prepared);
+      }
+      return prepared;
+    }
+
     async function exportVectorPdfDirect(totalPages, safeProjectName, statusText) {
       statusText.textContent = state.pdfTextFidelity ? '正在准备 PDF 导出...' : '正在加载真矢量字体引擎...';
       const vectorFont = state.pdfTextFidelity ? null : await ensureVectorFontLoaded();
@@ -2978,9 +3162,18 @@
       });
 
       const bgRgb = hexToRgb(state.canvasBgColor);
+      // 跨页复用缓存：静态图片/文字只处理一次，jsPDF 对相同图片数据也只嵌入一份
+      const pdfImageCache = new WeakMap();
+      const pdfShadowImageCache = new WeakMap();
+      const pdfStaticTextCache = new Map();
+      const preparedRefBg = (state.refBgImageSrc && !state.refBgExcludeFromExport)
+        ? preparePdfImage(
+            { src: state.refBgImageSrc, imgElement: state.refBgImageObj, width: state.refBgImageObj ? state.refBgImageObj.naturalWidth : 0, height: state.refBgImageObj ? state.refBgImageObj.naturalHeight : 0 },
+            wMm, hMm, pdfImageCache)
+        : null;
 
       for (let page = 1; page <= totalPages; page++) {
-        statusText.textContent = `正在生成真矢量 PDF (${page}/${totalPages})...`;
+        statusText.textContent = `正在生成 PDF (${page}/${totalPages})...`;
         await new Promise(r => setTimeout(r, 8));
 
         if (page > 1) {
@@ -2992,9 +3185,10 @@
         doc.rect(0, 0, wMm, hMm, 'F');
 
         // 2. 参考背景图（若未勾选导出隐藏）
-        if (state.refBgImageSrc && !state.refBgExcludeFromExport) {
-          const fmt = state.refBgImageSrc.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-          doc.addImage(state.refBgImageSrc, fmt, 0, 0, wMm, hMm, undefined, 'NONE');
+        if (preparedRefBg) {
+          withPdfOpacity(doc, state.refBgOpacity, () => {
+            doc.addImage(preparedRefBg.src, preparedRefBg.format, 0, 0, wMm, hMm, undefined, preparedRefBg.compression);
+          });
         }
 
         // 3. 逐层写入原生矢量图形、原图无损图片与真矢量文字
@@ -3055,26 +3249,42 @@
             const imgData = getActiveImageForLayer(layer, page);
             if (imgData && imgData.src) {
               if (layer.shadowEnabled && imgData.imgElement) {
-                // 带阴影图片：先在画布上按透明轮廓投影，再整图写入 PDF
+                // 带阴影图片：先在画布上按透明轮廓投影，再整图写入 PDF（无损压缩，跨页复用）
                 const pxPerMm = 600 / 25.4;
                 const blurMm = Math.max(0, layer.shadowBlurMm || 0);
                 const padMm = blurMm + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0)) + 0.5;
-                const offCanvas = document.createElement('canvas');
-                offCanvas.width = Math.max(1, Math.ceil((layer.widthMm + padMm * 2) * pxPerMm));
-                offCanvas.height = Math.max(1, Math.ceil((layer.heightMm + padMm * 2) * pxPerMm));
-                const offCtx = offCanvas.getContext('2d');
-                offCtx.shadowColor = shadowRgbaString(layer);
-                offCtx.shadowBlur = blurMm * pxPerMm;
-                offCtx.shadowOffsetX = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1) * pxPerMm;
-                offCtx.shadowOffsetY = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1) * pxPerMm;
-                offCtx.drawImage(imgData.imgElement, padMm * pxPerMm, padMm * pxPerMm, layer.widthMm * pxPerMm, layer.heightMm * pxPerMm);
-                doc.addImage(offCanvas.toDataURL('image/png'), 'PNG', layer.xMm - padMm, layer.yMm - padMm, layer.widthMm + padMm * 2, layer.heightMm + padMm * 2, undefined, 'NONE');
+                const shadowCacheKey = [layer.id, layer.widthMm, layer.heightMm, layer.shadowColor, layer.shadowOpacity, blurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY].join('|');
+                let perImageShadowCache = pdfShadowImageCache.get(imgData);
+                let shadowImage = perImageShadowCache ? perImageShadowCache.get(shadowCacheKey) : null;
+                if (!shadowImage) {
+                  const offCanvas = document.createElement('canvas');
+                  offCanvas.width = Math.max(1, Math.ceil((layer.widthMm + padMm * 2) * pxPerMm));
+                  offCanvas.height = Math.max(1, Math.ceil((layer.heightMm + padMm * 2) * pxPerMm));
+                  const offCtx = offCanvas.getContext('2d');
+                  offCtx.shadowColor = shadowRgbaString(layer);
+                  offCtx.shadowBlur = blurMm * pxPerMm;
+                  offCtx.shadowOffsetX = (layer.shadowOffsetXMm || 0) * (flipX ? -1 : 1) * pxPerMm;
+                  offCtx.shadowOffsetY = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1) * pxPerMm;
+                  offCtx.drawImage(imgData.imgElement, padMm * pxPerMm, padMm * pxPerMm, layer.widthMm * pxPerMm, layer.heightMm * pxPerMm);
+                  shadowImage = {
+                    src: offCanvas.toDataURL('image/png'),
+                    compression: pdfCompressionForPixels(offCanvas.width * offCanvas.height)
+                  };
+                  if (!perImageShadowCache) {
+                    perImageShadowCache = new Map();
+                    pdfShadowImageCache.set(imgData, perImageShadowCache);
+                  }
+                  perImageShadowCache.set(shadowCacheKey, shadowImage);
+                }
+                doc.addImage(shadowImage.src, 'PNG', layer.xMm - padMm, layer.yMm - padMm, layer.widthMm + padMm * 2, layer.heightMm + padMm * 2, undefined, shadowImage.compression);
               } else {
                 if (layer.shadowEnabled) {
                   drawPdfShadowRect(doc, layer, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, flipX, flipY);
                 }
-                const imgFmt = imgData.src.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-                doc.addImage(imgData.src, imgFmt, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, 'NONE');
+                const prepared = preparePdfImage(imgData, layer.widthMm, layer.heightMm, pdfImageCache);
+                if (prepared) {
+                  doc.addImage(prepared.src, prepared.format, layer.xMm, layer.yMm, layer.widthMm, layer.heightMm, undefined, prepared.compression);
+                }
               }
             }
           } else if (layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'line') {
@@ -3202,6 +3412,20 @@
               drawVectorPass(0, 0, textRgb, Number(layer.fontWeight) >= 700);
             } else {
               const hiScale = 600 / MM_PER_INCH;
+              // 静态文字每页相同：只渲染一次并复用同一图片数据，PDF 内只嵌入一份
+              const staticTextCacheKey = layer.useVariable ? null : [
+                layer.id, content, fontStack, layer.fontWeight, layer.fontSizeMm,
+                layer.letterSpacingMm, layer.lineHeightRatio, layer.color, anchor,
+                layer.constrainBox, targetWMm, targetHMm,
+                layer.shadowEnabled, layer.shadowColor, layer.shadowOpacity,
+                layer.shadowBlurMm, layer.shadowOffsetXMm, layer.shadowOffsetYMm, flipX, flipY
+              ].join('|');
+              const cachedStaticText = staticTextCacheKey ? pdfStaticTextCache.get(staticTextCacheKey) : null;
+              if (cachedStaticText) {
+                doc.addImage(cachedStaticText.src, 'PNG',
+                  boxLeftMm - cachedStaticText.padMm, layer.yMm - cachedStaticText.padMm,
+                  cachedStaticText.wMm, cachedStaticText.hMm, undefined, cachedStaticText.compression);
+              } else {
               const blurMm = layer.shadowEnabled ? Math.max(0, layer.shadowBlurMm || 0) : 0;
               const padMm = layer.shadowEnabled
                 ? blurMm + Math.max(Math.abs(layer.shadowOffsetXMm || 0), Math.abs(layer.shadowOffsetYMm || 0)) + 0.5
@@ -3243,9 +3467,18 @@
                 tCtx.shadowOffsetY = (layer.shadowOffsetYMm || 0) * (flipY ? -1 : 1) * hiScale;
               }
               tCtx.drawImage(innerCanvas, 0, 0);
-              doc.addImage(tmpCanvas.toDataURL('image/png'), 'PNG',
-                boxLeftMm - padPx / hiScale, layer.yMm - padPx / hiScale,
-                tmpCanvas.width / hiScale, tmpCanvas.height / hiScale, undefined, 'NONE');
+              const textImage = {
+                src: tmpCanvas.toDataURL('image/png'),
+                padMm: padPx / hiScale,
+                wMm: tmpCanvas.width / hiScale,
+                hMm: tmpCanvas.height / hiScale,
+                compression: pdfCompressionForPixels(tmpCanvas.width * tmpCanvas.height)
+              };
+              if (staticTextCacheKey) pdfStaticTextCache.set(staticTextCacheKey, textImage);
+              doc.addImage(textImage.src, 'PNG',
+                boxLeftMm - textImage.padMm, layer.yMm - textImage.padMm,
+                textImage.wMm, textImage.hMm, undefined, textImage.compression);
+              }
             }
           }
 
@@ -3257,7 +3490,10 @@
 
       const pdfBlob = doc.output('blob');
       triggerDownload(pdfBlob, `${safeProjectName}.pdf`);
-      showToast(`已生成 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页）`, 'success');
+      const pdfSizeText = pdfBlob.size >= 1048576
+        ? `${(pdfBlob.size / 1048576).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(pdfBlob.size / 1024))} KB`;
+      showToast(`已生成 PDF 文件：${safeProjectName}.pdf（共 ${totalPages} 页，${pdfSizeText}）`, 'success');
     }
 
     async function handleBatchExport(format) {
