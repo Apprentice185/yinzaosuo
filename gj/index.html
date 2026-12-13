@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="robots" content="noindex, nofollow" />
-<title>工具箱</title>
+<meta name="description" content="印造所免费在线工具：图片压缩裁切等实用工具，纯本地处理不上传。内部工具需密码解锁。" />
+<title>工具箱 - 印造所 YINZAOSUO</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
@@ -85,6 +85,30 @@
   }
   .card:hover .btn { background: var(--blue-dark); }
   .empty, .loading { margin: 56px 0; color: var(--muted); font-size: 15px; line-height: 1.8; }
+  .lock-box {
+    border: 1px solid var(--line); border-radius: 12px; padding: 36px 32px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+    background: linear-gradient(150deg, #fafafa, #f0f0f0);
+  }
+  .lock-box .lock-icon { color: #111; }
+  .lock-box h3 { font-size: 20px; font-weight: 600; }
+  .lock-box p { font-size: 15px; color: var(--sub); line-height: 1.65; }
+  .lock-form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .lock-form input {
+    border: 1px solid #8a8886; border-radius: 2px; padding: 10px 14px;
+    font-size: 15px; font-family: inherit; min-width: 240px; outline: none; background: #fff;
+  }
+  .lock-form input:focus { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  .lock-form button {
+    font-size: 15px; font-weight: 600; color: #fff; background: var(--blue);
+    border: none; border-radius: 4px; padding: 10px 26px; cursor: pointer; font-family: inherit;
+  }
+  .lock-form button:hover { background: var(--blue-dark); }
+  .lock-form button:disabled { background: #a19f9d; cursor: wait; }
+  .lock-err { color: #c50f1f; font-size: 14px; min-height: 20px; }
+  .badge.private { background: #111; color: #fff; }
+  .relock { font-size: 13px; color: var(--blue); background: none; border: none; cursor: pointer; font-family: inherit; padding: 0; }
+  .relock:hover { text-decoration: underline; }
   footer {
     margin-top: 80px; background: #f2f2f2; color: #616161;
     font-size: 12.5px; line-height: 2;
@@ -103,31 +127,46 @@
     <div class="logo">YINZAOSUO<span>印造所</span></div>
     <div class="divider"></div>
     <div class="nav-title">工具箱</div>
-    <div class="nav-right">内部工具</div>
+    <div class="nav-right">免费工具 · 内部工具</div>
   </div>
 </div>
 <div class="wrap">
   <div class="hero">
     <h1>工具箱</h1>
-    <p class="subtitle">自己开发的实用工具，统一收纳于此。点选即可使用，无需再记各个子链接。</p>
+    <p class="subtitle">印造所开发的实用工具。免费工具直接使用、纯本地处理不上传；内部工具需密码解锁。</p>
     <div class="search">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input id="searchInput" type="text" placeholder="搜索工具" autocomplete="off" />
     </div>
   </div>
   <div class="section-head">
-    <span class="t">全部工具</span>
+    <span class="t">免费工具</span>
     <span class="n" id="toolCount"></span>
   </div>
   <main>
     <div id="grid" class="grid"></div>
     <div id="status" class="loading">正在读取工具列表…</div>
   </main>
+  <div class="section-head">
+    <span class="t">内部工具</span>
+    <span class="n" id="privateCount"></span>
+  </div>
+  <div id="lockBox" class="lock-box">
+    <svg class="lock-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <h3>内部工具已加密</h3>
+    <p>这一区是印造所内部使用的工具，文件本身经过加密。输入密码解锁后即可使用。</p>
+    <div class="lock-form">
+      <input id="lockInput" type="password" placeholder="输入密码" autocomplete="current-password" />
+      <button id="unlockBtn" type="button">解锁</button>
+    </div>
+    <div class="lock-err" id="lockErr"></div>
+  </div>
+  <div id="privateGrid" class="grid" style="display:none"></div>
 </div>
 <footer>
   <div class="footer-inner">
-    新增工具：把单文件工具的 <code>.html</code> 放进 <code>gj/</code> 文件夹即可自动出现；多文件工具在 <code>gj/</code> 下建一个文件夹、起始页命名为 <code>index.html</code>，整个文件夹即一个工具。<br>
-    工具名称与描述：在工具页面里写 <code>&lt;title&gt;名称&lt;/title&gt;</code> 和 <code>&lt;meta name="description" content="一句话描述"&gt;</code>，或用 <code>tool-name</code> / <code>tool-desc</code> 两个 meta 精确指定。
+    免费工具纯本地处理，文件不上传服务器。内部工具经 AES 加密存储，无密码无法打开。<br>
+    新增免费工具：把单文件工具的 <code>.html</code> 放进 <code>gj/</code> 文件夹即可自动出现；多文件工具在 <code>gj/</code> 下建一个文件夹、起始页命名为 <code>index.html</code>。名称与描述读工具页的 <code>tool-name</code> / <code>tool-desc</code> meta（其次 <code>title</code> / <code>description</code>）。
   </div>
 </footer>
 <script>
@@ -181,6 +220,7 @@
       const doc = new DOMParser().parseFromString(text, 'text/html');
       const meta = n => doc.querySelector(`meta[name="${n}"]`)?.getAttribute('content')?.trim();
       return {
+        hide: meta('tool-hide') === '1',
         name: meta('tool-name') || doc.title.trim() || fallbackName,
         desc: meta('tool-desc') || meta('description') || ''
       };
@@ -200,12 +240,14 @@
       for (const item of items) {
         if (item.type === 'file' && /\.html?$/i.test(item.name) && item.name.toLowerCase() !== 'index.html') {
           const href = './' + encodeURIComponent(item.name);
-          jobs.push(readMeta(href, item.name.replace(/\.html?$/i, '')).then(m =>
-            found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name })));
-        } else if (item.type === 'dir') {
+          jobs.push(readMeta(href, item.name.replace(/\.html?$/i, '')).then(m => {
+            if (!m.hide) found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name });
+          }));
+        } else if (item.type === 'dir' && item.name !== 'private') {
           const href = './' + encodeURIComponent(item.name) + '/';
-          jobs.push(readMeta(href, item.name).then(m =>
-            found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name + '/' })));
+          jobs.push(readMeta(href, item.name).then(m => {
+            if (!m.hide) found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name + '/' });
+          }));
         }
       }
       await Promise.all(jobs);
@@ -221,6 +263,82 @@
   }
   document.getElementById('searchInput').addEventListener('input', e => render(e.target.value));
   discover();
+
+  // ===== 内部工具（加密区）=====
+  // gj/private/*.enc 为 AES-256-GCM 加密文件，密码经 PBKDF2 派生密钥，浏览器本地解密
+  const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  async function decryptTool(enc, password) {
+    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(enc.salt), iterations: enc.iter, hash: 'SHA-256' },
+      km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(enc.iv) }, key, b64ToBytes(enc.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  async function unlock(password, silent) {
+    const btn = document.getElementById('unlockBtn');
+    const err = document.getElementById('lockErr');
+    btn.disabled = true; btn.textContent = '解锁中…'; err.textContent = '';
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${DIR}/private`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (!res.ok) throw new Error('list');
+      const items = (await res.json()).filter(i => i.type === 'file' && /\.enc$/i.test(i.name));
+      const decrypted = [];
+      for (const item of items) {
+        const enc = await (await fetch('./private/' + encodeURIComponent(item.name))).json();
+        decrypted.push(await decryptTool(enc, password)); // 密码错会在这里抛错
+      }
+      const grid = document.getElementById('privateGrid');
+      grid.innerHTML = decrypted.map((t, i) => `
+        <a class="card" href="#" data-private="${i}">
+          <div class="visual">
+            <span class="glyph">${escapeHtml(t.name.trim().charAt(0) || '工')}</span>
+            <span class="no">NO. ${String(i + 1).padStart(2, '0')}</span>
+          </div>
+          <div class="body">
+            <span class="badge private">内部工具</span>
+            <h2>${escapeHtml(t.name)}</h2>
+            <p>${escapeHtml(t.desc || '打开工具')}</p>
+            <div class="foot">
+              <span class="path">已解锁</span>
+              <span class="btn">打开工具</span>
+            </div>
+          </div>
+        </a>`).join('');
+      grid.querySelectorAll('[data-private]').forEach(a => a.addEventListener('click', e => {
+        e.preventDefault();
+        const t = decrypted[Number(a.dataset.private)];
+        const url = URL.createObjectURL(new Blob([t.html], { type: 'text/html' }));
+        window.open(url, '_blank');
+      }));
+      document.getElementById('lockBox').style.display = 'none';
+      grid.style.display = '';
+      document.getElementById('privateCount').innerHTML =
+        decrypted.length + ' 个工具 · <button class="relock" id="relockBtn" type="button">重新锁定</button>';
+      document.getElementById('relockBtn').addEventListener('click', () => {
+        try { localStorage.removeItem('gj-private-pw'); } catch (e) {}
+        location.reload();
+      });
+      try { localStorage.setItem('gj-private-pw', password); } catch (e) {}
+    } catch (e) {
+      if (!silent) err.textContent = '密码不正确，或工具列表读取失败，请重试。';
+      try { localStorage.removeItem('gj-private-pw'); } catch (e2) {}
+    } finally {
+      btn.disabled = false; btn.textContent = '解锁';
+    }
+  }
+  document.getElementById('unlockBtn').addEventListener('click', () =>
+    unlock(document.getElementById('lockInput').value, false));
+  document.getElementById('lockInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') unlock(e.target.value, false);
+  });
+  try {
+    const saved = localStorage.getItem('gj-private-pw');
+    if (saved) unlock(saved, true);
+  } catch (e) {}
 </script>
 </body>
 </html>
