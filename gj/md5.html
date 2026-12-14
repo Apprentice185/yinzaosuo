@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件校验与编码 · 印造所工具箱</title>
+<meta name="tool-name" content="文件校验与编码">
+<meta name="tool-desc" content="文件与文本的 MD5、SHA 哈希校验，Base64、URL、Unicode 编解码，纯本地处理不上传">
+<meta name="description" content="文件与文本的 MD5、SHA 哈希校验，Base64、URL、Unicode 编解码，纯本地处理不上传">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230067b8'/%3E%3Ctext x='16' y='21' font-size='10' font-family='sans-serif' fill='white' text-anchor='middle'%3EMD5%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:#fff;color:#201f1e;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 20px}
+  a{color:#0067b8;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .back{font-size:13px}
+  h1{font-size:34px;line-height:1.2;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .lede{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .card{border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.04);padding:20px 22px;margin:0 0 18px;background:#fff}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-size:19px;font-weight:600;margin:0}
+  .hint{color:#605e5c;font-size:13px;margin:2px 0 0}
+  label{display:block;font-size:13px;color:#605e5c;margin:0 0 5px}
+  textarea,input[type=text]{width:100%;padding:8px 10px;border:1px solid #8a8886;border-radius:4px;font:inherit;font-size:14px;color:#201f1e;background:#fff;outline:none;resize:vertical}
+  textarea:focus,input[type=text]:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  textarea.mono,input.mono{font-family:Consolas,"Cascadia Mono","SF Mono",Menlo,monospace;font-size:13px}
+  button{font:inherit;cursor:pointer}
+  .btn{background:#0067b8;color:#fff;border:1px solid #0067b8;border-radius:4px;padding:7px 16px;font-size:14px;font-weight:600}
+  .btn:hover{background:#005da6;border-color:#005da6}
+  .btn-ghost{background:#fff;color:#201f1e;border:1px solid #8a8886;border-radius:4px;padding:7px 14px;font-size:14px}
+  .btn-ghost:hover{background:#f3f2f1}
+  .btn-sm{padding:4px 12px;font-size:13px;flex:none}
+  .btn:disabled,.btn-ghost:disabled{opacity:.5;cursor:default}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#605e5c;cursor:pointer;margin:0}
+  .check input{width:16px;height:16px;accent-color:#0067b8;margin:0}
+  /* 拖放区 */
+  .drop{border:1.5px dashed #a19f9d;border-radius:8px;background:#faf9f8;padding:26px 16px;text-align:center;cursor:pointer;transition:border-color .12s,background .12s}
+  .drop:hover,.drop.over{border-color:#0067b8;background:#f0f7fd}
+  .drop .d-big{font-size:16px;font-weight:600}
+  .drop .d-sub{color:#605e5c;font-size:13px;margin-top:3px}
+  .file-info{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f3f2f1;border-radius:8px;padding:10px 14px;margin-top:12px;font-size:14px}
+  .file-info.show{display:flex}
+  .file-info .f-name{font-weight:600;word-break:break-all}
+  .file-info .f-meta{color:#605e5c;font-size:13px}
+  .progress{display:none;margin-top:12px}
+  .progress.show{display:block}
+  .progress .track{height:8px;border-radius:4px;background:#edebe9;overflow:hidden}
+  .progress .fill{height:100%;width:0;background:#0067b8;border-radius:4px;transition:width .1s}
+  .progress .p-text{font-size:13px;color:#605e5c;margin-top:5px;font-variant-numeric:tabular-nums}
+  /* 哈希结果行 */
+  .hashes{margin-top:14px;border-top:1px solid #f3f2f1}
+  .hash-row{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid #f3f2f1}
+  .hash-row .h-label{flex:none;width:82px;font-size:13px;font-weight:600;color:#605e5c}
+  .hash-row .h-value{flex:1;min-width:0;font-family:Consolas,"Cascadia Mono","SF Mono",Menlo,monospace;font-size:13px;word-break:break-all;color:#201f1e}
+  .hash-row .h-value.empty{color:#a19f9d;font-family:inherit}
+  .hash-row.match{background:#f1faf1}
+  .hash-row.match .h-label{color:#107c10}
+  /* 校验比对 */
+  .verify{margin-top:16px}
+  .verdict{display:none;border-radius:8px;padding:11px 14px;margin-top:10px;font-size:14px;border:1px solid #e6e6e6;border-left:5px solid #a19f9d;background:#faf9f8}
+  .verdict.show{display:block}
+  .verdict.ok{border-left-color:#107c10;background:#f1faf1;color:#0b5a0b}
+  .verdict.bad{border-left-color:#c50f1f;background:#fdf0f1;color:#8f0c18}
+  .verdict b{font-weight:600}
+  .msg{font-size:13px;margin-top:8px;min-height:0}
+  .msg.err{color:#c50f1f}
+  .msg.ok{color:#107c10}
+  .count{font-size:12px;color:#605e5c;text-align:right;margin-top:4px;font-variant-numeric:tabular-nums}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .duo .card{margin:0}
+  footer{text-align:center;color:#605e5c;font-size:12px;padding:10px 0 18px}
+  @media (max-width:820px){ .duo{grid-template-columns:1fr} }
+  @media (max-width:560px){
+    .wrap{padding:20px 16px 14px}
+    h1{font-size:28px}
+    .card{padding:16px}
+    .hash-row{gap:8px}
+    .hash-row .h-label{width:64px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>文件校验与编码</h1>
+  <p class="lede">算文件和文本的哈希值核对完整性，顺手做 Base64、URL 与 Unicode 编解码。全部在本地完成，文件不上传。</p>
+
+  <!-- 1 文件哈希 -->
+  <section class="card" id="card-file">
+    <div class="card-head">
+      <div>
+        <h2>文件哈希</h2>
+        <p class="hint">拖入文件即算，大文件分片读取显示进度</p>
+      </div>
+      <label class="check"><input type="checkbox" id="upperToggle">哈希大写显示</label>
+    </div>
+    <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="选择或拖入文件">
+      <div class="d-big">拖入文件，或点击选择</div>
+      <div class="d-sub">一次一个文件 · 纯本地处理，文件不上传服务器</div>
+    </div>
+    <input type="file" id="fileInput" hidden>
+    <div class="file-info" id="fileInfo">
+      <span><span class="f-name" id="fileName"></span><br><span class="f-meta" id="fileMeta"></span></span>
+      <button type="button" class="btn-ghost btn-sm" id="cancelBtn" hidden>取消</button>
+    </div>
+    <div class="progress" id="progress">
+      <div class="track"><div class="fill" id="progressFill"></div></div>
+      <div class="p-text" id="progressText"></div>
+    </div>
+    <div class="hashes" id="fileHashes"></div>
+    <div class="verify">
+      <label for="expectedInput">预期哈希（粘贴发布方给的 MD5 / SHA 值，自动比对）</label>
+      <input type="text" id="expectedInput" class="mono" placeholder="例如 900150983cd24fb0d6963f7d28e17f72" autocomplete="off" spellcheck="false">
+      <div class="verdict" id="verifyVerdict" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 2 文本哈希 -->
+  <section class="card" id="card-text">
+    <div class="card-head"><div>
+      <h2>文本哈希</h2>
+      <p class="hint">输入即算，按 UTF-8 编码</p>
+    </div></div>
+    <textarea id="textInput" rows="3" placeholder="输入要计算哈希的文本，例如 abc" spellcheck="false"></textarea>
+    <div class="count" id="textCount"></div>
+    <div class="hashes" id="textHashes"></div>
+  </section>
+
+  <!-- 3 Base64 -->
+  <section class="card" id="card-b64">
+    <div class="card-head"><div>
+      <h2>Base64 编解码</h2>
+      <p class="hint">文本互转（UTF-8 安全），或把文件转成 Base64 / DataURL</p>
+    </div></div>
+    <label for="b64Input">输入</label>
+    <textarea id="b64Input" rows="3" placeholder="输入文本，或粘贴 Base64 字符串" spellcheck="false"></textarea>
+    <div class="actions">
+      <button type="button" class="btn" id="b64Encode">编码 →</button>
+      <button type="button" class="btn-ghost" id="b64Decode">← 解码</button>
+      <button type="button" class="btn-ghost" id="b64Swap">结果填回输入</button>
+      <label class="check"><input type="checkbox" id="b64UrlSafe">URL 安全（- _ 无填充）</label>
+    </div>
+    <div style="margin-top:14px">
+      <label for="b64Output">结果</label>
+      <textarea id="b64Output" class="mono" rows="4" readonly placeholder="结果显示在这里" spellcheck="false"></textarea>
+      <div class="count" id="b64Count"></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-ghost btn-sm" id="b64Copy">复制结果</button>
+      <button type="button" class="btn-ghost btn-sm" id="b64Download">下载为 .txt</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn-ghost btn-sm" id="b64FileBtn">文件转 Base64</button>
+      <button type="button" class="btn-ghost btn-sm" id="b64DataUrlBtn">文件转 DataURL</button>
+      <input type="file" id="b64FileInput" hidden>
+    </div>
+    <div class="msg" id="b64Msg" aria-live="polite"></div>
+  </section>
+
+  <div class="duo">
+    <!-- 4 URL -->
+    <section class="card" id="card-url">
+      <div class="card-head"><div>
+        <h2>URL 编解码</h2>
+        <p class="hint">百分号编码互转</p>
+      </div></div>
+      <label for="urlInput">输入</label>
+      <textarea id="urlInput" rows="3" placeholder="输入文本或已编码的 URL" spellcheck="false"></textarea>
+      <div class="actions">
+        <button type="button" class="btn btn-sm" id="urlEncode">编码 →</button>
+        <button type="button" class="btn-ghost btn-sm" id="urlDecode">← 解码</button>
+        <label class="check"><input type="checkbox" id="urlFull">完整 URI</label>
+      </div>
+      <div style="margin-top:12px">
+        <label for="urlOutput">结果</label>
+        <textarea id="urlOutput" class="mono" rows="3" readonly spellcheck="false"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-ghost btn-sm" id="urlCopy">复制结果</button>
+        <button type="button" class="btn-ghost btn-sm" id="urlSwap">结果填回输入</button>
+      </div>
+      <div class="msg" id="urlMsg" aria-live="polite"></div>
+    </section>
+
+    <!-- 5 Unicode -->
+    <section class="card" id="card-uni">
+      <div class="card-head"><div>
+        <h2>Unicode 转义</h2>
+        <p class="hint">文字与 \uXXXX 互转</p>
+      </div></div>
+      <label for="uniInput">输入</label>
+      <textarea id="uniInput" rows="3" placeholder="输入文字，或 \u4e2d\u6587 这样的转义" spellcheck="false"></textarea>
+      <div class="actions">
+        <button type="button" class="btn btn-sm" id="uniEncode">转义 →</button>
+        <button type="button" class="btn-ghost btn-sm" id="uniDecode">← 还原</button>
+        <label class="check"><input type="checkbox" id="uniAll">全部字符</label>
+      </div>
+      <div style="margin-top:12px">
+        <label for="uniOutput">结果</label>
+        <textarea id="uniOutput" class="mono" rows="3" readonly spellcheck="false"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-ghost btn-sm" id="uniCopy">复制结果</button>
+        <button type="button" class="btn-ghost btn-sm" id="uniSwap">结果填回输入</button>
+      </div>
+      <div class="msg" id="uniMsg" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/spark-md5@3.0.2/spark-md5.min.js"></script>
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var ALGOS = [
+  { key: 'md5', label: 'MD5', len: 32 },
+  { key: 'sha1', label: 'SHA-1', len: 40 },
+  { key: 'sha256', label: 'SHA-256', len: 64 },
+  { key: 'sha512', label: 'SHA-512', len: 128 }
+];
+var subtleOk = !!(window.crypto && crypto.subtle && crypto.subtle.digest);
+
+function copyText(text, btn) {
+  function done() {
+    if (!btn) return;
+    var old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(function () { btn.textContent = old; }, 1400);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+  } else fallback();
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); done();
+  }
+}
+function fmtSize(n) {
+  if (n < 1024) return n + ' B';
+  var units = ['KB', 'MB', 'GB', 'TB'], v = n, i = -1;
+  do { v /= 1024; i++; } while (v >= 1024 && i < units.length - 1);
+  return (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + ' ' + units[i];
+}
+function bufToHex(buf) {
+  var bytes = new Uint8Array(buf), s = '';
+  for (var i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0');
+  return s;
+}
+function shaHex(algo, data) { /* data: ArrayBuffer / Uint8Array */
+  return crypto.subtle.digest(algo, data).then(bufToHex);
+}
+
+/* ---------- 哈希结果行（文件 / 文本共用） ---------- */
+function buildHashRows(container, prefix) {
+  var rows = {};
+  ALGOS.forEach(function (a) {
+    var row = document.createElement('div');
+    row.className = 'hash-row'; row.id = prefix + '-row-' + a.key;
+    var label = document.createElement('span');
+    label.className = 'h-label'; label.textContent = a.label;
+    var value = document.createElement('span');
+    value.className = 'h-value empty'; value.id = prefix + '-' + a.key;
+    value.textContent = '—'; value.dataset.raw = '';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn-ghost btn-sm'; btn.textContent = '复制';
+    btn.addEventListener('click', function () {
+      if (value.dataset.raw) copyText(value.textContent, btn);
+    });
+    row.appendChild(label); row.appendChild(value); row.appendChild(btn);
+    container.appendChild(row);
+    rows[a.key] = { row: row, value: value };
+  });
+  return rows;
+}
+var fileRows = buildHashRows($('fileHashes'), 'file');
+var textRows = buildHashRows($('textHashes'), 'text');
+function setHash(rows, key, hex, note) {
+  var v = rows[key].value;
+  v.dataset.raw = hex || '';
+  v.classList.toggle('empty', !hex);
+  v.textContent = hex ? ($('upperToggle').checked ? hex.toUpperCase() : hex) : (note || '—');
+}
+function refreshCase() {
+  [fileRows, textRows].forEach(function (rows) {
+    ALGOS.forEach(function (a) {
+      var raw = rows[a.key].value.dataset.raw;
+      if (raw) rows[a.key].value.textContent = $('upperToggle').checked ? raw.toUpperCase() : raw;
+    });
+  });
+}
+$('upperToggle').addEventListener('change', refreshCase);
+
+/* ---------- 1 文件哈希 ---------- */
+var CHUNK = 2 * 1024 * 1024;
+var SHA_MAX = 512 * 1024 * 1024; /* SHA 需整块进内存，超此只算 MD5 */
+var fileToken = 0, fileHashes = {};
+function setProgress(done, total, label) {
+  $('progress').classList.add('show');
+  var pct = total ? Math.round(done / total * 100) : 100;
+  $('progressFill').style.width = pct + '%';
+  $('progressText').textContent = label + ' ' + fmtSize(done) + ' / ' + fmtSize(total) + '（' + pct + '%）';
+}
+async function processFile(file) {
+  var token = ++fileToken;
+  fileHashes = {};
+  ALGOS.forEach(function (a) {
+    setHash(fileRows, a.key, '', '计算中…');
+    fileRows[a.key].row.classList.remove('match');
+  });
+  $('fileInfo').classList.add('show');
+  $('fileName').textContent = file.name;
+  $('fileMeta').textContent = fmtSize(file.size) + (file.type ? ' · ' + file.type : '') +
+    (file.lastModified ? ' · 修改于 ' + new Date(file.lastModified).toLocaleString('zh-CN', { hour12: false }) : '');
+  $('cancelBtn').hidden = false;
+  updateVerdict();
+  try {
+    if (typeof SparkMD5 === 'undefined') throw new Error('MD5 库未加载，请检查网络后刷新');
+    var spark = new SparkMD5.ArrayBuffer();
+    var keep = file.size <= SHA_MAX ? [] : null;
+    var offset = 0;
+    if (file.size === 0) setProgress(0, 0, '读取中');
+    while (offset < file.size) {
+      if (token !== fileToken) return;
+      var buf = await file.slice(offset, offset + CHUNK).arrayBuffer();
+      if (token !== fileToken) return;
+      spark.append(buf);
+      if (keep) keep.push(new Uint8Array(buf));
+      offset += buf.byteLength;
+      setProgress(offset, file.size, '读取并计算 MD5');
+      await new Promise(function (r) { setTimeout(r, 0); });
+    }
+    fileHashes.md5 = spark.end();
+    setHash(fileRows, 'md5', fileHashes.md5);
+    if (!keep) {
+      ['sha1', 'sha256', 'sha512'].forEach(function (k) {
+        setHash(fileRows, k, '', '文件超过 512 MB，浏览器内存限制下跳过 SHA（MD5 已完成）');
+      });
+    } else if (!subtleOk) {
+      ['sha1', 'sha256', 'sha512'].forEach(function (k) {
+        setHash(fileRows, k, '', '当前环境不支持 SHA（需 HTTPS 或 localhost）');
+      });
+    } else {
+      var all = new Uint8Array(file.size), pos = 0;
+      keep.forEach(function (c) { all.set(c, pos); pos += c.length; });
+      keep = null;
+      var names = { sha1: 'SHA-1', sha256: 'SHA-256', sha512: 'SHA-512' };
+      for (var i = 0; i < 3; i++) {
+        var key = ['sha1', 'sha256', 'sha512'][i];
+        setProgress(file.size, file.size, '计算 ' + names[key]);
+        fileHashes[key] = await shaHex(names[key], all);
+        if (token !== fileToken) return;
+        setHash(fileRows, key, fileHashes[key]);
+      }
+    }
+    setProgress(file.size, file.size, '完成');
+  } catch (e) {
+    if (token !== fileToken) return;
+    ALGOS.forEach(function (a) {
+      if (!fileRows[a.key].value.dataset.raw) setHash(fileRows, a.key, '', '计算失败：' + e.message);
+    });
+    $('progressText').textContent = '计算失败：' + e.message;
+  } finally {
+    if (token === fileToken) $('cancelBtn').hidden = true;
+  }
+  updateVerdict();
+}
+$('cancelBtn').addEventListener('click', function () {
+  fileToken++;
+  $('cancelBtn').hidden = true;
+  $('progressText').textContent = '已取消';
+  ALGOS.forEach(function (a) {
+    if (!fileRows[a.key].value.dataset.raw) setHash(fileRows, a.key, '', '已取消');
+  });
+});
+var dropZone = $('dropZone');
+dropZone.addEventListener('click', function () { $('fileInput').click(); });
+dropZone.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileInput').click(); }
+});
+$('fileInput').addEventListener('change', function () {
+  if (this.files && this.files[0]) processFile(this.files[0]);
+  this.value = '';
+});
+['dragenter', 'dragover'].forEach(function (ev) {
+  dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.add('over'); });
+});
+['dragleave', 'drop'].forEach(function (ev) {
+  dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.remove('over'); });
+});
+dropZone.addEventListener('drop', function (e) {
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) processFile(f);
+});
+/* 整页拖放不跳走 */
+['dragover', 'drop'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { e.preventDefault(); });
+});
+
+/* 预期哈希比对 */
+function updateVerdict() {
+  var box = $('verifyVerdict');
+  var expected = $('expectedInput').value.replace(/[\s-]/g, '').toLowerCase();
+  ALGOS.forEach(function (a) { fileRows[a.key].row.classList.remove('match'); });
+  if (!expected) { box.className = 'verdict'; box.textContent = ''; return; }
+  box.classList.add('show');
+  if (!/^[0-9a-f]+$/.test(expected)) {
+    box.className = 'verdict show bad';
+    box.innerHTML = '<b>格式不对</b>：预期哈希只能含 0-9、a-f。';
+    return;
+  }
+  var algo = null;
+  ALGOS.forEach(function (a) { if (a.len === expected.length) algo = a; });
+  if (!algo) {
+    box.className = 'verdict show bad';
+    box.innerHTML = '<b>长度不对</b>：当前 ' + expected.length + ' 位，MD5 为 32、SHA-1 为 40、SHA-256 为 64、SHA-512 为 128 位。';
+    return;
+  }
+  if (!fileHashes[algo.key]) {
+    box.className = 'verdict show';
+    box.innerHTML = '已识别为 <b>' + algo.label + '</b>，拖入文件后自动比对。';
+    return;
+  }
+  if (fileHashes[algo.key] === expected) {
+    box.className = 'verdict show ok';
+    box.innerHTML = '<b>✓ 一致</b>：文件 ' + algo.label + ' 与预期哈希相同，文件完整。';
+    fileRows[algo.key].row.classList.add('match');
+  } else {
+    box.className = 'verdict show bad';
+    box.innerHTML = '<b>✗ 不一致</b>：文件 ' + algo.label + ' 与预期哈希不同，文件可能损坏或不是同一文件。';
+  }
+}
+$('expectedInput').addEventListener('input', updateVerdict);
+
+/* ---------- 2 文本哈希 ---------- */
+var textToken = 0;
+async function renderTextHash() {
+  var token = ++textToken;
+  var text = $('textInput').value;
+  var bytes = new TextEncoder().encode(text);
+  $('textCount').textContent = text ? (text.length + ' 字符 · UTF-8 ' + bytes.length + ' 字节') : '';
+  if (!text) {
+    ALGOS.forEach(function (a) { setHash(textRows, a.key, ''); });
+    return;
+  }
+  if (typeof SparkMD5 !== 'undefined') setHash(textRows, 'md5', SparkMD5.hash(text));
+  else setHash(textRows, 'md5', '', 'MD5 库未加载，请检查网络后刷新');
+  if (!subtleOk) {
+    ['sha1', 'sha256', 'sha512'].forEach(function (k) {
+      setHash(textRows, k, '', '当前环境不支持 SHA（需 HTTPS 或 localhost）');
+    });
+    return;
+  }
+  var names = { sha1: 'SHA-1', sha256: 'SHA-256', sha512: 'SHA-512' };
+  for (var i = 0; i < 3; i++) {
+    var key = ['sha1', 'sha256', 'sha512'][i];
+    var hex = await shaHex(names[key], bytes);
+    if (token !== textToken) return;
+    setHash(textRows, key, hex);
+  }
+}
+$('textInput').addEventListener('input', renderTextHash);
+
+/* ---------- 3 Base64 ---------- */
+function b64EncodeText(text, urlSafe) {
+  var bytes = new TextEncoder().encode(text), bin = '', CH = 0x8000;
+  for (var i = 0; i < bytes.length; i += CH) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  var out = btoa(bin);
+  if (urlSafe) out = out.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return out;
+}
+function b64DecodeText(b64) {
+  var s = b64.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  var bin = atob(s); /* 非法字符抛错 */
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+function setMsg(id, text, cls) {
+  var el = $(id); el.textContent = text || '';
+  el.className = 'msg' + (cls ? ' ' + cls : '');
+}
+function setB64Output(out, note) {
+  $('b64Output').value = out;
+  $('b64Count').textContent = out ? (out.length + ' 字符' + (note ? ' · ' + note : '')) : '';
+}
+$('b64Encode').addEventListener('click', function () {
+  setMsg('b64Msg', '');
+  setB64Output(b64EncodeText($('b64Input').value, $('b64UrlSafe').checked));
+});
+$('b64Decode').addEventListener('click', function () {
+  try {
+    setB64Output(b64DecodeText($('b64Input').value));
+    setMsg('b64Msg', '');
+  } catch (e) {
+    setB64Output('');
+    setMsg('b64Msg', '解码失败：不是有效的 Base64，或解出的内容不是 UTF-8 文本。', 'err');
+  }
+});
+$('b64Swap').addEventListener('click', function () {
+  if ($('b64Output').value) $('b64Input').value = $('b64Output').value;
+});
+$('b64Copy').addEventListener('click', function () {
+  if ($('b64Output').value) copyText($('b64Output').value, this);
+});
+$('b64Download').addEventListener('click', function () {
+  var out = $('b64Output').value;
+  if (!out) { setMsg('b64Msg', '还没有结果可下载。', 'err'); return; }
+  var url = URL.createObjectURL(new Blob([out], { type: 'text/plain;charset=utf-8' }));
+  var a = document.createElement('a');
+  a.href = url; a.download = 'base64.txt'; a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+});
+var b64FileMode = 'base64';
+$('b64FileBtn').addEventListener('click', function () { b64FileMode = 'base64'; $('b64FileInput').click(); });
+$('b64DataUrlBtn').addEventListener('click', function () { b64FileMode = 'dataurl'; $('b64FileInput').click(); });
+$('b64FileInput').addEventListener('change', function () {
+  var file = this.files && this.files[0];
+  this.value = '';
+  if (!file) return;
+  if (file.size > 50 * 1024 * 1024) {
+    setMsg('b64Msg', '文件 ' + fmtSize(file.size) + ' 太大，Base64 文本会非常长，已取消（上限 50 MB）。', 'err');
+    return;
+  }
+  setMsg('b64Msg', '读取中：' + file.name + '（' + fmtSize(file.size) + '）…');
+  var reader = new FileReader();
+  reader.onload = function () {
+    var dataUrl = String(reader.result);
+    setB64Output(b64FileMode === 'dataurl' ? dataUrl : dataUrl.slice(dataUrl.indexOf(',') + 1),
+      file.name + ' · ' + fmtSize(file.size));
+    setMsg('b64Msg', '已转换：' + file.name + (b64FileMode === 'dataurl' ? '（DataURL）' : '（Base64）'), 'ok');
+  };
+  reader.onerror = function () { setMsg('b64Msg', '文件读取失败。', 'err'); };
+  reader.readAsDataURL(file);
+});
+
+/* ---------- 4 URL 编解码 ---------- */
+$('urlEncode').addEventListener('click', function () {
+  try {
+    $('urlOutput').value = ($('urlFull').checked ? encodeURI : encodeURIComponent)($('urlInput').value);
+    setMsg('urlMsg', '');
+  } catch (e) { setMsg('urlMsg', '编码失败：' + e.message, 'err'); }
+});
+$('urlDecode').addEventListener('click', function () {
+  try {
+    $('urlOutput').value = ($('urlFull').checked ? decodeURI : decodeURIComponent)($('urlInput').value.trim());
+    setMsg('urlMsg', '');
+  } catch (e) {
+    $('urlOutput').value = '';
+    setMsg('urlMsg', '解码失败：百分号编码不完整或不合法。', 'err');
+  }
+});
+$('urlCopy').addEventListener('click', function () {
+  if ($('urlOutput').value) copyText($('urlOutput').value, this);
+});
+$('urlSwap').addEventListener('click', function () {
+  if ($('urlOutput').value) $('urlInput').value = $('urlOutput').value;
+});
+
+/* ---------- 5 Unicode 转义 ---------- */
+function unicodeEncode(text, all) {
+  var out = '';
+  for (var i = 0; i < text.length; i++) {
+    var code = text.charCodeAt(i);
+    if (all || code > 127) out += '\\u' + code.toString(16).padStart(4, '0');
+    else out += text[i];
+  }
+  return out;
+}
+function unicodeDecode(text) {
+  return text
+    .replace(/\\u\{([0-9a-fA-F]+)\}/g, function (m, hex) {
+      var cp = parseInt(hex, 16);
+      return cp <= 0x10FFFF ? String.fromCodePoint(cp) : m;
+    })
+    .replace(/\\u([0-9a-fA-F]{4})/g, function (m, hex) {
+      return String.fromCharCode(parseInt(hex, 16));
+    });
+}
+$('uniEncode').addEventListener('click', function () {
+  $('uniOutput').value = unicodeEncode($('uniInput').value, $('uniAll').checked);
+  setMsg('uniMsg', '');
+});
+$('uniDecode').addEventListener('click', function () {
+  var input = $('uniInput').value;
+  $('uniOutput').value = unicodeDecode(input);
+  setMsg('uniMsg', /\\u/.test(input) ? '' : '输入里没有 \\uXXXX 转义，结果与输入相同。',
+    /\\u/.test(input) ? '' : 'err');
+});
+$('uniCopy').addEventListener('click', function () {
+  if ($('uniOutput').value) copyText($('uniOutput').value, this);
+});
+$('uniSwap').addEventListener('click', function () {
+  if ($('uniOutput').value) $('uniInput').value = $('uniOutput').value;
+});
+
+window.__md5Tool = {
+  md5Text: function (t) { return SparkMD5.hash(t); },
+  sha256Text: function (t) { return shaHex('SHA-256', new TextEncoder().encode(t)); },
+  b64EncodeText: b64EncodeText, b64DecodeText: b64DecodeText,
+  unicodeEncode: unicodeEncode, unicodeDecode: unicodeDecode,
+  processFile: processFile
+};
+</script>
+</body>
+</html>

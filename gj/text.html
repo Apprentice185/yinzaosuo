@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文字处理 · 印造所工具箱</title>
+<meta name="tool-name" content="文字处理">
+<meta name="tool-desc" content="字数统计、行去重排序、大小写、全角半角与繁简转换、文本对比，纯本地处理">
+<meta name="description" content="字数统计、行去重排序、大小写、全角半角与繁简转换、文本对比，纯本地处理">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230067b8'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' fill='white' text-anchor='middle'%3E%E5%AD%97%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:#fff;color:#201f1e;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 20px}
+  a{color:#0067b8;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .back{font-size:13px}
+  h1{font-size:34px;line-height:1.2;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .lede{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .card{border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.04);padding:20px 22px;margin:0 0 18px;background:#fff}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-size:19px;font-weight:600;margin:0}
+  .hint{color:#605e5c;font-size:13px;margin:2px 0 0}
+  label{display:block;font-size:13px;color:#605e5c;margin:0 0 5px;font-weight:600}
+  textarea{width:100%;min-height:220px;padding:10px 12px;border:1px solid #8a8886;border-radius:8px;font:inherit;font-size:14px;line-height:1.65;color:#201f1e;background:#fff;outline:none;resize:vertical}
+  textarea:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  textarea::placeholder{color:#a19f9d}
+  button{font:inherit;cursor:pointer}
+  .btn{background:#0067b8;color:#fff;border:1px solid #0067b8;border-radius:4px;padding:7px 16px;font-size:14px;font-weight:600}
+  .btn:hover{background:#005da6;border-color:#005da6}
+  .btn-ghost{background:#fff;color:#201f1e;border:1px solid #8a8886;border-radius:4px;padding:7px 14px;font-size:14px}
+  .btn-ghost:hover{background:#f3f2f1}
+  .btn-sm{padding:5px 12px;font-size:13px}
+  /* 统计条 */
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:0 0 16px}
+  .stat{background:#f3f2f1;border-radius:8px;padding:10px 12px;text-align:center}
+  .stat .n{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+  .stat .t{font-size:12px;color:#605e5c;margin-top:2px}
+  /* 双栏 */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .duo .col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .duo .col-head label{margin:0}
+  .mini{font-size:12px;color:#605e5c}
+  /* 操作按钮组 */
+  .ops{margin-top:16px;border-top:1px solid #f3f2f1;padding-top:14px}
+  .op-row{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+  .op-row:last-child{margin-bottom:0}
+  .op-label{font-size:13px;color:#605e5c;font-weight:600;width:64px;flex:none;padding-top:6px}
+  .op-btns{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .op-btns button{background:#fff;border:1px solid #c8c6c4;border-radius:4px;padding:6px 13px;font-size:13px;color:#201f1e}
+  .op-btns button:hover{border-color:#0067b8;color:#0067b8;background:#f3f9fd}
+  .op-note{font-size:12px;color:#605e5c;width:100%;margin:2px 0 0 74px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;border-top:1px solid #f3f2f1;padding-top:14px}
+  .status{font-size:13px;color:#107c10;margin-left:4px}
+  .status.err{color:#c50f1f}
+  /* diff */
+  .diff-duo textarea{min-height:150px}
+  .diff-summary{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:14px 0 10px}
+  .diff-summary b{font-variant-numeric:tabular-nums}
+  .c-add{color:#107c10}.c-del{color:#c50f1f}.c-same{color:#605e5c}
+  .diff-result{border:1px solid #e6e6e6;border-radius:8px;overflow:auto;max-height:420px;font-size:13px;line-height:1.6}
+  .diff-result:empty{display:none}
+  .dl{display:flex;gap:0;white-space:pre-wrap;word-break:break-all}
+  .dl .sign{flex:none;width:26px;text-align:center;user-select:none;color:#605e5c}
+  .dl .txt{flex:1;padding-right:10px}
+  .dl.add{background:#e6f4e6}.dl.add .sign{color:#107c10;font-weight:700}
+  .dl.del{background:#fdecec}.dl.del .sign{color:#c50f1f;font-weight:700}
+  .dl.same{color:#605e5c}
+  footer{text-align:center;color:#605e5c;font-size:12px;padding:10px 0 18px}
+  @media (max-width:820px){
+    .duo{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(3,1fr)}
+    textarea{min-height:160px}
+  }
+  @media (max-width:560px){
+    .wrap{padding:20px 16px 14px}
+    h1{font-size:28px}
+    .card{padding:16px}
+    .op-label{width:100%;padding-top:0}
+    .op-note{margin-left:0}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>文字处理</h1>
+  <p class="lede">字数统计、行处理、大小写与繁简转换、文本对比，粘贴即用。</p>
+
+  <!-- 1 文本处理 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>文本处理</h2>
+        <p class="hint">统计随输入实时更新；点操作按钮，结果出现在右侧</p>
+      </div>
+      <span>
+        <button type="button" class="btn-ghost btn-sm" id="sampleBtn">填入示例</button>
+        <button type="button" class="btn-ghost btn-sm" id="clearBtn">清空</button>
+      </span>
+    </div>
+
+    <div class="stats" aria-live="polite">
+      <div class="stat"><div class="n" id="statTotal">0</div><div class="t">总字数（不含空白）</div></div>
+      <div class="stat"><div class="n" id="statChars">0</div><div class="t">字符（含空白）</div></div>
+      <div class="stat"><div class="n" id="statChinese">0</div><div class="t">中文</div></div>
+      <div class="stat"><div class="n" id="statWords">0</div><div class="t">英文单词</div></div>
+      <div class="stat"><div class="n" id="statLines">0</div><div class="t">行数</div></div>
+      <div class="stat"><div class="n" id="statParas">0</div><div class="t">段落（空行分隔）</div></div>
+    </div>
+
+    <div class="duo">
+      <div>
+        <div class="col-head"><label for="input">输入</label><span class="mini" id="inputMini"></span></div>
+        <textarea id="input" placeholder="把文字粘贴到这里…" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div class="col-head"><label for="output">结果</label><span class="mini" id="outputMini"></span></div>
+        <textarea id="output" placeholder="处理结果会出现在这里，可直接编辑" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div class="ops">
+      <div class="op-row">
+        <span class="op-label">行处理</span>
+        <span class="op-btns">
+          <button type="button" data-op="dedupe">去重行</button>
+          <button type="button" data-op="noEmpty">去空行</button>
+          <button type="button" data-op="trimLines">去行首尾空格</button>
+          <button type="button" data-op="sortAsc">排序行 ↑</button>
+          <button type="button" data-op="sortDesc">排序行 ↓</button>
+          <button type="button" data-op="addNumbers">添加行号</button>
+          <button type="button" data-op="removeNumbers">去除行号</button>
+          <button type="button" data-op="mergeLines">合并为一行</button>
+          <button type="button" data-op="breakPunct" title="在句号、问号、叹号、分号后断行">按标点断行</button>
+        </span>
+      </div>
+      <div class="op-row">
+        <span class="op-label">大小写</span>
+        <span class="op-btns">
+          <button type="button" data-op="upper">全大写</button>
+          <button type="button" data-op="lower">全小写</button>
+          <button type="button" data-op="titleCase">首字母大写</button>
+          <button type="button" data-op="sentenceCase">句首大写</button>
+        </span>
+      </div>
+      <div class="op-row">
+        <span class="op-label">转换</span>
+        <span class="op-btns">
+          <button type="button" data-op="toHalf">全角 → 半角</button>
+          <button type="button" data-op="toFull">半角 → 全角</button>
+          <button type="button" data-op="s2t">简体 → 繁體</button>
+          <button type="button" data-op="t2s">繁體 → 简体</button>
+        </span>
+        <span class="op-note">繁简为常用字转换，未收录的字保持原样；一简对多繁时取最常用字（如「发」→「發」）。</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" id="copyBtn">复制结果</button>
+      <button type="button" class="btn-ghost" id="downloadBtn">下载 txt</button>
+      <button type="button" class="btn-ghost" id="toInputBtn">结果用作输入</button>
+      <span class="status" id="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <!-- 2 文本对比 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>文本对比</h2>
+        <p class="hint">逐行对比两段文本，高亮新增与删除的行</p>
+      </div>
+      <button type="button" class="btn" id="diffBtn">开始对比</button>
+    </div>
+    <div class="duo diff-duo">
+      <div>
+        <div class="col-head"><label for="diffA">原文 A</label>
+          <button type="button" class="btn-ghost btn-sm" id="diffFromInput">用上方输入填 A</button></div>
+        <textarea id="diffA" placeholder="粘贴原文…" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div class="col-head"><label for="diffB">新文 B</label><span class="mini">绿色为 B 新增，红色为 A 删除</span></div>
+        <textarea id="diffB" placeholder="粘贴新文…" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="diff-summary" id="diffSummary" aria-live="polite"></div>
+    <div class="diff-result" id="diffResult"></div>
+  </section>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+
+/* ================= 繁简常用字映射（空格分隔的简繁字对） ================= */
+var S2T_PAIRS =
+'爱愛 国國 汉漢 语語 这這 个個 为為 与與 时時 来來 对對 开開 关關 门門 问問 间間 闻聞 阅閱 阁閣 阔闊 们們 现現 实實 际際 ' +
+'应應 当當 还還 进進 过過 远遠 运運 动動 达達 选選 适適 递遞 逻邏 遗遺 邓鄧 郑鄭 邮郵 邻鄰 长長 发發 乐樂 东東 车車 马馬 ' +
+'龙龍 凤鳳 鸟鳥 鱼魚 虫蟲 龟龜 齐齊 齿齒 龄齡 书書 写寫 读讀 说說 话話 认認 识識 记記 讲講 许許 论論 设設 访訪 证證 评評 ' +
+'词詞 试試 诗詩 诚誠 误誤 诱誘 请請 诸諸 诺諾 谋謀 谢謝 谣謠 谦謙 谨謹 谱譜 见見 观觀 规規 视視 览覽 觉覺 触觸 贝貝 财財 ' +
+'败敗 账賬 货貨 质質 贩販 购購 贮貯 贯貫 贰貳 贱賤 贴貼 贵貴 贷貸 贸貿 费費 贺賀 贼賊 贿賄 资資 赃贓 赈賑 赊賒 赋賦 赌賭 ' +
+'赎贖 赏賞 赐賜 赔賠 赖賴 赚賺 赛賽 赠贈 赞贊 页頁 顶頂 顷頃 项項 顺順 须須 顽頑 顾顧 顿頓 颁頒 颂頌 预預 领領 颇頗 颈頸 ' +
+'颊頰 颐頤 频頻 颓頹 颖穎 颗顆 题題 额額 颜顏 愿願 颠顛 类類 风風 飞飛 饭飯 饮飲 饰飾 饱飽 饲飼 饥飢 饶饒 饼餅 饺餃 馆館 ' +
+'馈饋 馒饅 驭馭 驮馱 驰馳 驱驅 驳駁 驴驢 驶駛 驹駒 驻駐 驼駝 驾駕 骂罵 骄驕 骆駱 骇駭 验驗 骏駿 骑騎 骗騙 骚騷 骤驟 鲁魯 ' +
+'鲜鮮 鲸鯨 鳄鱷 鸡雞 鸣鳴 鸦鴉 鸭鴨 鸥鷗 鸽鴿 鹅鵝 鹊鵲 鹰鷹 鹤鶴 云雲 电電 雾霧 气氣 氢氫 广廣 庆慶 庄莊 庙廟 庞龐 废廢 ' +
+'库庫 厂廠 厅廳 历歷 厉厲 压壓 厌厭 厕廁 厦廈 厨廚 万萬 严嚴 丧喪 临臨 丽麗 举舉 义義 乌烏 乔喬 习習 乡鄉 买買 乱亂 争爭 ' +
+'亏虧 亚亞 产產 亩畝 亲親 亿億 仅僅 从從 仑侖 仓倉 仪儀 价價 众眾 优優 伙夥 会會 伞傘 伟偉 传傳 伤傷 伦倫 伪偽 体體 佣傭 ' +
+'侠俠 侣侶 侥僥 侦偵 侧側 侨僑 债債 倾傾 偿償 储儲 儿兒 兑兌 党黨 兰蘭 兴興 兹茲 养養 兽獸 内內 冈岡 册冊 军軍 农農 冯馮 ' +
+'冲沖 决決 况況 冻凍 净淨 凉涼 减減 凑湊 凛凜 凭憑 凯凱 击擊 凿鑿 划劃 创創 删刪 别別 刮颳 制製 刹剎 剐剮 剑劍 剥剝 剧劇 ' +
+'劝勸 办辦 务務 励勵 劲勁 劳勞 势勢 勋勳 匮匱 区區 医醫 华華 协協 单單 卖賣 卢盧 卤滷 卧臥 卫衛 却卻 参參 双雙 变變 叙敘 ' +
+'叠疊 号號 叹嘆 后後 吓嚇 吕呂 吗嗎 听聽 启啟 吴吳 员員 呕嘔 呜嗚 咏詠 咸鹹 哑啞 哗嘩 哟喲 唠嘮 唤喚 啧嘖 啬嗇 啮齧 啰囉 ' +
+'啸嘯 喷噴 喽嘍 嗫囁 嗳噯 嘘噓 嘱囑 噜嚕 嚣囂 图圖 圆圓 圣聖 场場 坞塢 坟墳 坠墜 垄壟 垒壘 垦墾 垫墊 埚堝 堑塹 堕墮 墙牆 ' +
+'壮壯 声聲 壳殼 壶壺 处處 备備 复複 头頭 夹夾 夺奪 奋奮 奖獎 奥奧 妆妝 妇婦 妈媽 妩嫵 妪嫗 姗姍 姜薑 娇嬌 娄婁 娅婭 娆嬈 ' +
+'娴嫻 娱娛 娲媧 婴嬰 婵嬋 婶嬸 媪媼 嫔嬪 嫱嬙 嬷嬤 孙孫 学學 孪孿 宁寧 宝寶 宠寵 审審 宪憲 宫宮 宽寬 宾賓 寝寢 寻尋 导導 ' +
+'寿壽 将將 尔爾 尘塵 尝嘗 尧堯 尴尷 尸屍 尽盡 层層 屉屜 届屆 属屬 屡屢 岁歲 岂豈 岗崗 岖嶇 岙嶴 岚嵐 岛島 岭嶺 岳嶽 峄嶧 ' +
+'峣嶢 峤嶠 峥崢 峦巒 崂嶗 崃崍 崭嶄 嵘嶸 巅巔 巩鞏 币幣 帅帥 师師 帐帳 帘簾 帜幟 带帶 帧幀 席蓆 帮幫 帱幬 帻幘 帼幗 幂冪 ' +
+'干幹 并並 庐廬 庑廡 异異 弃棄 张張 弥彌 弯彎 弹彈 强強 归歸 录錄 彝彞 彦彥 彻徹 径徑 徕徠 御禦 忆憶 忏懺 忧憂 怀懷 态態 ' +
+'怂慫 怃憮 怄慪 怅悵 怆愴 怼懟 怿懌 恋戀 恳懇 恶惡 恸慟 恺愷 恻惻 恼惱 恽惲 悦悅 悫愨 悬懸 悭慳 悯憫 惊驚 惧懼 惨慘 惩懲 ' +
+'惫憊 惬愜 惭慚 惮憚 惯慣 愠慍 愤憤 愦憒 慑懾 懒懶 针針 钉釘 铁鐵 铃鈴 铅鉛 铜銅 银銀 错錯 锚錨 锡錫 锤錘 锦錦 键鍵 锻鍛 ' +
+'镀鍍 镁鎂 镍鎳 镇鎮 镜鏡 镰鐮 红紅 纤纖 约約 级級 纪紀 纯純 纱紗 纲綱 纳納 纵縱 纷紛 纸紙 纹紋 纺紡 纽紐 线線 练練 组組 ' +
+'细細 织織 终終 绍紹 经經 绑綁 绒絨 结結 绕繞 绘繪 给給 络絡 绝絕 绞絞 统統 绢絹 绣繡 继繼 绩績 绪緒 续續 绰綽 绳繩 维維 ' +
+'绵綿 绷繃 绸綢 综綜 绽綻 绾綰 绿綠 缀綴 缁緇 缂緙 缃緗 缄緘 缅緬 缆纜 缇緹 缈緲 缉緝 缊緼 缌緦 缎緞 缏緶 缑緱 缒縋 缓緩 ' +
+'缔締 缕縷 编編 缗緡 缘緣 缙縉 缚縛 缜縝 缞縗 缟縞 缠纏 缡縭 缢縊 缣縑 缤繽 缥縹 缦縵 缧縲 缨纓 缩縮 缪繆 缫繅 缬纈 缭繚 ' +
+'缮繕 缯繒 缰韁 缱繾 缲繰 缳繯 缴繳 缵纘 轧軋 轨軌 轩軒 轫軔 转轉 轭軛 轮輪 软軟 轰轟 轱軲 轲軻 轳轆 轴軸 轵軹 轶軼 轷軤 ' +
+'轸軫 轹轢 轺軺 轻輕 轼軾 载載 轾輊 辀輈 辁輇 辂輅 较較 辄輒 辅輔 辆輛 辇輦 辈輩 辉輝 辊輥 辋輞 辌輬 辍輟 辎輜 辏輳 辐輻 ' +
+'辑輯 辒轀 输輸 辔轡 辕轅 辖轄 辗輾 辘轆 辙轍 辚轔 闩閂 闪閃 闫閆 闭閉 闯闖 闰閏 闱闈 闳閎 闵閔 闶閌 闺閨 闼闥 闽閩 闾閭 ' +
+'闿闓 阀閥 阂閡 阃閫 阄鬮 阆閬 阇闍 阈閾 阉閹 阊閶 阋鬩 阌閿 阍閽 阎閻 阏閼 阐闡 阑闌 阒闃 阕闕 阖闔 阗闐 阚闞 队隊 阳陽 ' +
+'阴陰 阵陣 阶階 陆陸 陈陳 陇隴 陨隕 险險 随隨 隐隱 隶隸 难難 雏雛 雠讎 雳靂 霁霽 霭靄 韦韋 韧韌 韩韓 韬韜 简簡 换換 计計 ' +
+'装裝 订訂 销銷 户戶 脑腦 机機 台臺 湾灣 联聯 数數 据據 欢歡 济濟 谁誰 么麼 样樣 让讓 旧舊 坏壞 热熱 湿濕 脏髒 满滿 闲閒 ' +
+'饿餓 码碼 网網 链鏈 择擇 确確 询詢 陕陝 苏蘇 税稅 钟鐘 周週 药藥 面麵 条條 汤湯 里裡 几幾 该該 扫掃 报報 温溫 响響 术術 ' +
+'梦夢 置置 桥橋 楼樓 床牀 钱錢 园園 树樹 猫貓 猪豬 边邊 黄黃 蓝藍 点點 总總 艺藝 盘盤 积積 唛嘜 标標 签簽 准準 汇匯 率率 ' +
+'采採 舍捨 涂塗 朴樸 夸誇 摆擺 摇搖 担擔 负負 挂掛 断斷 挤擠 拥擁 挥揮 损損 掺摻 杂雜 携攜 摄攝 撑撐 挡擋 挣掙 范範 围圍 ' +
+'余餘 业業 只隻 两兩 种種 闹鬧 补補 衬襯 袜襪 裤褲 钥鑰 锁鎖 调調 画畫 踢踢 篮籃 罗羅 麦麥 连連 无無 滨濱 萨薩 肃肅 疆疆 ' +
+'藏藏 板板 团團 议議 讨討 润潤 票票 盖蓋 营營 惠惠 诉訴 胶膠 裱裱 灯燈 礼禮 铺鋪 锈鏽 钢鋼 钛鈦';
+
+var s2tMap = {}, t2sMap = {};
+(function () {
+  S2T_PAIRS.split(/\s+/).forEach(function (pair) {
+    var chars = Array.from(pair);
+    if (chars.length !== 2 || chars[0] === chars[1]) return;
+    if (!(chars[0] in s2tMap)) s2tMap[chars[0]] = chars[1];
+    if (!(chars[1] in t2sMap)) t2sMap[chars[1]] = chars[0];
+  });
+})();
+function convertChars(text, map) {
+  return Array.from(text).map(function (ch) { return map[ch] || ch; }).join('');
+}
+
+/* ================= 纯函数（供验证调用） ================= */
+function stats(text) {
+  var chinese = (text.match(/[㐀-鿿豈-﫿]/g) || []).length;
+  var words = (text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+  var lines = text === '' ? 0 : text.split('\n').length;
+  var paras = text.trim() === '' ? 0 :
+    text.split(/\n\s*\n/).filter(function (p) { return p.trim() !== ''; }).length;
+  return {
+    total: Array.from(text.replace(/\s/g, '')).length,
+    chars: Array.from(text).length,
+    chinese: chinese, words: words, lines: lines, paras: paras
+  };
+}
+function toHalf(text) {
+  var extra = { '。': '.', '、': ',', '　': ' ' };
+  return Array.from(text).map(function (ch) {
+    var c = ch.codePointAt(0);
+    if (c >= 0xFF01 && c <= 0xFF5E) return String.fromCodePoint(c - 0xFEE0);
+    return extra[ch] || ch;
+  }).join('');
+}
+function toFull(text) {
+  return Array.from(text).map(function (ch) {
+    var c = ch.codePointAt(0);
+    if (c === 0x20) return '　';
+    if (c >= 0x21 && c <= 0x7E) return String.fromCodePoint(c + 0xFEE0);
+    return ch;
+  }).join('');
+}
+var collator = null;
+try { collator = new Intl.Collator('zh-Hans-CN', { numeric: true, sensitivity: 'base' }); } catch (e) {}
+function cmpLine(a, b) { return collator ? collator.compare(a, b) : (a < b ? -1 : a > b ? 1 : 0); }
+
+var OPS = {
+  dedupe: function (t) {
+    var seen = {}, out = [];
+    t.split('\n').forEach(function (l) { if (!(l in seen)) { seen[l] = 1; out.push(l); } });
+    return out.join('\n');
+  },
+  noEmpty: function (t) {
+    return t.split('\n').filter(function (l) { return l.trim() !== ''; }).join('\n');
+  },
+  trimLines: function (t) {
+    return t.split('\n').map(function (l) { return l.trim(); }).join('\n');
+  },
+  sortAsc: function (t) { return t.split('\n').sort(cmpLine).join('\n'); },
+  sortDesc: function (t) { return t.split('\n').sort(function (a, b) { return cmpLine(b, a); }).join('\n'); },
+  addNumbers: function (t) {
+    return t.split('\n').map(function (l, i) { return (i + 1) + '. ' + l; }).join('\n');
+  },
+  removeNumbers: function (t) {
+    return t.split('\n').map(function (l) {
+      return l.replace(/^\s*(?:\d+\s*[.、:：)）\]]|\[\d+\]|\(\d+\)|（\d+）)\s?/, '');
+    }).join('\n');
+  },
+  mergeLines: function (t) {
+    var parts = t.split('\n').map(function (l) { return l.trim(); })
+      .filter(function (l) { return l !== ''; });
+    var out = '';
+    parts.forEach(function (p) {
+      if (out && /[A-Za-z0-9]$/.test(out) && /^[A-Za-z0-9]/.test(p)) out += ' ';
+      out += p;
+    });
+    return out;
+  },
+  breakPunct: function (t) {
+    return t
+      .replace(/([。！？；…]+)(?=[^\n])/g, '$1\n')
+      .replace(/([.!?;]+)(?=[ \t]+[^\s])/g, '$1\n')
+      .split('\n').map(function (l) { return l.replace(/^[ \t]+/, ''); }).join('\n');
+  },
+  upper: function (t) { return t.toUpperCase(); },
+  lower: function (t) { return t.toLowerCase(); },
+  titleCase: function (t) {
+    return t.toLowerCase().replace(/(^|[^A-Za-z'])([a-z])/g, function (m, pre, ch) {
+      return pre + ch.toUpperCase();
+    });
+  },
+  sentenceCase: function (t) {
+    return t.toLowerCase().replace(/(^\s*[a-z]|[.!?。！？]\s*[a-z]|\n\s*[a-z])/g, function (m) {
+      return m.toUpperCase();
+    });
+  },
+  toHalf: toHalf,
+  toFull: toFull,
+  s2t: function (t) { return convertChars(t, s2tMap); },
+  t2s: function (t) { return convertChars(t, t2sMap); }
+};
+
+/* 逐行 diff（LCS）: 返回 [{type:'same'|'add'|'del', text}] */
+function diffLines(aText, bText) {
+  var a = aText === '' ? [] : aText.split('\n');
+  var b = bText === '' ? [] : bText.split('\n');
+  var n = a.length, m = b.length;
+  if ((n + 1) * (m + 1) > 4000000) return null; /* 过大保护 */
+  var dp = new Uint32Array((n + 1) * (m + 1));
+  function at(i, j) { return dp[i * (m + 1) + j]; }
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = m - 1; j >= 0; j--) {
+      dp[i * (m + 1) + j] = a[i] === b[j]
+        ? at(i + 1, j + 1) + 1
+        : Math.max(at(i + 1, j), at(i, j + 1));
+    }
+  }
+  var out = [], x = 0, y = 0;
+  while (x < n && y < m) {
+    if (a[x] === b[y]) { out.push({ type: 'same', text: a[x] }); x++; y++; }
+    else if (at(x + 1, y) >= at(x, y + 1)) { out.push({ type: 'del', text: a[x] }); x++; }
+    else { out.push({ type: 'add', text: b[y] }); y++; }
+  }
+  while (x < n) { out.push({ type: 'del', text: a[x] }); x++; }
+  while (y < m) { out.push({ type: 'add', text: b[y] }); y++; }
+  return out;
+}
+
+/* ================= 界面 ================= */
+var input = $('input'), output = $('output'), statusEl = $('status');
+var statusTimer = null;
+function setStatus(msg, isErr) {
+  statusEl.textContent = msg;
+  statusEl.className = 'status' + (isErr ? ' err' : '');
+  clearTimeout(statusTimer);
+  if (msg) statusTimer = setTimeout(function () { statusEl.textContent = ''; }, 2600);
+}
+function renderStats() {
+  var s = stats(input.value);
+  $('statTotal').textContent = s.total;
+  $('statChars').textContent = s.chars;
+  $('statChinese').textContent = s.chinese;
+  $('statWords').textContent = s.words;
+  $('statLines').textContent = s.lines;
+  $('statParas').textContent = s.paras;
+  $('inputMini').textContent = s.total ? s.total + ' 字' : '';
+  var os = stats(output.value);
+  $('outputMini').textContent = os.total ? os.total + ' 字 · ' + os.lines + ' 行' : '';
+}
+input.addEventListener('input', renderStats);
+output.addEventListener('input', renderStats);
+
+Array.prototype.forEach.call(document.querySelectorAll('[data-op]'), function (btn) {
+  btn.addEventListener('click', function () {
+    if (input.value === '') { setStatus('先在左侧输入文字', true); input.focus(); return; }
+    output.value = OPS[btn.dataset.op](input.value);
+    renderStats();
+    setStatus('已' + btn.textContent.trim());
+  });
+});
+
+$('sampleBtn').addEventListener('click', function () {
+  input.value = '印造所 YINZAOSUO\n宽幅印刷 Wide Format Printing\n印造所 YINZAOSUO\n\n产品包括 KT board、PVC banner 和自粘乙烯基。\n支持 FOB、CIF、DDP，欢迎询价！';
+  renderStats(); setStatus('已填入示例，点下方任意操作试试');
+});
+$('clearBtn').addEventListener('click', function () {
+  input.value = ''; output.value = ''; renderStats(); setStatus('已清空'); input.focus();
+});
+$('toInputBtn').addEventListener('click', function () {
+  if (output.value === '') { setStatus('结果为空', true); return; }
+  input.value = output.value; renderStats(); setStatus('结果已用作输入，可继续处理');
+});
+function copyText(text, done) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+  } else fallback();
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); done();
+  }
+}
+$('copyBtn').addEventListener('click', function () {
+  var text = output.value || input.value;
+  if (!text) { setStatus('没有可复制的内容', true); return; }
+  copyText(text, function () { setStatus('已复制到剪贴板'); });
+});
+$('downloadBtn').addEventListener('click', function () {
+  var text = output.value || input.value;
+  if (!text) { setStatus('没有可下载的内容', true); return; }
+  var blob = new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '文字处理结果.txt';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  setStatus('已下载 txt');
+});
+
+/* diff 界面 */
+$('diffFromInput').addEventListener('click', function () {
+  $('diffA').value = input.value;
+});
+function runDiff() {
+  var rows = diffLines($('diffA').value, $('diffB').value);
+  var summary = $('diffSummary'), box = $('diffResult');
+  if (rows === null) {
+    summary.innerHTML = '<span class="c-del">文本行数过多（两段合计超过约 2000 行），请分段对比。</span>';
+    box.innerHTML = ''; return;
+  }
+  var add = 0, del = 0, same = 0;
+  rows.forEach(function (r) {
+    if (r.type === 'add') add++; else if (r.type === 'del') del++; else same++;
+  });
+  summary.innerHTML =
+    '<span class="c-add">＋ 新增 <b id="diffAdd">' + add + '</b> 行</span>' +
+    '<span class="c-del">－ 删除 <b id="diffDel">' + del + '</b> 行</span>' +
+    '<span class="c-same">未变 <b id="diffSame">' + same + '</b> 行</span>' +
+    (add === 0 && del === 0 ? '<span class="c-add">两段文本完全相同</span>' : '');
+  box.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  rows.forEach(function (r) {
+    var div = document.createElement('div');
+    div.className = 'dl ' + r.type;
+    var sign = document.createElement('span');
+    sign.className = 'sign';
+    sign.textContent = r.type === 'add' ? '+' : r.type === 'del' ? '−' : ' ';
+    var txt = document.createElement('span');
+    txt.className = 'txt';
+    txt.textContent = r.text === '' ? ' ' : r.text;
+    div.appendChild(sign); div.appendChild(txt);
+    frag.appendChild(div);
+  });
+  box.appendChild(frag);
+}
+$('diffBtn').addEventListener('click', runDiff);
+
+renderStats();
+window.__textTool = { stats: stats, ops: OPS, diffLines: diffLines, toHalf: toHalf, toFull: toFull };
+</script>
+</body>
+</html>

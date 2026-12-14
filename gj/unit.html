@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>印刷尺寸换算 · 印造所工具箱</title>
+<meta name="tool-name" content="印刷尺寸换算">
+<meta name="tool-desc" content="mm、cm、英寸与像素互转，常用印刷尺寸、出血与图片 DPI 判定，纯本地计算">
+<meta name="description" content="mm、cm、英寸与像素互转，常用印刷尺寸、出血与图片 DPI 判定，纯本地计算">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230067b8'/%3E%3Ctext x='16' y='21' font-size='11' font-family='sans-serif' fill='white' text-anchor='middle'%3Emm%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:#fff;color:#201f1e;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 20px}
+  a{color:#0067b8;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .back{font-size:13px}
+  h1{font-size:34px;line-height:1.2;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .lede{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .card{border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.04);padding:20px 22px;margin:0 0 18px;background:#fff}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-size:19px;font-weight:600;margin:0}
+  .hint{color:#605e5c;font-size:13px;margin:2px 0 0}
+  label{display:block;font-size:13px;color:#605e5c;margin:0 0 5px}
+  input[type=number]{width:100%;height:38px;padding:6px 10px;border:1px solid #8a8886;border-radius:4px;font:inherit;font-size:15px;color:#201f1e;background:#fff;outline:none;-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  input.invalid{border-color:#c50f1f;box-shadow:0 0 0 1px #c50f1f}
+  button{font:inherit;cursor:pointer}
+  .btn{background:#0067b8;color:#fff;border:1px solid #0067b8;border-radius:4px;padding:7px 16px;font-size:14px;font-weight:600}
+  .btn:hover{background:#005da6;border-color:#005da6}
+  .btn-ghost{background:#fff;color:#201f1e;border:1px solid #8a8886;border-radius:4px;padding:7px 14px;font-size:14px}
+  .btn-ghost:hover{background:#f3f2f1}
+  .btn-sm{padding:5px 12px;font-size:13px}
+  .seg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .seg .seg-label{font-size:13px;color:#605e5c;margin-right:2px}
+  .seg button{background:#fff;border:1px solid #c8c6c4;border-radius:4px;padding:6px 13px;font-size:14px;color:#201f1e}
+  .seg button:hover{border-color:#0067b8;color:#0067b8}
+  .seg button.on{background:#0067b8;border-color:#0067b8;color:#fff;font-weight:600}
+  .seg input{width:92px;height:34px}
+  /* 换算网格 */
+  .conv{display:grid;grid-template-columns:64px 1fr 1fr;gap:10px 14px;align-items:center}
+  .conv .col-head{font-size:13px;color:#605e5c;text-align:left}
+  .conv .unit{font-size:15px;font-weight:600}
+  .conv .unit small{display:block;font-weight:400;color:#605e5c;font-size:12px}
+  .summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f3f2f1;border-radius:8px;padding:11px 14px;margin-top:16px;font-size:14px}
+  .summary b{font-weight:600}
+  /* 尺寸表 */
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{background:#fff;border:1px solid #c8c6c4;border-radius:999px;padding:4px 14px;font-size:13px;color:#201f1e}
+  .chips button:hover{border-color:#0067b8;color:#0067b8}
+  .chips button.on{background:#0067b8;border-color:#0067b8;color:#fff;font-weight:600}
+  .size-layout{display:grid;grid-template-columns:1fr 264px;gap:22px;align-items:start}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{font-size:12px;color:#605e5c;font-weight:600;text-align:left;padding:6px 10px;border-bottom:1px solid #e6e6e6;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #f3f2f1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody tr.row{cursor:pointer}
+  tbody tr.row:hover{background:#f3f9fd}
+  tbody tr.row.sel{background:#e5f1fb}
+  tbody tr.row:focus{outline:2px solid #0067b8;outline-offset:-2px}
+  tr.cat td{font-size:12px;font-weight:600;color:#605e5c;background:#faf9f8;padding:7px 10px;border-bottom:1px solid #e6e6e6}
+  .detail{border:1px solid #e6e6e6;border-radius:8px;padding:16px;position:sticky;top:16px;background:#fff}
+  .detail .d-name{font-size:20px;font-weight:600;line-height:1.25}
+  .detail .d-mm{color:#605e5c;font-size:13px;margin:3px 0 12px}
+  .detail table td{padding:6px 4px}
+  .detail table td:last-child{text-align:right;font-weight:600}
+  .detail .note{font-size:12px;color:#605e5c;margin:10px 0 12px}
+  .detail .btn-ghost{width:100%}
+  /* 双栏卡 */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .duo .card{margin:0}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fields .full{grid-column:1/-1}
+  .result{background:#f3f2f1;border-radius:8px;padding:13px 15px;margin-top:16px;font-size:14px}
+  .result .big{font-size:21px;font-weight:600;line-height:1.3}
+  .result .sub{color:#605e5c;font-size:13px;margin-top:3px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .bleed-viz{display:flex;justify-content:center;padding:6px 0 2px}
+  .bleed-outer{position:relative;border:1px solid #a19f9d;background:#faf9f8;width:150px}
+  .bleed-inner{position:absolute;border:1.5px dashed #0067b8;background:#e5f1fb;display:flex;align-items:center;justify-content:center;font-size:11px;color:#005da6;text-align:center;padding:2px}
+  /* DPI 判定 */
+  .verdict{border-radius:8px;padding:14px 16px;margin-top:16px;border:1px solid #e6e6e6;border-left:5px solid #a19f9d;background:#faf9f8}
+  .verdict .v-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .verdict .v-dpi{font-size:30px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+  .verdict .v-label{font-size:17px;font-weight:600}
+  .verdict .v-sub{color:#605e5c;font-size:13px;margin-top:5px}
+  .verdict .v-warn{color:#986f0b;font-size:13px;margin-top:5px}
+  .v-excellent{border-left-color:#107c10;background:#f1faf1}.v-excellent .v-label{color:#107c10}
+  .v-good{border-left-color:#0067b8;background:#f0f7fd}.v-good .v-label{color:#0067b8}
+  .v-fair{border-left-color:#e8a33d;background:#fdf6e9}.v-fair .v-label{color:#986f0b}
+  .v-bad{border-left-color:#c50f1f;background:#fdf0f1}.v-bad .v-label{color:#c50f1f}
+  .bar{position:relative;height:8px;border-radius:4px;background:linear-gradient(to right,#e5737d 0 24%,#f2c078 24% 50%,#7db8dd 50% 100%);margin:18px 2px 4px}
+  .bar .mark{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:#201f1e;transform:translateX(-50%);transition:left .15s}
+  .bar-scale{display:flex;justify-content:space-between;font-size:11px;color:#605e5c;margin:0 2px}
+  footer{text-align:center;color:#605e5c;font-size:12px;padding:10px 0 18px}
+  @media (max-width:820px){
+    .size-layout{grid-template-columns:1fr}
+    .detail{position:static;order:-1}
+    .duo{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:20px 16px 14px}
+    h1{font-size:28px}
+    .card{padding:16px}
+    .conv{grid-template-columns:48px 1fr 1fr;gap:8px 10px}
+    .col-in{display:none}
+    th,td{padding:8px 6px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>印刷尺寸换算</h1>
+  <p class="lede">毫米、厘米、英寸与像素互转，常用尺寸、出血和图片清晰度一次算清。</p>
+
+  <!-- 1 单位互转 -->
+  <section class="card" id="card-convert">
+    <div class="card-head">
+      <div>
+        <h2>单位互转</h2>
+        <p class="hint">改任意一格，其余实时更新</p>
+      </div>
+      <div class="seg" id="dpiSeg">
+        <span class="seg-label">DPI</span>
+        <button type="button" data-dpi="72">72</button>
+        <button type="button" data-dpi="150">150</button>
+        <button type="button" data-dpi="300" class="on">300</button>
+        <button type="button" data-dpi="600">600</button>
+        <input type="number" id="dpiCustom" placeholder="自定义" min="1" step="1" aria-label="自定义 DPI">
+      </div>
+    </div>
+    <div class="conv">
+      <div></div><div class="col-head">宽</div><div class="col-head">高</div>
+      <div class="unit">mm<small>毫米</small></div>
+      <input type="number" id="w_mm" data-axis="w" data-unit="mm" step="any" min="0" aria-label="宽 mm">
+      <input type="number" id="h_mm" data-axis="h" data-unit="mm" step="any" min="0" aria-label="高 mm">
+      <div class="unit">cm<small>厘米</small></div>
+      <input type="number" id="w_cm" data-axis="w" data-unit="cm" step="any" min="0" aria-label="宽 cm">
+      <input type="number" id="h_cm" data-axis="h" data-unit="cm" step="any" min="0" aria-label="高 cm">
+      <div class="unit">inch<small>英寸</small></div>
+      <input type="number" id="w_in" data-axis="w" data-unit="in" step="any" min="0" aria-label="宽 inch">
+      <input type="number" id="h_in" data-axis="h" data-unit="in" step="any" min="0" aria-label="高 inch">
+      <div class="unit">px<small>像素</small></div>
+      <input type="number" id="w_px" data-axis="w" data-unit="px" step="1" min="0" aria-label="宽 px">
+      <input type="number" id="h_px" data-axis="h" data-unit="px" step="1" min="0" aria-label="高 px">
+    </div>
+    <div class="summary">
+      <span id="convSummary">—</span>
+      <span>
+        <button type="button" class="btn-ghost btn-sm" id="swapBtn">宽高互换</button>
+        <button type="button" class="btn-ghost btn-sm" id="copyBtn">复制结果</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- 2 常用尺寸 -->
+  <section class="card" id="card-sizes">
+    <div class="card-head">
+      <div>
+        <h2>常用尺寸</h2>
+        <p class="hint">点一行填入上方换算区</p>
+      </div>
+      <div class="chips" id="sizeFilter">
+        <button type="button" data-f="all" class="on">全部</button>
+        <button type="button" data-f="a">A 系列</button>
+        <button type="button" data-f="b">B 系列</button>
+        <button type="button" data-f="common">展陈常用</button>
+      </div>
+    </div>
+    <div class="size-layout">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>名称</th><th>尺寸 mm</th><th class="col-in">英寸</th><th>像素 @300DPI</th></tr></thead>
+          <tbody id="sizeBody"></tbody>
+        </table>
+      </div>
+      <aside class="detail" id="sizeDetail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <div class="duo">
+    <!-- 3 出血 -->
+    <section class="card" id="card-bleed">
+      <div class="card-head"><div>
+        <h2>出血计算</h2>
+        <p class="hint">成品尺寸 + 四边出血 = 文件尺寸</p>
+      </div></div>
+      <div class="fields">
+        <div><label for="bleedW">成品宽 mm</label><input type="number" id="bleedW" value="210" step="any" min="0"></div>
+        <div><label for="bleedH">成品高 mm</label><input type="number" id="bleedH" value="297" step="any" min="0"></div>
+        <div class="full">
+          <label for="bleedMm">每边出血 mm</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="number" id="bleedMm" value="3" step="any" min="0" style="flex:1">
+            <span class="chips" id="bleedPresets">
+              <button type="button" data-b="0">0</button>
+              <button type="button" data-b="3" class="on">3</button>
+              <button type="button" data-b="5">5</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="bleed-viz" aria-hidden="true">
+        <div class="bleed-outer" id="bleedOuter"><div class="bleed-inner" id="bleedInner">成品</div></div>
+      </div>
+      <div class="result" id="bleedResult">—</div>
+      <div class="actions">
+        <button type="button" class="btn-ghost btn-sm" id="bleedFromConv">用换算区尺寸</button>
+        <button type="button" class="btn btn-sm" id="bleedToConv">文件尺寸填入换算区</button>
+      </div>
+    </section>
+
+    <!-- 4 像素够不够印 -->
+    <section class="card" id="card-check">
+      <div class="card-head"><div>
+        <h2>像素够不够印</h2>
+        <p class="hint">图片像素 ÷ 目标印刷尺寸 = 实际 DPI</p>
+      </div></div>
+      <div class="fields">
+        <div><label for="checkPxW">图片宽 px</label><input type="number" id="checkPxW" value="3000" step="1" min="0"></div>
+        <div><label for="checkPxH">图片高 px</label><input type="number" id="checkPxH" value="3000" step="1" min="0"></div>
+        <div><label for="checkMmW">印宽 mm</label><input type="number" id="checkMmW" value="254" step="any" min="0"></div>
+        <div><label for="checkMmH">印高 mm</label><input type="number" id="checkMmH" value="254" step="any" min="0"></div>
+      </div>
+      <div class="verdict" id="checkVerdict" aria-live="polite">—</div>
+      <div class="bar" aria-hidden="true"><div class="mark" id="checkMark"></div></div>
+      <div class="bar-scale"><span>0</span><span>72 勉强</span><span>150 可用</span><span>300 优秀</span></div>
+      <div class="actions">
+        <button type="button" class="btn-ghost btn-sm" id="checkFromConv">目标尺寸用换算区</button>
+      </div>
+    </section>
+  </div>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var IN_MM = 25.4;
+function mmToPx(mm, dpi) { return Math.round(mm / IN_MM * dpi); }
+function fmt(v, dec) {
+  if (!isFinite(v)) return '';
+  var s = v.toFixed(dec);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s;
+}
+function num(el) { var v = parseFloat(el.value); return isFinite(v) && v > 0 ? v : NaN; }
+
+/* ---------- 1 单位互转 ---------- */
+var state = { w: 210, h: 297, dpi: 300 };
+var convInputs = Array.prototype.slice.call(document.querySelectorAll('.conv input'));
+function renderConvert(except) {
+  convInputs.forEach(function (el) {
+    if (el === except) return;
+    var mm = state[el.dataset.axis], u = el.dataset.unit, v;
+    if (u === 'mm') v = fmt(mm, 2);
+    else if (u === 'cm') v = fmt(mm / 10, 3);
+    else if (u === 'in') v = fmt(mm / IN_MM, 4);
+    else v = String(mmToPx(mm, state.dpi));
+    el.value = v; el.classList.remove('invalid');
+  });
+  $('convSummary').innerHTML =
+    '<b>' + fmt(state.w, 2) + ' × ' + fmt(state.h, 2) + ' mm</b>　=　' +
+    fmt(state.w / IN_MM, 3) + ' × ' + fmt(state.h / IN_MM, 3) + ' inch　=　<b>' +
+    mmToPx(state.w, state.dpi) + ' × ' + mmToPx(state.h, state.dpi) + ' px</b> @ ' + state.dpi + ' DPI';
+}
+convInputs.forEach(function (el) {
+  el.addEventListener('input', function () {
+    var v = num(el);
+    if (isNaN(v)) { el.classList.add('invalid'); return; }
+    el.classList.remove('invalid');
+    var u = el.dataset.unit;
+    state[el.dataset.axis] = u === 'mm' ? v : u === 'cm' ? v * 10 : u === 'in' ? v * IN_MM : v / state.dpi * IN_MM;
+    renderConvert(el);
+  });
+  el.addEventListener('blur', function () { renderConvert(null); });
+});
+function setDpi(dpi, fromCustom) {
+  state.dpi = dpi;
+  Array.prototype.forEach.call(document.querySelectorAll('#dpiSeg button'), function (b) {
+    b.classList.toggle('on', !fromCustom && Number(b.dataset.dpi) === dpi);
+  });
+  if (!fromCustom) $('dpiCustom').value = '';
+  renderConvert(null);
+}
+Array.prototype.forEach.call(document.querySelectorAll('#dpiSeg button'), function (b) {
+  b.addEventListener('click', function () { setDpi(Number(b.dataset.dpi), false); });
+});
+$('dpiCustom').addEventListener('input', function () {
+  var v = num(this);
+  if (!isNaN(v)) setDpi(Math.round(v), true);
+});
+$('swapBtn').addEventListener('click', function () {
+  var t = state.w; state.w = state.h; state.h = t; renderConvert(null);
+});
+$('copyBtn').addEventListener('click', function () {
+  var text = $('convSummary').textContent.replace(/\s+/g, ' ').trim(), btn = this;
+  function done() { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制结果'; }, 1400); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+  else {
+    var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); done();
+  }
+});
+
+/* ---------- 2 常用尺寸 ---------- */
+var SIZES = [
+  { cat: 'a', catName: 'A 系列', items: [
+    ['A0', 841, 1189], ['A1', 594, 841], ['A2', 420, 594], ['A3', 297, 420],
+    ['A4', 210, 297], ['A5', 148, 210], ['A6', 105, 148]] },
+  { cat: 'b', catName: 'B 系列（ISO）', items: [
+    ['B0', 1000, 1414], ['B1', 707, 1000], ['B2', 500, 707], ['B3', 353, 500],
+    ['B4', 250, 353], ['B5', 176, 250], ['B6', 125, 176]] },
+  { cat: 'common', catName: '展陈常用', items: [
+    ['名片', 90, 54], ['名片（国际）', 85, 55],
+    ['海报', 500, 700], ['海报（大）', 600, 900],
+    ['X 展架', 600, 1600], ['易拉宝', 800, 2000],
+    ['KT 板成品', 900, 2400], ['KT 板成品（大）', 1200, 2400]] }
+];
+var sizeBody = $('sizeBody');
+SIZES.forEach(function (group) {
+  var catTr = document.createElement('tr');
+  catTr.className = 'cat'; catTr.dataset.cat = group.cat;
+  catTr.innerHTML = '<td colspan="4">' + group.catName + '</td>';
+  sizeBody.appendChild(catTr);
+  group.items.forEach(function (it) {
+    var name = it[0], w = it[1], h = it[2];
+    var tr = document.createElement('tr');
+    tr.className = 'row'; tr.dataset.cat = group.cat;
+    tr.dataset.name = name; tr.dataset.w = w; tr.dataset.h = h;
+    tr.tabIndex = 0;
+    tr.innerHTML = '<td>' + name + '</td><td>' + w + ' × ' + h + '</td>' +
+      '<td class="col-in">' + fmt(w / IN_MM, 2) + ' × ' + fmt(h / IN_MM, 2) + '</td>' +
+      '<td>' + mmToPx(w, 300) + ' × ' + mmToPx(h, 300) + '</td>';
+    tr.addEventListener('click', function () { pickSize(tr, true); });
+    tr.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSize(tr, true); }
+    });
+    sizeBody.appendChild(tr);
+  });
+});
+function pickSize(tr, fill) {
+  Array.prototype.forEach.call(sizeBody.querySelectorAll('tr.row'), function (r) {
+    r.classList.toggle('sel', r === tr);
+  });
+  var name = tr.dataset.name, w = Number(tr.dataset.w), h = Number(tr.dataset.h);
+  if (fill) { state.w = w; state.h = h; renderConvert(null); }
+  var rows = [72, 150, 300, 600].map(function (d) {
+    return '<tr><td>' + d + ' DPI</td><td>' + mmToPx(w, d) + ' × ' + mmToPx(h, d) + ' px</td></tr>';
+  }).join('');
+  $('sizeDetail').innerHTML =
+    '<div class="d-name">' + name + '</div>' +
+    '<div class="d-mm">' + w + ' × ' + h + ' mm · ' + fmt(w / 10, 1) + ' × ' + fmt(h / 10, 1) + ' cm · ' +
+      fmt(w / IN_MM, 2) + ' × ' + fmt(h / IN_MM, 2) + ' inch</div>' +
+    '<table>' + rows + '</table>' +
+    '<p class="note">已填入上方换算区，改 DPI 可看其他像素。</p>' +
+    '<button type="button" class="btn-ghost btn-sm" id="detailToBleed">同步到出血计算</button>';
+  $('detailToBleed').addEventListener('click', function () {
+    $('bleedW').value = w; $('bleedH').value = h; renderBleed();
+    $('card-bleed').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+Array.prototype.forEach.call(document.querySelectorAll('#sizeFilter button'), function (b) {
+  b.addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('#sizeFilter button'), function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    var f = b.dataset.f;
+    Array.prototype.forEach.call(sizeBody.querySelectorAll('tr'), function (tr) {
+      tr.style.display = (f === 'all' || tr.dataset.cat === f) ? '' : 'none';
+    });
+  });
+});
+
+/* ---------- 3 出血 ---------- */
+function bleedFile() {
+  var w = num($('bleedW')), h = num($('bleedH')), b = parseFloat($('bleedMm').value);
+  if (isNaN(w) || isNaN(h) || !isFinite(b) || b < 0) return null;
+  return { w: w, h: h, b: b, fw: w + b * 2, fh: h + b * 2 };
+}
+function renderBleed() {
+  var r = bleedFile(), box = $('bleedResult');
+  Array.prototype.forEach.call(document.querySelectorAll('#bleedPresets button'), function (btn) {
+    btn.classList.toggle('on', r && Number(btn.dataset.b) === r.b);
+  });
+  if (!r) { box.textContent = '请输入有效的成品尺寸和出血。'; return; }
+  box.innerHTML = '文件尺寸　<span class="big">' + fmt(r.fw, 2) + ' × ' + fmt(r.fh, 2) + ' mm</span>' +
+    '<div class="sub">300 DPI：' + mmToPx(r.fw, 300) + ' × ' + mmToPx(r.fh, 300) + ' px　·　' +
+    fmt(r.fw / IN_MM, 3) + ' × ' + fmt(r.fh / IN_MM, 3) + ' inch　·　每边出血 ' + fmt(r.b, 2) + ' mm</div>';
+  var outer = $('bleedOuter'), inner = $('bleedInner');
+  var ow = 150, oh = Math.max(56, Math.min(190, ow * r.fh / r.fw));
+  if (oh >= 190) ow = 190 * r.fw / r.fh;
+  outer.style.width = ow + 'px'; outer.style.height = oh + 'px';
+  inner.style.left = (r.b / r.fw * 100) + '%'; inner.style.right = (r.b / r.fw * 100) + '%';
+  inner.style.top = (r.b / r.fh * 100) + '%'; inner.style.bottom = (r.b / r.fh * 100) + '%';
+  inner.textContent = r.b > 0 ? '成品 ' + fmt(r.w, 1) + '×' + fmt(r.h, 1) : '无出血';
+}
+['bleedW', 'bleedH', 'bleedMm'].forEach(function (id) { $(id).addEventListener('input', renderBleed); });
+Array.prototype.forEach.call(document.querySelectorAll('#bleedPresets button'), function (btn) {
+  btn.addEventListener('click', function () { $('bleedMm').value = btn.dataset.b; renderBleed(); });
+});
+$('bleedFromConv').addEventListener('click', function () {
+  $('bleedW').value = fmt(state.w, 2); $('bleedH').value = fmt(state.h, 2); renderBleed();
+});
+$('bleedToConv').addEventListener('click', function () {
+  var r = bleedFile(); if (!r) return;
+  state.w = r.fw; state.h = r.fh; renderConvert(null);
+  $('card-convert').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+/* ---------- 4 像素够不够印 ---------- */
+function verdictOf(dpi) {
+  if (dpi >= 300) return { cls: 'v-excellent', label: '优秀', desc: '达到 300 DPI 印刷标准，近看也清晰。' };
+  if (dpi >= 150) return { cls: 'v-good', label: '可用', desc: '150 DPI 以上，大图、展陈正常观看距离够用。' };
+  if (dpi >= 72) return { cls: 'v-fair', label: '勉强', desc: '偏低，远看尚可，近看会糊；能换大图尽量换。' };
+  return { cls: 'v-bad', label: '不够', desc: '像素不足，印出来会明显模糊，请换更高像素图片或缩小尺寸。' };
+}
+function renderCheck() {
+  var pxW = num($('checkPxW')), pxH = num($('checkPxH'));
+  var mmW = num($('checkMmW')), mmH = num($('checkMmH'));
+  var box = $('checkVerdict');
+  if ([pxW, pxH, mmW, mmH].some(isNaN)) {
+    box.className = 'verdict'; box.textContent = '请输入有效的图片像素和目标印刷尺寸。';
+    $('checkMark').style.left = '0%'; return;
+  }
+  var dpiW = pxW / (mmW / IN_MM), dpiH = pxH / (mmH / IN_MM);
+  var dpi = Math.min(dpiW, dpiH), v = verdictOf(dpi);
+  var ratioImg = pxW / pxH, ratioPrint = mmW / mmH;
+  var warn = Math.abs(ratioImg / ratioPrint - 1) > 0.01
+    ? '<div class="v-warn">图片与印刷尺寸宽高比不一致，按较低 DPI 判定，实际印刷需裁切或留边。</div>' : '';
+  box.className = 'verdict ' + v.cls;
+  box.innerHTML =
+    '<div class="v-top"><span class="v-dpi">' + Math.round(dpi) + '</span><span>DPI</span>' +
+    '<span class="v-label">' + v.label + '</span></div>' +
+    '<div class="v-sub">' + v.desc + '</div>' +
+    '<div class="v-sub">宽 ' + Math.round(dpiW) + ' DPI · 高 ' + Math.round(dpiH) + ' DPI　|　' +
+    '这张图最多印 ' + fmt(pxW / 300 * IN_MM, 0) + ' × ' + fmt(pxH / 300 * IN_MM, 0) + ' mm @300 DPI，' +
+    fmt(pxW / 150 * IN_MM, 0) + ' × ' + fmt(pxH / 150 * IN_MM, 0) + ' mm @150 DPI</div>' + warn;
+  $('checkMark').style.left = Math.min(100, dpi / 300 * 100) + '%';
+}
+['checkPxW', 'checkPxH', 'checkMmW', 'checkMmH'].forEach(function (id) {
+  $(id).addEventListener('input', renderCheck);
+});
+$('checkFromConv').addEventListener('click', function () {
+  $('checkMmW').value = fmt(state.w, 2); $('checkMmH').value = fmt(state.h, 2); renderCheck();
+});
+
+/* ---------- 初始化 ---------- */
+renderConvert(null);
+var a4 = sizeBody.querySelector('tr.row[data-name="A4"]');
+if (a4) pickSize(a4, false);
+renderBleed();
+renderCheck();
+window.__unitTool = { mmToPx: mmToPx, verdictOf: verdictOf, state: state };
+</script>
+</body>
+</html>

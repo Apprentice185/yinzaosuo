@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图标生成 - 印造所工具箱</title>
+<meta name="tool-name" content="图标生成">
+<meta name="tool-desc" content="上传图片或输入文字生成网站图标，一键导出多尺寸 PNG、favicon.ico 与 ZIP 打包">
+<meta name="description" content="上传图片或输入文字生成网站图标，一键导出多尺寸 PNG、favicon.ico 与 ZIP 打包">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230067b8'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='700' fill='%23fff' text-anchor='middle' font-family='sans-serif'%3E%E5%8D%B0%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;background:#fff;color:#201f1e;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 40px}
+  .back{font-size:13px;color:#0067b8;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  h1{font-size:32px;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .sub{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+  .card{border:1px solid #e6e6e6;border-radius:12px;padding:20px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.05);background:#fff}
+  .card h2{font-size:15px;font-weight:600;margin:0 0 14px}
+  .seg{display:flex;border:1px solid #e6e6e6;border-radius:8px;overflow:hidden;margin-bottom:16px}
+  .seg button{flex:1;border:0;background:#fff;padding:8px 4px;font:inherit;font-size:13px;color:#605e5c;cursor:pointer}
+  .seg button+button{border-left:1px solid #e6e6e6}
+  .seg button.on{background:#0067b8;color:#fff;font-weight:600}
+  label.f{display:block;font-size:12.5px;color:#605e5c;margin:12px 0 5px}
+  label.f:first-of-type{margin-top:0}
+  input[type=text],textarea,select{width:100%;border:1px solid #d2d0ce;border-radius:6px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#201f1e;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hint{font-size:12px;color:#a19f9d;margin-top:5px}
+  .err{font-size:12.5px;color:#a4262c;background:#fdf3f4;border:1px solid #f3c2c6;border-radius:6px;padding:7px 10px;margin-top:10px;display:none}
+  hr.sep{border:0;border-top:1px solid #e6e6e6;margin:18px 0}
+  .colorrow{display:flex;align-items:center;gap:8px}
+  .colorrow input[type=color]{width:38px;height:34px;border:1px solid #d2d0ce;border-radius:6px;padding:2px;background:#fff;cursor:pointer;flex:none}
+  .colorrow input[type=text]{flex:1;min-width:0;font-family:Consolas,monospace;font-size:13px;text-transform:uppercase}
+  .check{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .check input{accent-color:#0067b8;width:15px;height:15px;margin:0}
+  input[type=range]{width:100%;accent-color:#0067b8;margin:6px 0 2px}
+  .rangeval{font-size:12.5px;color:#605e5c;white-space:nowrap;min-width:42px;text-align:right}
+  .flexline{display:flex;align-items:center;gap:10px}
+  .flexline input[type=range]{flex:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d2d0ce;background:#fff;color:#201f1e;border-radius:6px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+  .btn:hover{background:#f3f2f1}
+  .btn.primary{background:#0067b8;border-color:#0067b8;color:#fff;font-weight:600}
+  .btn.primary:hover{background:#005da6}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.block{width:100%}
+  .btn.sm{padding:5px 12px;font-size:13px}
+  .drop{border:1.5px dashed #c8c6c4;border-radius:10px;padding:26px 16px;text-align:center;color:#605e5c;cursor:pointer;background:#fafafa}
+  .drop:hover,.drop.over{border-color:#0067b8;background:#f0f6fc;color:#0067b8}
+  .drop b{display:block;font-size:15px;color:#201f1e;margin-bottom:4px;font-weight:600}
+  .drop.over b{color:#0067b8}
+  .filemeta{font-size:12px;color:#605e5c;margin-top:8px;word-break:break-all;display:none}
+  .preview-card{position:sticky;top:20px}
+  .canvasbox{border:1px solid #e6e6e6;border-radius:8px;padding:18px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#f3f2f1 0% 25%,#fff 0% 50%) 0 0/20px 20px}
+  #preview{width:256px;height:256px;max-width:100%;display:block;cursor:grab;touch-action:none}
+  #preview:active{cursor:grabbing}
+  .placeholder{color:#a19f9d;font-size:13px;padding:60px 10px;text-align:center;display:none}
+  .tabmock{margin-top:14px;border:1px solid #e6e6e6;border-bottom:0;border-radius:10px 10px 0 0;background:#f3f2f1;padding:7px 10px 0;display:flex}
+  .tabmock .tab{background:#fff;border:1px solid #e6e6e6;border-bottom:0;border-radius:8px 8px 0 0;padding:6px 12px;display:flex;align-items:center;gap:7px;font-size:12.5px;max-width:100%}
+  .tabmock img{width:16px;height:16px;flex:none}
+  .tabmock span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sizes{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:14px}
+  .sizes figure{margin:0;text-align:center}
+  .sizes img{display:block;margin:0 auto;border:1px solid #edebe9;background:repeating-conic-gradient(#f3f2f1 0% 25%,#fff 0% 50%) 0 0/10px 10px}
+  .sizes figcaption{font-size:11px;color:#a19f9d;margin-top:4px}
+  .dlgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .dlgrid .btn{padding:7px 2px;font-size:12.5px}
+  .dlrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .codebox{position:relative;margin-top:20px}
+  .codebox pre{margin:0;border:1px solid #e6e6e6;border-radius:8px;background:#fafafa;padding:14px;font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.6;overflow-x:auto;white-space:pre}
+  .codebox .btn{position:absolute;top:10px;right:10px}
+  footer{margin-top:32px;padding-top:16px;border-top:1px solid #e6e6e6;font-size:12px;color:#a19f9d;text-align:center}
+  @media (max-width:860px){
+    .wrap{padding:20px 16px 32px}
+    h1{font-size:26px}
+    .grid{grid-template-columns:1fr}
+    .preview-card{position:static;order:-1}
+    #preview{width:220px;height:220px}
+    .dlgrid{grid-template-columns:repeat(4,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>图标生成</h1>
+  <p class="sub">上传图片或输入文字，生成网站 favicon：多尺寸 PNG、favicon.ico，一键打包 ZIP。纯本地处理，不上传。</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="seg" id="modeSeg" aria-label="模式">
+        <button type="button" data-mode="text" class="on">文字图标</button>
+        <button type="button" data-mode="image">图片图标</button>
+      </div>
+
+      <div id="pane-text">
+        <label class="f" for="textInput">文字（1–4 个字效果最佳）</label>
+        <input type="text" id="textInput" value="印" maxlength="8" autocomplete="off" spellcheck="false">
+        <div class="row2">
+          <div>
+            <label class="f" for="fgColor">文字颜色</label>
+            <div class="colorrow">
+              <input type="color" id="fgColor" value="#ffffff">
+              <input type="text" id="fgHex" value="#FFFFFF" maxlength="7" spellcheck="false">
+            </div>
+          </div>
+          <div>
+            <label class="f" for="fontSel">字体</label>
+            <select id="fontSel">
+              <option value="sans" selected>无衬线（黑体）</option>
+              <option value="serif">衬线（宋体）</option>
+              <option value="rounded">圆体</option>
+            </select>
+          </div>
+        </div>
+        <label class="check" style="margin-top:12px"><input type="checkbox" id="boldCheck" checked> 粗体</label>
+      </div>
+
+      <div id="pane-image" hidden>
+        <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="上传图片">
+          <b>点击上传，或把图片拖到这里</b>
+          PNG / JPG / WebP / SVG，建议正方形、512px 以上
+        </div>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <p class="filemeta" id="fileMeta"></p>
+        <label class="f" for="zoomRange">缩放（裁切）</label>
+        <div class="flexline">
+          <input type="range" id="zoomRange" min="50" max="300" step="1" value="100">
+          <span class="rangeval" id="zoomVal">100%</span>
+        </div>
+        <p class="hint">在右侧预览上拖动可调整裁切位置；非正方形图片默认居中裁成正方形。</p>
+      </div>
+
+      <div class="err" id="errBox"></div>
+
+      <hr class="sep">
+      <h2>外观</h2>
+      <div class="row2">
+        <div>
+          <label class="f" for="bgColor">背景色</label>
+          <div class="colorrow">
+            <input type="color" id="bgColor" value="#0067b8">
+            <input type="text" id="bgHex" value="#0067B8" maxlength="7" spellcheck="false">
+          </div>
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="bgTransparent"> 透明背景</label>
+        </div>
+        <div>
+          <label class="f" for="shapeSel">形状</label>
+          <select id="shapeSel">
+            <option value="rounded" selected>圆角方形</option>
+            <option value="square">直角方形</option>
+            <option value="circle">圆形</option>
+          </select>
+        </div>
+      </div>
+      <label class="f" for="padRange">内边距</label>
+      <div class="flexline">
+        <input type="range" id="padRange" min="0" max="35" step="1" value="8">
+        <span class="rangeval" id="padVal">8%</span>
+      </div>
+      <p class="hint">小尺寸（16px）下细节会糊：文字越少、对比越强越好。导出前看一眼下方实际尺寸预览。</p>
+    </div>
+
+    <div class="card preview-card">
+      <h2>预览</h2>
+      <div class="canvasbox">
+        <canvas id="preview" width="512" height="512"></canvas>
+        <div class="placeholder" id="placeholder">上传图片后在此预览</div>
+      </div>
+      <div class="tabmock" aria-hidden="true">
+        <div class="tab"><img id="tabIcon" alt=""><span>我的网站</span></div>
+      </div>
+      <div class="sizes" id="sizePreview"></div>
+
+      <hr class="sep">
+      <h2>下载</h2>
+      <div class="dlgrid" id="dlGrid"></div>
+      <div class="dlrow">
+        <button type="button" class="btn" id="downloadIco">favicon.ico</button>
+        <button type="button" class="btn primary" id="downloadZip">全部打包 ZIP</button>
+      </div>
+      <p class="hint">ZIP 含全部 PNG、favicon.ico 与 HTML 引用代码（html-code.txt）。</p>
+    </div>
+  </div>
+
+  <div class="card codebox">
+    <h2>HTML 引用代码</h2>
+    <pre id="htmlCode"></pre>
+    <button type="button" class="btn sm" id="copyBtn">复制</button>
+    <p class="hint" style="margin-top:10px">把图标文件放到网站根目录，再把这段代码贴进页面 &lt;head&gt; 即可。</p>
+  </div>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var SIZES = [16, 32, 48, 64, 128, 180, 192, 512];
+  var ICO_SIZES = [16, 32, 48, 64, 128];
+  function fileName(size){
+    if (size === 180) return "apple-touch-icon.png";
+    if (size === 192) return "android-chrome-192x192.png";
+    if (size === 512) return "android-chrome-512x512.png";
+    return "favicon-" + size + "x" + size + ".png";
+  }
+  var HTML_CODE = [
+    '<link rel="icon" href="/favicon.ico" sizes="any">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+    '<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">',
+    '<link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png">'
+  ].join("\n");
+
+  var state = {
+    mode: "text",       // text | image
+    img: null,          // HTMLImageElement
+    imgName: "",
+    zoom: 1,            // 图片缩放倍率（相对 cover 填满）
+    offX: 0, offY: 0,   // 裁切偏移，-0.5..0.5（相对画布边长）
+    ready: false
+  };
+
+  var FONTS = {
+    sans: '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif',
+    serif: '"Songti SC","SimSun","STSong",serif',
+    rounded: '"Yuanti SC","YouYuan","Microsoft YaHei",sans-serif'
+  };
+
+  function showErr(msg){
+    var box = $("errBox");
+    box.textContent = msg || "";
+    box.style.display = msg ? "block" : "none";
+  }
+
+  /* ---------- 绘制主图（1024） ---------- */
+  function shapePath(ctx, size, shape){
+    ctx.beginPath();
+    if (shape === "circle") {
+      ctx.arc(size/2, size/2, size/2, 0, Math.PI*2);
+    } else if (shape === "rounded") {
+      var r = size * 0.18;
+      ctx.moveTo(r, 0);
+      ctx.arcTo(size, 0, size, size, r);
+      ctx.arcTo(size, size, 0, size, r);
+      ctx.arcTo(0, size, 0, 0, r);
+      ctx.arcTo(0, 0, size, 0, r);
+    } else {
+      ctx.rect(0, 0, size, size);
+    }
+    ctx.closePath();
+  }
+
+  function drawMaster(size){
+    var cv = document.createElement("canvas");
+    cv.width = size; cv.height = size;
+    var ctx = cv.getContext("2d");
+    var shape = $("shapeSel").value;
+    var pad = size * (parseInt($("padRange").value, 10) / 100);
+    var inner = size - pad * 2;
+
+    ctx.save();
+    shapePath(ctx, size, shape);
+    ctx.clip();
+    if (!$("bgTransparent").checked) {
+      ctx.fillStyle = $("bgColor").value;
+      ctx.fillRect(0, 0, size, size);
+    }
+
+    if (state.mode === "image" && state.img) {
+      var iw = state.img.naturalWidth || state.img.width;
+      var ih = state.img.naturalHeight || state.img.height;
+      // cover 填满内框，再乘用户缩放
+      var scale = Math.max(inner / iw, inner / ih) * state.zoom;
+      var w = iw * scale, h = ih * scale;
+      var x = (size - w) / 2 + state.offX * size;
+      var y = (size - h) / 2 + state.offY * size;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(state.img, x, y, w, h);
+    } else if (state.mode === "text") {
+      var text = $("textInput").value.trim();
+      if (text) {
+        var family = FONTS[$("fontSel").value] || FONTS.sans;
+        var weight = $("boldCheck").checked ? "700" : "400";
+        // 先按内框估字号，再实测收缩到放得下
+        var fontSize = inner * (text.length <= 1 ? 0.92 : text.length === 2 ? 0.72 : 0.6);
+        function setFont(fs){ ctx.font = weight + " " + fs + "px " + family; }
+        setFont(fontSize);
+        var tw = ctx.measureText(text).width;
+        if (tw > inner * 0.98) {
+          fontSize = fontSize * (inner * 0.98 / tw);
+          setFont(fontSize);
+        }
+        ctx.fillStyle = $("fgColor").value;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        // 中文字形视觉中心略偏上，微调
+        ctx.fillText(text, size/2, size/2 + fontSize * 0.03);
+      }
+    }
+    ctx.restore();
+    return cv;
+  }
+
+  /* 逐级减半缩放，保证小尺寸清晰 */
+  function scaledCanvas(master, size){
+    var cur = master;
+    while (cur.width > size * 2) {
+      var half = Math.max(size, Math.round(cur.width / 2));
+      var cv = document.createElement("canvas");
+      cv.width = half; cv.height = half;
+      var ctx = cv.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(cur, 0, 0, half, half);
+      cur = cv;
+    }
+    if (cur.width === size) return cur;
+    var out = document.createElement("canvas");
+    out.width = size; out.height = size;
+    var octx = out.getContext("2d");
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = "high";
+    octx.drawImage(cur, 0, 0, size, size);
+    return out;
+  }
+
+  function canvasPngBytes(canvas){
+    return new Promise(function(resolve, reject){
+      canvas.toBlob(function(blob){
+        if (!blob) { reject(new Error("PNG 生成失败")); return; }
+        blob.arrayBuffer().then(function(buf){ resolve(new Uint8Array(buf)); }, reject);
+      }, "image/png");
+    });
+  }
+
+  /* ---------- ICO 拼装（内嵌 PNG） ---------- */
+  function buildIco(pngList){
+    // pngList: [{size, bytes:Uint8Array}]
+    var count = pngList.length;
+    var headerSize = 6 + count * 16;
+    var total = headerSize;
+    pngList.forEach(function(p){ total += p.bytes.length; });
+    var buf = new ArrayBuffer(total);
+    var dv = new DataView(buf);
+    var u8 = new Uint8Array(buf);
+    dv.setUint16(0, 0, true);   // reserved
+    dv.setUint16(2, 1, true);   // type: 1 = icon
+    dv.setUint16(4, count, true);
+    var offset = headerSize;
+    pngList.forEach(function(p, i){
+      var e = 6 + i * 16;
+      u8[e] = p.size >= 256 ? 0 : p.size;       // width（256 记 0）
+      u8[e + 1] = p.size >= 256 ? 0 : p.size;   // height
+      u8[e + 2] = 0;                            // palette colors
+      u8[e + 3] = 0;                            // reserved
+      dv.setUint16(e + 4, 1, true);             // color planes
+      dv.setUint16(e + 6, 32, true);            // bits per pixel
+      dv.setUint32(e + 8, p.bytes.length, true);
+      dv.setUint32(e + 12, offset, true);
+      u8.set(p.bytes, offset);
+      offset += p.bytes.length;
+    });
+    return new Blob([buf], { type: "image/x-icon" });
+  }
+
+  function generatePngs(sizes){
+    var master = drawMaster(1024);
+    return Promise.all(sizes.map(function(size){
+      return canvasPngBytes(scaledCanvas(master, size)).then(function(bytes){
+        return { size: size, bytes: bytes, name: fileName(size) };
+      });
+    }));
+  }
+
+  function generateIco(){
+    return generatePngs(ICO_SIZES).then(function(list){ return buildIco(list); });
+  }
+
+  /* ---------- 预览 ---------- */
+  var previewUrls = [];
+  function render(){
+    var hasContent = state.mode === "text"
+      ? !!$("textInput").value.trim()
+      : !!state.img;
+    state.ready = hasContent;
+    var cv = $("preview"), ph = $("placeholder");
+    cv.style.display = hasContent ? "block" : "none";
+    ph.style.display = hasContent ? "none" : "block";
+    document.querySelectorAll("#dlGrid .btn, #downloadIco, #downloadZip").forEach(function(b){
+      b.disabled = !hasContent;
+    });
+    if (!hasContent) {
+      $("sizePreview").innerHTML = "";
+      $("tabIcon").removeAttribute("src");
+      return;
+    }
+    var master = drawMaster(512);
+    var pctx = cv.getContext("2d");
+    pctx.clearRect(0, 0, cv.width, cv.height);
+    pctx.drawImage(master, 0, 0);
+
+    // 实际尺寸预览 + 标签页模拟
+    previewUrls.forEach(function(u){ URL.revokeObjectURL(u); });
+    previewUrls = [];
+    var box = $("sizePreview");
+    box.innerHTML = "";
+    [16, 32, 48, 64, 128].forEach(function(size){
+      var fig = document.createElement("figure");
+      var img = document.createElement("img");
+      var url = scaledCanvas(master, size).toDataURL("image/png");
+      img.src = url;
+      img.width = size; img.height = size;
+      img.alt = size + "px 预览";
+      var cap = document.createElement("figcaption");
+      cap.textContent = size + "px";
+      fig.appendChild(img); fig.appendChild(cap);
+      box.appendChild(fig);
+      if (size === 32) $("tabIcon").src = url;
+    });
+  }
+
+  /* ---------- 下载 ---------- */
+  function download(blob, filename){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+
+  var dlGrid = $("dlGrid");
+  SIZES.forEach(function(size){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = size + "px";
+    btn.title = "下载 " + fileName(size);
+    btn.addEventListener("click", function(){
+      if (!state.ready) return;
+      generatePngs([size]).then(function(list){
+        download(new Blob([list[0].bytes], { type: "image/png" }), list[0].name);
+      }).catch(function(){ showErr("生成失败，请重试。"); });
+    });
+    dlGrid.appendChild(btn);
+  });
+
+  $("downloadIco").addEventListener("click", function(){
+    if (!state.ready) return;
+    generateIco().then(function(blob){
+      download(blob, "favicon.ico");
+    }).catch(function(){ showErr("ICO 生成失败，请重试。"); });
+  });
+
+  $("downloadZip").addEventListener("click", function(){
+    if (!state.ready) return;
+    if (!window.JSZip) { showErr("打包库加载失败，请检查网络后刷新。"); return; }
+    var btn = $("downloadZip");
+    btn.disabled = true;
+    btn.textContent = "打包中…";
+    Promise.all([generatePngs(SIZES), generateIco()]).then(function(res){
+      var zip = new JSZip();
+      res[0].forEach(function(p){ zip.file(p.name, p.bytes); });
+      zip.file("favicon.ico", res[1]);
+      zip.file("html-code.txt", HTML_CODE + "\n");
+      return zip.generateAsync({ type: "blob" });
+    }).then(function(blob){
+      download(blob, "favicon.zip");
+      btn.disabled = false;
+      btn.textContent = "全部打包 ZIP";
+    }).catch(function(){
+      btn.disabled = false;
+      btn.textContent = "全部打包 ZIP";
+      showErr("打包失败，请重试。");
+    });
+  });
+
+  /* ---------- 复制代码 ---------- */
+  $("htmlCode").textContent = HTML_CODE;
+  $("copyBtn").addEventListener("click", function(){
+    var btn = $("copyBtn");
+    function done(){
+      btn.textContent = "已复制 ✓";
+      setTimeout(function(){ btn.textContent = "复制"; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(HTML_CODE).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = HTML_CODE;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { /* 忽略 */ }
+      ta.remove();
+    }
+  });
+
+  /* ---------- 模式切换 ---------- */
+  $("modeSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-mode]");
+    if (!btn) return;
+    Array.prototype.forEach.call($("modeSeg").querySelectorAll("button"), function(b){
+      b.classList.toggle("on", b === btn);
+    });
+    state.mode = btn.getAttribute("data-mode");
+    $("pane-text").hidden = state.mode !== "text";
+    $("pane-image").hidden = state.mode !== "image";
+    showErr("");
+    render();
+  });
+
+  /* ---------- 图片上传 ---------- */
+  function loadFile(file){
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { showErr("请选择图片文件（PNG / JPG / WebP / SVG）。"); return; }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      state.img = img;
+      state.imgName = file.name;
+      state.zoom = 1; state.offX = 0; state.offY = 0;
+      $("zoomRange").value = 100; $("zoomVal").textContent = "100%";
+      var meta = $("fileMeta");
+      meta.textContent = file.name + " · " + (img.naturalWidth || img.width) + "×" + (img.naturalHeight || img.height);
+      meta.style.display = "block";
+      showErr("");
+      render();
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      showErr("图片读取失败，换一张试试。");
+    };
+    img.src = url;
+  }
+  var drop = $("dropZone");
+  drop.addEventListener("click", function(){ $("fileInput").click(); });
+  drop.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); }
+  });
+  $("fileInput").addEventListener("change", function(){
+    loadFile($("fileInput").files[0]);
+    $("fileInput").value = "";
+  });
+  ["dragenter", "dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    loadFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+  });
+  document.addEventListener("paste", function(e){
+    if (state.mode !== "image") return;
+    var items = (e.clipboardData || {}).items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (/^image\//.test(items[i].type)) { loadFile(items[i].getAsFile()); break; }
+    }
+  });
+
+  /* 预览拖动裁切 */
+  var drag = null;
+  $("preview").addEventListener("pointerdown", function(e){
+    if (state.mode !== "image" || !state.img) return;
+    drag = { x: e.clientX, y: e.clientY, offX: state.offX, offY: state.offY,
+             w: $("preview").getBoundingClientRect().width };
+    $("preview").setPointerCapture(e.pointerId);
+  });
+  $("preview").addEventListener("pointermove", function(e){
+    if (!drag) return;
+    var clamp = function(v){ return Math.max(-0.5, Math.min(0.5, v)); };
+    state.offX = clamp(drag.offX + (e.clientX - drag.x) / drag.w);
+    state.offY = clamp(drag.offY + (e.clientY - drag.y) / drag.w);
+    render();
+  });
+  ["pointerup", "pointercancel"].forEach(function(ev){
+    $("preview").addEventListener(ev, function(){ drag = null; });
+  });
+
+  /* ---------- 控件绑定 ---------- */
+  ["textInput", "fontSel", "boldCheck", "shapeSel", "bgTransparent"].forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+  function bindColor(colorId, hexId){
+    $(colorId).addEventListener("input", function(){
+      $(hexId).value = $(colorId).value.toUpperCase();
+      render();
+    });
+    $(hexId).addEventListener("input", function(){
+      var v = $(hexId).value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) { $(colorId).value = v; render(); }
+    });
+    $(hexId).addEventListener("change", function(){
+      $(hexId).value = $(colorId).value.toUpperCase();
+    });
+  }
+  bindColor("fgColor", "fgHex");
+  bindColor("bgColor", "bgHex");
+
+  $("padRange").addEventListener("input", function(){
+    $("padVal").textContent = $("padRange").value + "%";
+    render();
+  });
+  $("zoomRange").addEventListener("input", function(){
+    state.zoom = parseInt($("zoomRange").value, 10) / 100;
+    $("zoomVal").textContent = $("zoomRange").value + "%";
+    render();
+  });
+
+  // 供自动化验证 / 调试
+  window.__favicon = {
+    state: state, sizes: SIZES, icoSizes: ICO_SIZES,
+    fileName: fileName, htmlCode: HTML_CODE,
+    buildIco: buildIco, generatePngs: generatePngs, generateIco: generateIco,
+    drawMaster: drawMaster, render: render, loadFile: loadFile
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

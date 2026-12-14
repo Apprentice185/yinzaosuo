@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表格转换 · 印造所工具箱</title>
+<meta name="tool-name" content="表格转换">
+<meta name="tool-desc" content="粘贴 Excel 或 CSV 数据，互转 CSV、TSV、JSON、Markdown、HTML 表格，纯本地处理">
+<meta name="description" content="粘贴 Excel 或 CSV 数据，互转 CSV、TSV、JSON、Markdown、HTML 表格，纯本地处理">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230067b8'/%3E%3Cpath d='M7 7h18v18H7zM7 13h18M7 19h18M13 7v18M19 7v18' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:#fff;color:#201f1e;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 20px}
+  a{color:#0067b8;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .back{font-size:13px}
+  h1{font-size:34px;line-height:1.2;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .lede{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .card{border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.04);padding:20px 22px;margin:0 0 18px;background:#fff}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-size:19px;font-weight:600;margin:0}
+  .hint{color:#605e5c;font-size:13px;margin:10px 0 0}
+  button{font:inherit;cursor:pointer}
+  button:disabled{cursor:default;opacity:.45}
+  .btn{background:#0067b8;color:#fff;border:1px solid #0067b8;border-radius:4px;padding:7px 16px;font-size:14px;font-weight:600}
+  .btn:hover:not(:disabled){background:#005da6;border-color:#005da6}
+  .btn-ghost{background:#fff;color:#201f1e;border:1px solid #8a8886;border-radius:4px;padding:7px 14px;font-size:14px}
+  .btn-ghost:hover:not(:disabled){background:#f3f2f1}
+  .btn-sm{padding:5px 12px;font-size:13px}
+  .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+  textarea{width:100%;border:1px solid #8a8886;border-radius:4px;padding:10px 12px;font-family:ui-monospace,"Cascadia Mono",Consolas,"Microsoft YaHei UI",monospace;font-size:13.5px;line-height:1.55;color:#201f1e;background:#fff;outline:none;resize:vertical}
+  textarea:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  textarea::placeholder{color:#a19f9d}
+  #input{height:168px}
+  #input.drag{border-color:#0067b8;box-shadow:0 0 0 2px #c7e0f4;background:#f3f9fd}
+  #output{height:228px;background:#faf9f8}
+  .row-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .seg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .seg .seg-label{font-size:13px;color:#605e5c;margin-right:2px}
+  .seg button{background:#fff;border:1px solid #c8c6c4;border-radius:4px;padding:6px 13px;font-size:14px;color:#201f1e}
+  .seg button:hover{border-color:#0067b8;color:#0067b8}
+  .seg button.on{background:#0067b8;border-color:#0067b8;color:#fff;font-weight:600}
+  .stats{font-size:13px;color:#605e5c;font-variant-numeric:tabular-nums}
+  .stats b{color:#201f1e;font-weight:600}
+  /* 处理工具栏 */
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .toolbar .sep{width:1px;height:22px;background:#e6e6e6;margin:0 2px}
+  .check{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;user-select:none}
+  .check input{width:16px;height:16px;accent-color:#0067b8;margin:0;cursor:pointer}
+  select{height:32px;border:1px solid #8a8886;border-radius:4px;padding:0 8px;font:inherit;font-size:14px;color:#201f1e;background:#fff;outline:none;max-width:220px}
+  select:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  .sort-label{font-size:13px;color:#605e5c}
+  /* 预览表 */
+  .table-scroll{overflow:auto;max-height:460px;border:1px solid #e6e6e6;border-radius:8px}
+  table.preview{border-collapse:collapse;font-size:14px;min-width:100%}
+  table.preview th,table.preview td{border-right:1px solid #e6e6e6;border-bottom:1px solid #e6e6e6;padding:6px 10px;text-align:left;vertical-align:top;max-width:300px;word-break:break-word;white-space:pre-wrap}
+  table.preview th:last-child,table.preview td:last-child{border-right:none}
+  table.preview thead th{position:sticky;top:0;background:#faf9f8;font-size:12px;color:#605e5c;font-weight:600;text-align:center;cursor:pointer;user-select:none;white-space:nowrap;z-index:1}
+  table.preview thead th:hover{color:#0067b8;background:#f3f9fd}
+  table.preview thead th .arrow{color:#0067b8}
+  table.preview td.rownum,table.preview th.rownum{background:#faf9f8;color:#a19f9d;font-size:12px;text-align:right;white-space:nowrap;width:1%;cursor:default;font-variant-numeric:tabular-nums}
+  table.preview td.rownum:hover{color:#a19f9d;background:#faf9f8}
+  table.preview tr.is-header td{font-weight:600;background:#f3f2f1}
+  table.preview tr.is-header td.rownum{background:#f3f2f1}
+  table.preview td[contenteditable]{outline:none}
+  table.preview td[contenteditable]:focus{background:#f3f9fd;box-shadow:inset 0 0 0 2px #0067b8}
+  .empty-note{color:#a19f9d;font-size:14px;text-align:center;padding:34px 16px;border:1px dashed #e6e6e6;border-radius:8px}
+  .status{font-size:13px;color:#605e5c;margin-top:10px;min-height:19px}
+  .status.ok{color:#107c10}
+  footer{text-align:center;color:#605e5c;font-size:12px;padding:10px 0 18px}
+  @media (max-width:560px){
+    .wrap{padding:20px 16px 14px}
+    h1{font-size:28px}
+    .card{padding:16px}
+    .seg button{padding:6px 10px;font-size:13px}
+    select{max-width:150px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>表格转换</h1>
+  <p class="lede">从 Excel 复制粘贴，或上传 CSV 文件，一键转成 CSV、JSON、Markdown、HTML 表格。</p>
+
+  <!-- 1 输入 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>输入数据</h2>
+      <div class="head-actions">
+        <button type="button" class="btn-ghost btn-sm" id="btn-upload">上传 CSV 文件</button>
+        <button type="button" class="btn-ghost btn-sm" id="btn-sample">示例</button>
+        <button type="button" class="btn-ghost btn-sm" id="btn-clear">清空</button>
+        <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+      </div>
+    </div>
+    <textarea id="input" spellcheck="false" placeholder="在此粘贴 Excel / WPS 表格内容，或 CSV、TSV 文本；也可以把 CSV 文件拖进来。&#10;&#10;产品,规格,数量&#10;KT板,120×240cm,600&#10;PVC喷绘布,520克,35"></textarea>
+    <div class="row-line">
+      <div class="seg" id="delim-seg">
+        <span class="seg-label">分隔符</span>
+        <button type="button" data-delim="auto" class="on">自动识别</button>
+        <button type="button" data-delim=",">逗号</button>
+        <button type="button" data-delim="tab">制表符</button>
+        <button type="button" data-delim=";">分号</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+
+  <!-- 2 预览与处理 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>预览与处理</h2>
+      <label class="check"><input type="checkbox" id="header-on" checked>首行作表头</label>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn-ghost btn-sm" id="btn-dedupe">去重行</button>
+      <button type="button" class="btn-ghost btn-sm" id="btn-drop-empty-rows">删除空行</button>
+      <button type="button" class="btn-ghost btn-sm" id="btn-drop-empty-cols">删除空列</button>
+      <button type="button" class="btn-ghost btn-sm" id="btn-trim">修剪空格</button>
+      <button type="button" class="btn-ghost btn-sm" id="btn-transpose">转置</button>
+      <span class="sep"></span>
+      <span class="sort-label">按列排序</span>
+      <select id="sort-col" aria-label="排序列"></select>
+      <button type="button" class="btn-ghost btn-sm" id="btn-sort-asc">升序 ↑</button>
+      <button type="button" class="btn-ghost btn-sm" id="btn-sort-desc">降序 ↓</button>
+    </div>
+    <div id="preview-wrap"></div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </section>
+
+  <!-- 3 输出 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>转换输出</h2>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-copy">复制</button>
+        <button type="button" class="btn-ghost" id="btn-download">下载</button>
+      </div>
+    </div>
+    <div class="row-line" style="margin:0 0 12px">
+      <div class="seg" id="fmt-seg">
+        <button type="button" data-fmt="csv" class="on">CSV</button>
+        <button type="button" data-fmt="tsv">TSV</button>
+        <button type="button" data-fmt="json-obj">JSON 对象</button>
+        <button type="button" data-fmt="json-arr">JSON 数组</button>
+        <button type="button" data-fmt="md">Markdown</button>
+        <button type="button" data-fmt="html">HTML</button>
+      </div>
+      <label class="check" id="json-num-wrap" hidden><input type="checkbox" id="json-num">JSON 数字转数值</label>
+    </div>
+    <textarea id="output" readonly spellcheck="false" placeholder="转换结果会出现在这里"></textarea>
+    <p class="hint" id="fmt-hint"></p>
+  </section>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- 解析 ---------- */
+// 分隔文本状态机解析：正确处理引号内分隔符/换行、"" 转义、CRLF、BOM
+function parseDelimited(text, delim){
+  text = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+  var rows = [], row = [], field = '', inQ = false, fieldStart = true;
+  var i = 0, n = text.length;
+  function endField(){ row.push(field); field = ''; fieldStart = true; }
+  function endRow(){ endField(); rows.push(row); row = []; }
+  while (i < n){
+    var c = text[i];
+    if (inQ){
+      if (c === '"'){
+        if (text[i + 1] === '"'){ field += '"'; i += 2; }
+        else { inQ = false; i++; }
+      } else { field += c; i++; }
+    } else if (c === '"' && fieldStart){
+      inQ = true; fieldStart = false; i++;
+    } else if (c === delim){
+      endField(); i++;
+    } else if (c === '\r'){
+      if (text[i + 1] === '\n') i++;
+      endRow(); i++;
+    } else if (c === '\n'){
+      endRow(); i++;
+    } else {
+      field += c; fieldStart = false; i++;
+    }
+  }
+  if (field !== '' || row.length > 0 || !fieldStart) endRow();
+  return rows;
+}
+
+function normalize(rows){
+  var cols = 0, i;
+  for (i = 0; i < rows.length; i++) cols = Math.max(cols, rows[i].length);
+  for (i = 0; i < rows.length; i++)
+    while (rows[i].length < cols) rows[i].push('');
+  return rows;
+}
+
+// 三种候选分隔符各解析一遍打分：众数列数 × 该列数行占比；平局优先制表符（Excel 粘贴）
+function detectDelimiter(text){
+  var sample = text.length > 60000 ? text.slice(0, 60000) : text;
+  var cands = ['\t', ',', ';'], best = ',', bestScore = 0;
+  for (var k = 0; k < cands.length; k++){
+    var rows = parseDelimited(sample, cands[k]);
+    var counts = {}, modal = 1, modalN = 0, total = 0;
+    for (var i = 0; i < rows.length; i++){
+      if (rows[i].length === 1 && rows[i][0] === '') continue; // 跳过空行
+      total++;
+      var c = rows[i].length;
+      counts[c] = (counts[c] || 0) + 1;
+      if (counts[c] > modalN){ modalN = counts[c]; modal = c; }
+    }
+    if (!total || modal < 2) continue;
+    var score = modal * (modalN / total);
+    if (score > bestScore){ bestScore = score; best = cands[k]; }
+  }
+  return best;
+}
+
+/* ---------- 输出生成 ---------- */
+function quoteCell(v, delim){
+  v = String(v);
+  if (v.indexOf(delim) >= 0 || v.indexOf('"') >= 0 || v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0)
+    return '"' + v.replace(/"/g, '""') + '"';
+  return v;
+}
+function toDelimited(rows, delim){
+  return rows.map(function(r){
+    return r.map(function(v){ return quoteCell(v, delim); }).join(delim);
+  }).join('\n');
+}
+function headerKeys(rows, headerOn){
+  var cols = rows.length ? rows[0].length : 0, keys = [], seen = {};
+  for (var j = 0; j < cols; j++){
+    var k = headerOn ? String(rows[0][j]).trim() : '';
+    if (!k) k = 'col' + (j + 1);
+    if (seen[k]){ var s = 2; while (seen[k + '_' + s]) s++; k = k + '_' + s; }
+    seen[k] = 1; keys.push(k);
+  }
+  return keys;
+}
+var NUM_RE = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+function jsonVal(v, numOn){
+  if (numOn && NUM_RE.test(String(v).trim())) return Number(v);
+  return v;
+}
+function toJsonObj(rows, headerOn, numOn){
+  var keys = headerKeys(rows, headerOn);
+  var body = headerOn ? rows.slice(1) : rows;
+  var arr = body.map(function(r){
+    var o = {};
+    keys.forEach(function(k, j){ o[k] = jsonVal(r[j], numOn); });
+    return o;
+  });
+  return JSON.stringify(arr, null, 2);
+}
+function toJsonArr(rows, numOn){
+  var arr = rows.map(function(r){
+    return r.map(function(v){ return jsonVal(v, numOn); });
+  });
+  return JSON.stringify(arr, null, 2);
+}
+function mdCell(v){
+  return String(v).replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>');
+}
+function toMarkdown(rows, headerOn){
+  if (!rows.length) return '';
+  var head = headerOn ? rows[0] : headerKeys(rows, false);
+  var body = headerOn ? rows.slice(1) : rows;
+  var lines = [];
+  lines.push('| ' + head.map(mdCell).join(' | ') + ' |');
+  lines.push('| ' + head.map(function(){ return '---'; }).join(' | ') + ' |');
+  body.forEach(function(r){ lines.push('| ' + r.map(mdCell).join(' | ') + ' |'); });
+  return lines.join('\n');
+}
+function escHtml(v){
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function toHtml(rows, headerOn){
+  if (!rows.length) return '';
+  var lines = ['<table>'];
+  var body = rows;
+  if (headerOn){
+    lines.push('  <thead>');
+    lines.push('    <tr>' + rows[0].map(function(v){ return '<th>' + escHtml(v) + '</th>'; }).join('') + '</tr>');
+    lines.push('  </thead>');
+    body = rows.slice(1);
+  }
+  lines.push('  <tbody>');
+  body.forEach(function(r){
+    lines.push('    <tr>' + r.map(function(v){ return '<td>' + escHtml(v) + '</td>'; }).join('') + '</tr>');
+  });
+  lines.push('  </tbody>');
+  lines.push('</table>');
+  return lines.join('\n');
+}
+
+/* ---------- 状态与 DOM ---------- */
+var $ = function(id){ return document.getElementById(id); };
+var inputEl = $('input'), outputEl = $('output'), statsEl = $('stats'),
+    statusEl = $('status'), previewWrap = $('preview-wrap'),
+    headerEl = $('header-on'), sortColEl = $('sort-col'),
+    jsonNumEl = $('json-num'), jsonNumWrap = $('json-num-wrap'),
+    fmtHintEl = $('fmt-hint');
+
+var rows = [];            // 当前数据（已补齐列数）
+var delimSetting = 'auto';
+var detectedDelim = ',';
+var fmt = 'csv';
+var sortState = { col: -1, dir: 0 }; // dir: 1 升序 -1 降序
+var PREVIEW_LIMIT = 500;
+
+var DELIM_NAMES = { ',': '逗号', '\t': '制表符', ';': '分号' };
+var FMT_META = {
+  'csv':      { ext: 'csv',  mime: 'text/csv;charset=utf-8',        hint: '标准 CSV，引号内逗号与换行已正确转义；下载文件带 BOM，Excel 打开中文不乱码。' },
+  'tsv':      { ext: 'tsv',  mime: 'text/tab-separated-values;charset=utf-8', hint: '制表符分隔，复制后可直接粘贴回 Excel / WPS。' },
+  'json-obj': { ext: 'json', mime: 'application/json;charset=utf-8', hint: '对象数组：首行作键名（关掉「首行作表头」则用 col1、col2…）。' },
+  'json-arr': { ext: 'json', mime: 'application/json;charset=utf-8', hint: '二维数组：包含全部行（含表头行）。' },
+  'md':       { ext: 'md',   mime: 'text/markdown;charset=utf-8',   hint: 'Markdown 表格，可粘贴到文档、笔记与代码仓库。' },
+  'html':     { ext: 'html', mime: 'text/html;charset=utf-8',       hint: 'HTML 表格代码，特殊字符已转义，可直接嵌入网页。' }
+};
+
+function colLetter(j){
+  var s = '';
+  j++;
+  while (j > 0){ var m = (j - 1) % 26; s = String.fromCharCode(65 + m) + s; j = Math.floor((j - 1) / 26); }
+  return s;
+}
+function setStatus(msg, ok){
+  statusEl.textContent = msg || '';
+  statusEl.className = 'status' + (ok ? ' ok' : '');
+}
+function hasData(){ return rows.length > 0 && rows[0].length > 0; }
+
+function parseInput(){
+  var text = inputEl.value;
+  if (!text.trim()){ rows = []; detectedDelim = ','; sortState = { col: -1, dir: 0 }; refresh(); return; }
+  var delim = delimSetting === 'auto' ? detectDelimiter(text) : (delimSetting === 'tab' ? '\t' : delimSetting);
+  detectedDelim = delim;
+  rows = normalize(parseDelimited(text, delim));
+  sortState = { col: -1, dir: 0 };
+  refresh();
+}
+
+function refresh(){
+  renderStats();
+  renderPreview();
+  renderSortOptions();
+  renderOutput();
+  var dis = !hasData();
+  ['btn-dedupe','btn-drop-empty-rows','btn-drop-empty-cols','btn-trim','btn-transpose',
+   'btn-sort-asc','btn-sort-desc','btn-copy','btn-download'].forEach(function(id){ $(id).disabled = dis; });
+  sortColEl.disabled = dis;
+}
+
+function renderStats(){
+  if (!hasData()){ statsEl.textContent = ''; return; }
+  var r = rows.length, c = rows[0].length;
+  var txt = '<b>' + r + '</b> 行 × <b>' + c + '</b> 列';
+  if (headerEl.checked && r > 0) txt += '（含表头，数据 ' + Math.max(0, r - 1) + ' 行）';
+  if (inputEl.value.trim())
+    txt += ' · 分隔符：' + DELIM_NAMES[detectedDelim] + (delimSetting === 'auto' ? '（自动识别）' : '');
+  statsEl.innerHTML = txt;
+}
+
+function renderPreview(){
+  if (!hasData()){
+    previewWrap.innerHTML = '<div class="empty-note">粘贴或上传数据后，在此预览；单元格可直接点击编辑，列字母可点击排序</div>';
+    return;
+  }
+  var cols = rows[0].length;
+  var show = Math.min(rows.length, PREVIEW_LIMIT);
+  var html = '<div class="table-scroll"><table class="preview"><thead><tr><th class="rownum">#</th>';
+  for (var j = 0; j < cols; j++){
+    var arrow = sortState.col === j && sortState.dir
+      ? ' <span class="arrow">' + (sortState.dir > 0 ? '↑' : '↓') + '</span>' : '';
+    html += '<th data-col="' + j + '" title="点击按此列排序">' + colLetter(j) + arrow + '</th>';
+  }
+  html += '</tr></thead><tbody>';
+  for (var i = 0; i < show; i++){
+    html += '<tr' + (headerEl.checked && i === 0 ? ' class="is-header"' : '') + '>'
+      + '<td class="rownum">' + (i + 1) + '</td>';
+    for (var k = 0; k < cols; k++)
+      html += '<td contenteditable="true" spellcheck="false" data-r="' + i + '" data-c="' + k + '">'
+        + escHtml(rows[i][k]) + '</td>';
+    html += '</tr>';
+  }
+  html += '</tbody></table></div>';
+  if (rows.length > show)
+    html += '<p class="hint">数据较多，预览仅显示前 ' + show + ' 行；转换输出包含全部 ' + rows.length + ' 行。</p>';
+  previewWrap.innerHTML = html;
+}
+
+function renderSortOptions(){
+  var prev = sortColEl.value;
+  sortColEl.innerHTML = '';
+  if (!hasData()) return;
+  for (var j = 0; j < rows[0].length; j++){
+    var name = headerEl.checked ? String(rows[0][j]).trim() : '';
+    var opt = document.createElement('option');
+    opt.value = j;
+    opt.textContent = colLetter(j) + (name ? ' · ' + name : '');
+    sortColEl.appendChild(opt);
+  }
+  if (prev !== '' && +prev < rows[0].length) sortColEl.value = prev;
+}
+
+function currentOutput(){
+  if (!hasData()) return '';
+  var headerOn = headerEl.checked, numOn = jsonNumEl.checked;
+  switch (fmt){
+    case 'csv': return toDelimited(rows, ',');
+    case 'tsv': return toDelimited(rows, '\t');
+    case 'json-obj': return toJsonObj(rows, headerOn, numOn);
+    case 'json-arr': return toJsonArr(rows, numOn);
+    case 'md': return toMarkdown(rows, headerOn);
+    case 'html': return toHtml(rows, headerOn);
+  }
+  return '';
+}
+function renderOutput(){
+  outputEl.value = currentOutput();
+  fmtHintEl.textContent = FMT_META[fmt].hint;
+  jsonNumWrap.hidden = !(fmt === 'json-obj' || fmt === 'json-arr');
+}
+
+/* ---------- 数据处理 ---------- */
+function bodyStart(){ return headerEl.checked && rows.length ? 1 : 0; }
+
+function dedupe(){
+  var start = bodyStart(), seen = {}, out = rows.slice(0, start), removed = 0;
+  for (var i = start; i < rows.length; i++){
+    var key = rows[i].join('\u0001');
+    if (seen[key]){ removed++; continue; }
+    seen[key] = 1; out.push(rows[i]);
+  }
+  rows = out; refresh();
+  setStatus(removed ? '已去重，删除 ' + removed + ' 行重复数据。' : '没有重复行。', removed > 0);
+}
+function dropEmptyRows(){
+  var start = bodyStart(), before = rows.length;
+  rows = rows.filter(function(r, i){
+    if (i < start) return true;
+    return r.some(function(v){ return String(v).trim() !== ''; });
+  });
+  refresh();
+  var removed = before - rows.length;
+  setStatus(removed ? '已删除 ' + removed + ' 个空行。' : '没有空行。', removed > 0);
+}
+function dropEmptyCols(){
+  if (!hasData()) return;
+  var cols = rows[0].length, keep = [];
+  for (var j = 0; j < cols; j++){
+    var allEmpty = rows.every(function(r){ return String(r[j]).trim() === ''; });
+    if (!allEmpty) keep.push(j);
+  }
+  var removed = cols - keep.length;
+  if (removed && keep.length)
+    rows = rows.map(function(r){ return keep.map(function(j){ return r[j]; }); });
+  sortState = { col: -1, dir: 0 };
+  refresh();
+  setStatus(removed ? '已删除 ' + removed + ' 个空列。' : '没有空列。', removed > 0);
+}
+function trimCells(){
+  var changed = 0;
+  rows = rows.map(function(r){
+    return r.map(function(v){
+      var t = String(v).trim();
+      if (t !== v) changed++;
+      return t;
+    });
+  });
+  refresh();
+  setStatus(changed ? '已修剪 ' + changed + ' 个单元格的首尾空格。' : '没有需要修剪的空格。', changed > 0);
+}
+function transpose(){
+  if (!hasData()) return;
+  var cols = rows[0].length, out = [];
+  for (var j = 0; j < cols; j++){
+    var r = [];
+    for (var i = 0; i < rows.length; i++) r.push(rows[i][j]);
+    out.push(r);
+  }
+  rows = out; sortState = { col: -1, dir: 0 };
+  refresh();
+  setStatus('已转置：' + rows.length + ' 行 × ' + (rows[0] ? rows[0].length : 0) + ' 列。', true);
+}
+function compareVals(a, b){
+  var na = Number(a), nb = Number(b);
+  if (String(a).trim() !== '' && String(b).trim() !== '' && isFinite(na) && isFinite(nb))
+    return na - nb;
+  return String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true });
+}
+function sortBy(col, dir){
+  if (!hasData() || col < 0 || col >= rows[0].length) return;
+  var start = bodyStart();
+  var head = rows.slice(0, start), body = rows.slice(start);
+  body.sort(function(r1, r2){
+    var a = r1[col], b = r2[col];
+    var ae = String(a).trim() === '', be = String(b).trim() === '';
+    if (ae && be) return 0;
+    if (ae) return 1;            // 空值始终排最后
+    if (be) return -1;
+    return dir * compareVals(a, b);
+  });
+  rows = head.concat(body);
+  sortState = { col: col, dir: dir };
+  sortColEl.value = col;
+  refresh();
+  var name = headerEl.checked ? String(rows[0][col]).trim() : '';
+  setStatus('已按 ' + colLetter(col) + (name ? '「' + name + '」' : '') + ' 列' + (dir > 0 ? '升序' : '降序') + '排序。', true);
+}
+
+/* ---------- 事件 ---------- */
+inputEl.addEventListener('input', parseInput);
+
+$('delim-seg').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-delim]');
+  if (!btn) return;
+  delimSetting = btn.getAttribute('data-delim');
+  this.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+  parseInput();
+});
+$('fmt-seg').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-fmt]');
+  if (!btn) return;
+  fmt = btn.getAttribute('data-fmt');
+  this.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+  renderOutput();
+});
+headerEl.addEventListener('change', function(){ refresh(); });
+jsonNumEl.addEventListener('change', renderOutput);
+
+$('btn-dedupe').addEventListener('click', dedupe);
+$('btn-drop-empty-rows').addEventListener('click', dropEmptyRows);
+$('btn-drop-empty-cols').addEventListener('click', dropEmptyCols);
+$('btn-trim').addEventListener('click', trimCells);
+$('btn-transpose').addEventListener('click', transpose);
+$('btn-sort-asc').addEventListener('click', function(){ sortBy(+sortColEl.value, 1); });
+$('btn-sort-desc').addEventListener('click', function(){ sortBy(+sortColEl.value, -1); });
+
+// 预览：点列字母排序；单元格编辑同步数据
+previewWrap.addEventListener('click', function(e){
+  var th = e.target.closest('th[data-col]');
+  if (!th) return;
+  var col = +th.getAttribute('data-col');
+  var dir = (sortState.col === col && sortState.dir === 1) ? -1 : 1;
+  sortBy(col, dir);
+});
+previewWrap.addEventListener('input', function(e){
+  var td = e.target.closest('td[data-r]');
+  if (!td) return;
+  rows[+td.getAttribute('data-r')][+td.getAttribute('data-c')] = td.textContent;
+  renderStats(); renderOutput();
+});
+previewWrap.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && e.target.closest('td[data-r]')){
+    e.preventDefault(); e.target.blur();
+  }
+});
+previewWrap.addEventListener('paste', function(e){
+  if (!e.target.closest('td[data-r]')) return;
+  e.preventDefault();
+  var text = (e.clipboardData || window.clipboardData).getData('text');
+  document.execCommand('insertText', false, text.replace(/\r\n|\r|\n/g, ' '));
+});
+
+// 上传 / 拖放（UTF-8 优先，乱码多则按 GBK 解码，兼容中文 Excel 导出的 CSV）
+function readFile(file){
+  if (!file) return;
+  file.arrayBuffer().then(function(buf){
+    var utf8 = new TextDecoder('utf-8').decode(buf);
+    var bad = (utf8.match(/\uFFFD/g) || []).length;
+    var text = utf8;
+    if (bad > 0){
+      try {
+        var gbk = new TextDecoder('gbk').decode(buf);
+        if ((gbk.match(/\uFFFD/g) || []).length < bad) text = gbk;
+      } catch (err) { /* 浏览器不支持 gbk 时保留 utf-8 结果 */ }
+    }
+    inputEl.value = text;
+    parseInput();
+    setStatus('已载入文件「' + file.name + '」。', true);
+  }).catch(function(){ setStatus('文件读取失败，请重试。'); });
+}
+$('btn-upload').addEventListener('click', function(){ $('file').click(); });
+$('file').addEventListener('change', function(){
+  readFile(this.files[0]);
+  this.value = '';
+});
+['dragenter', 'dragover'].forEach(function(ev){
+  inputEl.addEventListener(ev, function(e){ e.preventDefault(); inputEl.classList.add('drag'); });
+});
+['dragleave', 'drop'].forEach(function(ev){
+  inputEl.addEventListener(ev, function(e){ e.preventDefault(); inputEl.classList.remove('drag'); });
+});
+inputEl.addEventListener('drop', function(e){
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) readFile(f);
+  else if (e.dataTransfer){
+    var t = e.dataTransfer.getData('text');
+    if (t){ inputEl.value = t; parseInput(); }
+  }
+});
+
+$('btn-sample').addEventListener('click', function(){
+  inputEl.value = '产品\t规格\t数量\t备注\n'
+    + 'KT板\t120×240cm\t600\t整板不裁切\n'
+    + 'PVC喷绘布\t520克\t35\t"户外, 防水"\n'
+    + '背胶\t户外写真\t120\t\n'
+    + 'KT板\t120×240cm\t600\t整板不裁切';
+  parseInput();
+  setStatus('已载入示例（含一行重复数据，可试「去重行」）。', true);
+});
+$('btn-clear').addEventListener('click', function(){
+  inputEl.value = '';
+  parseInput();
+  setStatus('');
+  inputEl.focus();
+});
+
+// 复制 / 下载
+$('btn-copy').addEventListener('click', function(){
+  var text = outputEl.value, btn = this;
+  if (!text) return;
+  function done(){
+    var old = btn.textContent;
+    btn.textContent = '已复制 ✓';
+    setTimeout(function(){ btn.textContent = old; }, 1400);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    outputEl.select();
+    try { document.execCommand('copy'); done(); }
+    catch (err) { setStatus('复制失败，请手动选中输出文本复制。'); }
+  }
+});
+$('btn-download').addEventListener('click', function(){
+  var text = outputEl.value;
+  if (!text) return;
+  var meta = FMT_META[fmt];
+  var content = fmt === 'csv' ? '\uFEFF' + text : text; // BOM 防 Excel 中文乱码
+  var blob = new Blob([content], { type: meta.mime });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'table.' + meta.ext;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  setStatus('已下载 table.' + meta.ext + '。', true);
+});
+
+refresh();
+
+// 供自动化验证调用
+window.__tableTool = {
+  parseDelimited: parseDelimited,
+  detectDelimiter: detectDelimiter,
+  getRows: function(){ return rows; },
+  getOutput: function(){ return outputEl.value; },
+  setInput: function(t){ inputEl.value = t; parseInput(); },
+  setFormat: function(f){
+    fmt = f;
+    document.querySelectorAll('#fmt-seg button').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-fmt') === f);
+    });
+    renderOutput();
+  }
+};
+})();
+</script>
+</body>
+</html>

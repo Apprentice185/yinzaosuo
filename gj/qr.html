@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二维码生成 - 印造所工具箱</title>
+<meta name="tool-name" content="二维码生成">
+<meta name="tool-desc" content="生成文本、WiFi、名片二维码，可加 Logo，下载 PNG / SVG，支持批量打包 ZIP">
+<meta name="description" content="生成文本、WiFi、名片二维码，可加 Logo，下载 PNG / SVG，支持批量打包 ZIP">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
+    background:#fff;color:#201f1e;font-size:14px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 40px}
+  .back{font-size:13px;color:#0067b8;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  h1{font-size:32px;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .sub{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+  .card{border:1px solid #e6e6e6;border-radius:12px;padding:20px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.05);background:#fff}
+  .card h2{font-size:15px;font-weight:600;margin:0 0 14px}
+  .seg{display:flex;border:1px solid #e6e6e6;border-radius:8px;overflow:hidden;margin-bottom:16px}
+  .seg button{flex:1;border:0;background:#fff;padding:8px 4px;font:inherit;font-size:13px;color:#605e5c;cursor:pointer}
+  .seg button+button{border-left:1px solid #e6e6e6}
+  .seg button.on{background:#0067b8;color:#fff;font-weight:600}
+  .seg.small button{padding:6px 4px;font-size:12.5px}
+  label.f{display:block;font-size:12.5px;color:#605e5c;margin:12px 0 5px}
+  label.f:first-of-type{margin-top:0}
+  input[type=text],input[type=password],input[type=email],input[type=tel],input[type=number],textarea,select{
+    width:100%;border:1px solid #d2d0ce;border-radius:6px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#201f1e;outline:none;
+  }
+  textarea{resize:vertical;min-height:84px}
+  input:focus,textarea:focus,select:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  input:disabled{background:#f3f2f1;color:#a19f9d}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .hint{font-size:12px;color:#a19f9d;margin-top:5px}
+  .warn{font-size:12.5px;color:#9d5d00;background:#fff8e6;border:1px solid #f3e2b3;border-radius:6px;padding:7px 10px;margin-top:10px;display:none}
+  .err{font-size:12.5px;color:#a4262c;background:#fdf3f4;border:1px solid #f3c2c6;border-radius:6px;padding:7px 10px;margin-top:10px;display:none}
+  hr.sep{border:0;border-top:1px solid #e6e6e6;margin:18px 0}
+  .colorrow{display:flex;align-items:center;gap:8px}
+  .colorrow input[type=color]{width:38px;height:34px;border:1px solid #d2d0ce;border-radius:6px;padding:2px;background:#fff;cursor:pointer;flex:none}
+  .colorrow input[type=text]{flex:1;min-width:0;font-family:Consolas,monospace;font-size:13px;text-transform:uppercase}
+  .check{display:flex;align-items:center;gap:6px;font-size:13px;color:#201f1e;cursor:pointer;white-space:nowrap}
+  .check input{accent-color:#0067b8;width:15px;height:15px;margin:0}
+  input[type=range]{width:100%;accent-color:#0067b8;margin:6px 0 2px}
+  .rangeval{font-size:12.5px;color:#605e5c;white-space:nowrap}
+  .flexline{display:flex;align-items:center;gap:10px}
+  .flexline input[type=range]{flex:1}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:1px solid #d2d0ce;background:#fff;color:#201f1e;border-radius:6px;
+    padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;
+  }
+  .btn:hover{background:#f3f2f1}
+  .btn.primary{background:#0067b8;border-color:#0067b8;color:#fff;font-weight:600}
+  .btn.primary:hover{background:#005da6}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.block{width:100%}
+  .btn.sm{padding:5px 12px;font-size:13px}
+  .logoctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .logoctl img{width:40px;height:40px;object-fit:contain;border:1px solid #e6e6e6;border-radius:6px;display:none;background:#fff}
+  .preview-card{position:sticky;top:20px;text-align:center}
+  .canvasbox{
+    border:1px solid #e6e6e6;border-radius:8px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:320px;
+    background:repeating-conic-gradient(#f3f2f1 0% 25%,#fff 0% 50%) 0 0/20px 20px;
+  }
+  #previewCanvas{width:288px;height:288px;max-width:100%;image-rendering:pixelated;display:block}
+  .placeholder{color:#a19f9d;font-size:13px;padding:40px 10px;display:none}
+  .meta{font-size:12px;color:#a19f9d;margin:10px 0 0;min-height:18px;word-break:break-all}
+  .dlrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .batchgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;max-height:460px;overflow:auto;text-align:center}
+  .batchgrid figure{margin:0;border:1px solid #e6e6e6;border-radius:8px;padding:8px 6px 6px;background:#fff}
+  .batchgrid canvas{width:88px;height:88px;image-rendering:pixelated;display:block;margin:0 auto}
+  .batchgrid figcaption{font-size:11px;color:#605e5c;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .batchgrid .bad{color:#a4262c;font-size:11px;padding:28px 2px}
+  footer{margin-top:32px;padding-top:16px;border-top:1px solid #e6e6e6;font-size:12px;color:#a19f9d;text-align:center}
+  @media (max-width:820px){
+    .wrap{padding:20px 16px 32px}
+    h1{font-size:26px}
+    .grid{grid-template-columns:1fr}
+    .preview-card{position:static;order:-1}
+    .canvasbox{min-height:0}
+    #previewCanvas{width:240px;height:240px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>二维码生成</h1>
+  <p class="sub">文本、WiFi、名片二维码，可加 Logo，下载高清 PNG / SVG，支持批量打包。纯本地处理，不上传。</p>
+
+  <div class="grid">
+    <!-- 左：设置 -->
+    <div class="card">
+      <div class="seg" id="modeSeg" role="tablist" aria-label="模式">
+        <button type="button" data-mode="single" class="on">单个生成</button>
+        <button type="button" data-mode="batch">批量生成</button>
+      </div>
+
+      <div id="singlePane">
+        <div class="seg small" id="typeSeg" aria-label="内容类型">
+          <button type="button" data-type="text" class="on">文本 / 链接</button>
+          <button type="button" data-type="wifi">WiFi</button>
+          <button type="button" data-type="vcard">名片 vCard</button>
+        </div>
+
+        <div id="pane-text">
+          <label class="f" for="textInput">内容</label>
+          <textarea id="textInput" placeholder="输入链接或文本，如 https://yinzaosuo.com" spellcheck="false">https://yinzaosuo.com</textarea>
+        </div>
+
+        <div id="pane-wifi" hidden>
+          <label class="f" for="wifiSsid">WiFi 名称（SSID）</label>
+          <input type="text" id="wifiSsid" placeholder="如 MyWiFi" autocomplete="off">
+          <div class="row2">
+            <div>
+              <label class="f" for="wifiPass">密码</label>
+              <input type="text" id="wifiPass" placeholder="WiFi 密码" autocomplete="off">
+            </div>
+            <div>
+              <label class="f" for="wifiEnc">加密方式</label>
+              <select id="wifiEnc">
+                <option value="WPA" selected>WPA / WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">无密码</option>
+              </select>
+            </div>
+          </div>
+          <label class="check" style="margin-top:12px"><input type="checkbox" id="wifiHidden"> 隐藏网络（SSID 不广播）</label>
+          <p class="hint">扫码即可加入该 WiFi，密码只写进二维码，不上传。</p>
+        </div>
+
+        <div id="pane-vcard" hidden>
+          <div class="row2">
+            <div><label class="f" for="vcName">姓名</label><input type="text" id="vcName" placeholder="如 王驰" autocomplete="off"></div>
+            <div><label class="f" for="vcOrg">公司</label><input type="text" id="vcOrg" placeholder="如 印造所" autocomplete="off"></div>
+          </div>
+          <div class="row2">
+            <div><label class="f" for="vcTel">电话</label><input type="tel" id="vcTel" placeholder="如 13800000000" autocomplete="off"></div>
+            <div><label class="f" for="vcEmail">邮箱</label><input type="email" id="vcEmail" placeholder="如 name@example.com" autocomplete="off"></div>
+          </div>
+          <p class="hint">扫码可保存为手机联系人（vCard 3.0）。</p>
+        </div>
+      </div>
+
+      <div id="batchPane" hidden>
+        <label class="f" for="batchInput">批量内容（每行一个二维码）</label>
+        <textarea id="batchInput" style="min-height:150px" placeholder="每行一条链接或文本&#10;https://example.com/1&#10;https://example.com/2" spellcheck="false"></textarea>
+        <div class="row2">
+          <div>
+            <label class="f" for="batchFormat">打包格式</label>
+            <select id="batchFormat">
+              <option value="png" selected>PNG 图片</option>
+              <option value="svg">SVG 矢量</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">数量</label>
+            <div id="batchCount" style="padding:8px 0;color:#605e5c">0 个</div>
+          </div>
+        </div>
+        <p class="hint">空行自动忽略；文件名按行内容生成（过长截断，重名自动加序号）。</p>
+      </div>
+
+      <div class="err" id="errBox"></div>
+
+      <hr class="sep">
+      <h2>样式</h2>
+      <div class="row2">
+        <div>
+          <label class="f" for="sizeSel">导出尺寸</label>
+          <select id="sizeSel">
+            <option value="256">256 px</option>
+            <option value="512">512 px</option>
+            <option value="1024" selected>1024 px（高清）</option>
+            <option value="2048">2048 px</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="eccSel">容错等级</label>
+          <select id="eccSel">
+            <option value="L">L · 约 7%</option>
+            <option value="M" selected>M · 约 15%</option>
+            <option value="Q">Q · 约 25%</option>
+            <option value="H">H · 约 30%</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="f" for="fgColor">前景色</label>
+          <div class="colorrow">
+            <input type="color" id="fgColor" value="#000000">
+            <input type="text" id="fgHex" value="#000000" maxlength="7" spellcheck="false">
+          </div>
+        </div>
+        <div>
+          <label class="f" for="bgColor">背景色</label>
+          <div class="colorrow">
+            <input type="color" id="bgColor" value="#ffffff">
+            <input type="text" id="bgHex" value="#FFFFFF" maxlength="7" spellcheck="false">
+          </div>
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="bgTransparent"> 透明背景</label>
+        </div>
+      </div>
+      <label class="f" for="marginRange">边距（静区，模块数）</label>
+      <div class="flexline">
+        <input type="range" id="marginRange" min="0" max="8" step="1" value="2">
+        <span class="rangeval" id="marginVal">2</span>
+      </div>
+      <div class="warn" id="contrastWarn">前景与背景对比度偏低，可能扫不出来，建议拉开明暗。</div>
+
+      <hr class="sep">
+      <h2>中间 Logo</h2>
+      <div class="logoctl">
+        <img id="logoThumb" alt="Logo 预览">
+        <label class="btn sm" for="logoInput" style="cursor:pointer">上传 Logo 图片</label>
+        <input type="file" id="logoInput" accept="image/*" hidden>
+        <button type="button" class="btn sm" id="logoRemove" hidden>移除</button>
+      </div>
+      <div id="logoSizeRow" hidden>
+        <label class="f" for="logoSize">Logo 大小（占二维码宽度）</label>
+        <div class="flexline">
+          <input type="range" id="logoSize" min="10" max="30" step="1" value="20">
+          <span class="rangeval" id="logoSizeVal">20%</span>
+        </div>
+      </div>
+      <div class="warn" id="logoWarn">已加 Logo：容错等级已自动提高到 H，Logo 过大仍可能扫不出，导出前请实扫验证。</div>
+    </div>
+
+    <!-- 右：预览 -->
+    <div class="card preview-card">
+      <h2 style="text-align:left">预览</h2>
+      <div class="canvasbox" id="canvasBox">
+        <canvas id="previewCanvas" width="640" height="640"></canvas>
+        <div class="placeholder" id="placeholder">输入内容后在此预览</div>
+        <div class="batchgrid" id="batchGrid" hidden style="width:100%"></div>
+      </div>
+      <p class="meta" id="metaInfo"></p>
+      <div class="dlrow" id="singleDl">
+        <button type="button" class="btn primary" id="downloadPng">下载 PNG</button>
+        <button type="button" class="btn" id="downloadSvg">下载 SVG</button>
+      </div>
+      <div id="batchDl" hidden style="margin-top:14px">
+        <button type="button" class="btn primary block" id="downloadZip">打包下载 ZIP</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  if (window.qrcode && qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs["UTF-8"]) {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+  }
+
+  var state = {
+    mode: "single",        // single | batch
+    type: "text",          // text | wifi | vcard
+    logoImg: null,         // HTMLImageElement
+    logoDataUrl: "",
+    current: null,         // {qr, content, count}
+    batchItems: []         // [{text, qr|null, error}]
+  };
+  window.__qrState = state;
+
+  /* ---------- 内容拼装 ---------- */
+  function escWifi(s){ return String(s).replace(/([\\;,:"])/g, "\\$1"); }
+  function escVCard(s){ return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }
+
+  function buildContent(){
+    if (state.type === "wifi") {
+      var ssid = $("wifiSsid").value.trim();
+      if (!ssid) return "";
+      var enc = $("wifiEnc").value;
+      var s = "WIFI:T:" + enc + ";S:" + escWifi(ssid) + ";";
+      if (enc !== "nopass") s += "P:" + escWifi($("wifiPass").value) + ";";
+      if ($("wifiHidden").checked) s += "H:true;";
+      return s + ";";
+    }
+    if (state.type === "vcard") {
+      var name = $("vcName").value.trim(), org = $("vcOrg").value.trim(),
+          tel = $("vcTel").value.trim(), email = $("vcEmail").value.trim();
+      if (!name && !tel && !email && !org) return "";
+      var lines = ["BEGIN:VCARD", "VERSION:3.0"];
+      if (name) { lines.push("FN:" + escVCard(name)); lines.push("N:" + escVCard(name) + ";;;;"); }
+      if (org) lines.push("ORG:" + escVCard(org));
+      if (tel) lines.push("TEL;TYPE=CELL:" + escVCard(tel));
+      if (email) lines.push("EMAIL:" + escVCard(email));
+      lines.push("END:VCARD");
+      return lines.join("\n");
+    }
+    return $("textInput").value.trim();
+  }
+
+  /* ---------- 选项 ---------- */
+  function opts(){
+    return {
+      size: parseInt($("sizeSel").value, 10) || 1024,
+      ecc: $("eccSel").value,
+      fg: $("fgColor").value,
+      bg: $("bgColor").value,
+      transparent: $("bgTransparent").checked,
+      margin: parseInt($("marginRange").value, 10),
+      logoPct: parseInt($("logoSize").value, 10) / 100
+    };
+  }
+
+  function makeQr(content, ecc){
+    var qr = qrcode(0, ecc);           // 0 = 自动版本
+    qr.addData(content, "Byte");
+    qr.make();
+    return qr;
+  }
+
+  /* ---------- 绘制 ---------- */
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  }
+
+  function drawQr(canvas, qr, px, o, logoImg){
+    canvas.width = px; canvas.height = px;
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, px, px);
+    if (!o.transparent) { ctx.fillStyle = o.bg; ctx.fillRect(0, 0, px, px); }
+    var count = qr.getModuleCount();
+    var total = count + o.margin * 2;
+    var cell = px / total;
+    ctx.fillStyle = o.fg;
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (!qr.isDark(r, c)) continue;
+        var x0 = Math.round((c + o.margin) * cell), x1 = Math.round((c + o.margin + 1) * cell);
+        var y0 = Math.round((r + o.margin) * cell), y1 = Math.round((r + o.margin + 1) * cell);
+        ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+      }
+    }
+    if (logoImg) drawLogo(ctx, px, o, logoImg);
+    return count;
+  }
+
+  function drawLogo(ctx, px, o, img){
+    var box = px * o.logoPct;
+    var pad = box * 0.10;
+    var plate = box + pad * 2;
+    var x = (px - plate) / 2, y = (px - plate) / 2;
+    ctx.fillStyle = "#ffffff";
+    roundRectPath(ctx, x, y, plate, plate, plate * 0.14);
+    ctx.fill();
+    // contain 方式放入
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var scale = Math.min(box / iw, box / ih);
+    var w = iw * scale, h = ih * scale;
+    ctx.save();
+    roundRectPath(ctx, x + pad, y + pad, box, box, box * 0.10);
+    ctx.clip();
+    ctx.drawImage(img, (px - w) / 2, (px - h) / 2, w, h);
+    ctx.restore();
+  }
+
+  function qrToSvg(qr, o){
+    var count = qr.getModuleCount();
+    var total = count + o.margin * 2;
+    var d = "";
+    for (var r = 0; r < count; r++) {
+      var c = 0;
+      while (c < count) {
+        if (!qr.isDark(r, c)) { c++; continue; }
+        var start = c;
+        while (c < count && qr.isDark(r, c)) c++;
+        var len = c - start;
+        d += "M" + (start + o.margin) + " " + (r + o.margin) + "h" + len + "v1h-" + len + "z";
+      }
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + o.size + '" height="' + o.size +
+      '" viewBox="0 0 ' + total + " " + total + '" shape-rendering="crispEdges">';
+    if (!o.transparent) svg += '<rect width="' + total + '" height="' + total + '" fill="' + o.bg + '"/>';
+    svg += '<path d="' + d + '" fill="' + o.fg + '"/>';
+    if (state.logoDataUrl) {
+      var box = total * o.logoPct, pad = box * 0.10, plate = box + pad * 2;
+      var px0 = (total - plate) / 2, lx = (total - box) / 2;
+      svg += '<rect x="' + px0.toFixed(2) + '" y="' + px0.toFixed(2) + '" width="' + plate.toFixed(2) +
+        '" height="' + plate.toFixed(2) + '" rx="' + (plate * 0.14).toFixed(2) + '" fill="#ffffff"/>';
+      svg += '<image x="' + lx.toFixed(2) + '" y="' + lx.toFixed(2) + '" width="' + box.toFixed(2) +
+        '" height="' + box.toFixed(2) + '" preserveAspectRatio="xMidYMid meet" href="' + state.logoDataUrl + '"/>';
+    }
+    return svg + "</svg>";
+  }
+
+  /* ---------- 工具 ---------- */
+  function sanitizeName(s, fallback){
+    var name = String(s).trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/[\\/:*?"<>|\s]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40)
+      .replace(/-+$/g, "");
+    return name || fallback;
+  }
+  // 直接下载的文件名用 ASCII 安全版（部分浏览器会丢弃含中文的 download 文件名）
+  function downloadName(content, ext){
+    var name = sanitizeName(content, "qrcode")
+      .replace(/[^A-Za-z0-9._-]+/g, "-")
+      .replace(/-+/g, "-").replace(/^[.-]+|[.-]+$/g, "");
+    return (name || "qrcode") + ext;
+  }
+  function download(blob, filename){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function luminance(hex){
+    var n = parseInt(hex.slice(1), 16);
+    var rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function(v){
+      v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+  function showErr(msg){
+    var box = $("errBox");
+    box.textContent = msg || "";
+    box.style.display = msg ? "block" : "none";
+  }
+
+  /* ---------- 渲染：单个 ---------- */
+  function renderSingle(){
+    var o = opts();
+    var content = buildContent();
+    state.current = null;
+    var canvas = $("previewCanvas"), ph = $("placeholder");
+    if (!window.qrcode) { showErr("二维码库加载失败，请检查网络后刷新。"); return; }
+    if (!content) {
+      canvas.style.display = "none"; ph.style.display = "block";
+      $("metaInfo").textContent = "";
+      $("downloadPng").disabled = $("downloadSvg").disabled = true;
+      showErr("");
+      return;
+    }
+    var qr;
+    try {
+      qr = makeQr(content, o.ecc);
+    } catch (e) {
+      canvas.style.display = "none"; ph.style.display = "block";
+      ph.textContent = "内容太长，超出二维码容量";
+      $("metaInfo").textContent = "";
+      $("downloadPng").disabled = $("downloadSvg").disabled = true;
+      showErr("内容太长，超出二维码容量：请缩短内容，或降低容错等级。");
+      return;
+    }
+    showErr("");
+    ph.style.display = "none"; canvas.style.display = "block";
+    var count = drawQr(canvas, qr, 640, o, state.logoImg);
+    state.current = { qr: qr, content: content, count: count };
+    $("metaInfo").textContent = count + "×" + count + " 模块 · 容错 " + o.ecc + " · 导出 " + o.size + "px";
+    $("downloadPng").disabled = $("downloadSvg").disabled = false;
+  }
+
+  /* ---------- 渲染：批量 ---------- */
+  function batchLines(){
+    return $("batchInput").value.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  }
+  function renderBatch(){
+    var o = opts();
+    var lines = batchLines();
+    $("batchCount").textContent = lines.length + " 个";
+    var grid = $("batchGrid");
+    grid.innerHTML = "";
+    state.batchItems = [];
+    if (!window.qrcode) { showErr("二维码库加载失败，请检查网络后刷新。"); return; }
+    var bad = 0;
+    lines.slice(0, 300).forEach(function(text){
+      var fig = document.createElement("figure");
+      var item = { text: text, qr: null };
+      try {
+        item.qr = makeQr(text, o.ecc);
+        var cv = document.createElement("canvas");
+        drawQr(cv, item.qr, 176, o, state.logoImg);
+        fig.appendChild(cv);
+      } catch (e) {
+        bad++;
+        var div = document.createElement("div");
+        div.className = "bad"; div.textContent = "内容太长";
+        fig.appendChild(div);
+      }
+      var cap = document.createElement("figcaption");
+      cap.textContent = text; cap.title = text;
+      fig.appendChild(cap);
+      grid.appendChild(fig);
+      state.batchItems.push(item);
+    });
+    var ok = state.batchItems.filter(function(i){ return i.qr; }).length;
+    $("metaInfo").textContent = lines.length
+      ? ("共 " + lines.length + " 个" + (bad ? "，其中 " + bad + " 个内容太长将跳过" : "") +
+         (lines.length > 300 ? "（预览只显示前 300 个）" : ""))
+      : "";
+    $("downloadZip").disabled = ok === 0;
+    showErr(lines.length > 1000 ? "一次最多打包 1000 个，请分批处理。" : "");
+  }
+
+  function render(){
+    // 对比度提示
+    var o = opts();
+    var ratio = o.transparent ? 99 :
+      (Math.max(luminance(o.fg), luminance(o.bg)) + 0.05) /
+      (Math.min(luminance(o.fg), luminance(o.bg)) + 0.05);
+    $("contrastWarn").style.display = ratio < 3 ? "block" : "none";
+    if (state.mode === "single") renderSingle(); else renderBatch();
+  }
+
+  /* ---------- 导出 ---------- */
+  function canvasToBlob(canvas){
+    return new Promise(function(resolve){ canvas.toBlob(resolve, "image/png"); });
+  }
+
+  $("downloadPng").addEventListener("click", function(){
+    if (!state.current) return;
+    var o = opts();
+    var cv = document.createElement("canvas");
+    drawQr(cv, state.current.qr, o.size, o, state.logoImg);
+    canvasToBlob(cv).then(function(blob){
+      download(blob, downloadName(state.current.content, ".png"));
+    });
+  });
+
+  $("downloadSvg").addEventListener("click", function(){
+    if (!state.current) return;
+    var svg = qrToSvg(state.current.qr, opts());
+    download(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
+             downloadName(state.current.content, ".svg"));
+  });
+
+  $("downloadZip").addEventListener("click", function(){
+    var items = state.batchItems.filter(function(i){ return i.qr; });
+    if (!items.length || !window.JSZip) return;
+    var o = opts();
+    var fmt = $("batchFormat").value;
+    var btn = $("downloadZip");
+    btn.disabled = true;
+    var zip = new JSZip();
+    var used = {};
+    var idx = 0;
+
+    function next(){
+      // 分片处理，避免大批量卡死页面
+      var end = Math.min(idx + 20, items.length);
+      for (; idx < end; idx++) {
+        var item = items[idx];
+        var base = sanitizeName(item.text, "qr-" + String(idx + 1).padStart(3, "0"));
+        var name = base, n = 2;
+        while (used[name]) { name = base + "-" + n; n++; }
+        used[name] = true;
+        if (fmt === "svg") {
+          zip.file(name + ".svg", qrToSvg(item.qr, o));
+        } else {
+          var cv = document.createElement("canvas");
+          drawQr(cv, item.qr, o.size, o, state.logoImg);
+          var dataUrl = cv.toDataURL("image/png");
+          zip.file(name + ".png", dataUrl.split(",")[1], { base64: true });
+        }
+      }
+      btn.textContent = "打包中 " + idx + " / " + items.length + " …";
+      if (idx < items.length) { setTimeout(next, 0); return; }
+      zip.generateAsync({ type: "blob" }).then(function(blob){
+        window.__lastZipCount = items.length;
+        download(blob, "qrcodes.zip");
+        btn.textContent = "打包下载 ZIP";
+        btn.disabled = false;
+      }).catch(function(){
+        btn.textContent = "打包下载 ZIP";
+        btn.disabled = false;
+        showErr("打包失败，请减少数量后重试。");
+      });
+    }
+    next();
+  });
+
+  /* ---------- 交互绑定 ---------- */
+  function segBind(id, attr, fn){
+    $(id).addEventListener("click", function(e){
+      var btn = e.target.closest("button[data-" + attr + "]");
+      if (!btn) return;
+      Array.prototype.forEach.call($(id).querySelectorAll("button"), function(b){
+        b.classList.toggle("on", b === btn);
+      });
+      fn(btn.getAttribute("data-" + attr));
+    });
+  }
+  segBind("modeSeg", "mode", function(mode){
+    state.mode = mode;
+    $("singlePane").hidden = mode !== "single";
+    $("batchPane").hidden = mode !== "batch";
+    $("previewCanvas").hidden = mode !== "single";
+    $("batchGrid").hidden = mode !== "batch";
+    $("singleDl").hidden = mode !== "single";
+    $("batchDl").hidden = mode !== "batch";
+    if (mode === "batch") $("placeholder").style.display = "none";
+    render();
+  });
+  segBind("typeSeg", "type", function(type){
+    state.type = type;
+    ["text", "wifi", "vcard"].forEach(function(t){
+      $("pane-" + t).hidden = t !== type;
+    });
+    render();
+  });
+
+  ["textInput","wifiSsid","wifiPass","wifiHidden","vcName","vcOrg","vcTel","vcEmail",
+   "batchInput","batchFormat","sizeSel","eccSel","bgTransparent"].forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+  $("wifiEnc").addEventListener("change", function(){
+    $("wifiPass").disabled = $("wifiEnc").value === "nopass";
+    render();
+  });
+
+  function bindColor(colorId, hexId){
+    $(colorId).addEventListener("input", function(){
+      $(hexId).value = $(colorId).value.toUpperCase();
+      render();
+    });
+    $(hexId).addEventListener("input", function(){
+      var v = $(hexId).value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) { $(colorId).value = v; render(); }
+    });
+    $(hexId).addEventListener("change", function(){
+      $(hexId).value = $(colorId).value.toUpperCase();
+    });
+  }
+  bindColor("fgColor", "fgHex");
+  bindColor("bgColor", "bgHex");
+
+  $("marginRange").addEventListener("input", function(){
+    $("marginVal").textContent = $("marginRange").value;
+    render();
+  });
+  $("logoSize").addEventListener("input", function(){
+    $("logoSizeVal").textContent = $("logoSize").value + "%";
+    render();
+  });
+
+  $("logoInput").addEventListener("change", function(){
+    var file = $("logoInput").files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        state.logoImg = img;
+        state.logoDataUrl = reader.result;
+        $("logoThumb").src = reader.result;
+        $("logoThumb").style.display = "block";
+        $("logoRemove").hidden = false;
+        $("logoSizeRow").hidden = false;
+        $("logoWarn").style.display = "block";
+        // 加 Logo 自动提高容错到 H
+        if ($("eccSel").value !== "H") $("eccSel").value = "H";
+        render();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  $("logoRemove").addEventListener("click", function(){
+    state.logoImg = null;
+    state.logoDataUrl = "";
+    $("logoInput").value = "";
+    $("logoThumb").style.display = "none";
+    $("logoRemove").hidden = true;
+    $("logoSizeRow").hidden = true;
+    $("logoWarn").style.display = "none";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

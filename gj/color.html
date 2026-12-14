@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>颜色工具 · 印造所工具箱</title>
+<meta name="tool-name" content="颜色工具">
+<meta name="tool-desc" content="HEX/RGB/HSL/CMYK 互转、配色方案、渐变生成与 WCAG 对比度检查，纯本地处理">
+<meta name="description" content="HEX/RGB/HSL/CMYK 互转、配色方案、渐变生成与 WCAG 对比度检查，纯本地处理">
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --blue:#0067b8; --blue-hover:#005da6; --border:#e6e6e6; --gray:#605e5c;
+    --text:#1b1b1b; --muted-bg:#fafafa; --ok:#107c10; --bad:#c50f1f;
+  }
+  html,body{margin:0;padding:0;background:#fff;color:var(--text)}
+  body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:15px;line-height:1.5}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 40px}
+  .back{font-size:13px}
+  h1{font-size:32px;font-weight:600;margin:10px 0 6px;letter-spacing:-.02em}
+  .lede{color:var(--gray);margin:0 0 24px;font-size:15px}
+  .card{border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.05);background:#fff}
+  .card h2{font-size:19px;font-weight:600;margin:0 0 4px}
+  .card .sub{color:var(--gray);font-size:13px;margin:0 0 16px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;color:var(--text);
+    border-radius:8px;padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .btn:hover{border-color:#c8c6c4;background:var(--muted-bg)}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{padding:5px 10px;font-size:13px}
+  input[type="text"],input[type="number"],select,textarea{
+    font-family:inherit;font-size:14px;color:var(--text);border:1px solid #c8c6c4;border-radius:8px;
+    padding:8px 10px;background:#fff;min-width:0}
+  input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+  input.invalid{border-color:var(--bad);outline-color:var(--bad)}
+  input[type="color"]{width:44px;height:38px;padding:2px;border:1px solid #c8c6c4;border-radius:8px;background:#fff;cursor:pointer;flex:none}
+  input[type="range"]{accent-color:var(--blue)}
+  label{font-size:13px;color:var(--gray);font-weight:600}
+
+  /* 互转 */
+  .convert-grid{display:grid;grid-template-columns:280px 1fr;gap:20px}
+  .preview{border-radius:12px;border:1px solid var(--border);min-height:210px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;transition:background .15s;padding:16px;text-align:center}
+  .preview .phex{font-size:30px;font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  .preview .prgb{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+  .fields{display:flex;flex-direction:column;gap:10px}
+  .field{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px}
+  .field input{font-variant-numeric:tabular-nums;width:100%}
+  .picker-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+  .hint{font-size:12px;color:var(--gray)}
+
+  /* 配色 */
+  .scheme{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--border)}
+  .scheme:first-of-type{border-top:none;padding-top:2px}
+  .scheme .sname{font-weight:600;font-size:14px;padding-top:6px}
+  .scheme .sname span{display:block;font-weight:400;color:var(--gray);font-size:12px}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .swatch{border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;background:#fff;width:104px;padding:0;font-family:inherit;text-align:left}
+  .swatch:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .swatch .chip{height:52px;position:relative}
+  .swatch .use{position:absolute;top:4px;right:4px;border:none;border-radius:6px;background:rgba(255,255,255,.88);color:#1b1b1b;
+    font-size:11px;padding:2px 7px;cursor:pointer;font-family:inherit}
+  .swatch .use:hover{background:#fff}
+  .swatch .shex{display:block;padding:6px 8px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+  .swatch .srgb{display:block;padding:0 8px 7px;font-size:11px;color:var(--gray);font-variant-numeric:tabular-nums}
+
+  /* 渐变 */
+  .grad-preview{height:150px;border-radius:12px;border:1px solid var(--border);margin-bottom:14px}
+  .grad-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px}
+  .grad-controls .ctl{display:flex;align-items:center;gap:8px}
+  .grad-controls input[type="range"]{width:180px}
+  .grad-controls input[type="number"]{width:76px}
+  .stop{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+  .stop input[type="text"]{width:110px;text-transform:uppercase}
+  .stop input[type="number"]{width:76px}
+  .cssbox{width:100%;font-family:Consolas,"Courier New",monospace;font-size:13px;background:var(--muted-bg);resize:vertical;min-height:64px}
+
+  /* 对比度 */
+  .contrast-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .ccolor{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .ccolor input[type="text"]{width:120px;text-transform:uppercase}
+  .ratio{font-size:40px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+  .ratio small{font-size:16px;color:var(--gray);font-weight:400}
+  .badges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .badge{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+  .badge b{font-weight:600}
+  .badge .pass{color:var(--ok);font-weight:600}
+  .badge .fail{color:var(--bad);font-weight:600}
+  .sample{border:1px solid var(--border);border-radius:12px;padding:18px;min-height:150px}
+  .sample .big{font-size:26px;font-weight:600;margin:0 0 8px}
+  .sample .normal{margin:0 0 8px}
+  .sample .small{font-size:12px;margin:0}
+
+  footer{color:var(--gray);font-size:13px;text-align:center;padding:8px 0 4px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);background:#1b1b1b;color:#fff;
+    padding:9px 18px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:720px){
+    .wrap{padding:20px 16px 32px}
+    h1{font-size:28px}
+    .convert-grid,.contrast-grid{grid-template-columns:1fr}
+    .preview{min-height:150px}
+    .scheme{grid-template-columns:1fr;gap:8px}
+    .swatch{width:calc(33.333% - 7px);min-width:88px}
+    .field{grid-template-columns:52px 1fr auto}
+    .grad-controls input[type="range"]{width:130px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>颜色工具</h1>
+  <p class="lede">颜色互转、配色方案、渐变与对比度检查，全部在浏览器本地计算。</p>
+
+  <!-- 互转 -->
+  <section class="card">
+    <h2>颜色互转</h2>
+    <p class="sub">任一格式输入，其余自动同步。点「复制」取走对应值。</p>
+    <div class="convert-grid">
+      <div class="preview" id="previewBox">
+        <div class="phex" id="previewHex">#0067B8</div>
+        <div class="prgb" id="previewRgb">rgb(0, 103, 184)</div>
+      </div>
+      <div class="fields">
+        <div class="field"><label for="hexInput">HEX</label><input type="text" id="hexInput" value="#0067B8" spellcheck="false" autocomplete="off"><button class="btn small" data-copy="hexInput">复制</button></div>
+        <div class="field"><label for="rgbInput">RGB</label><input type="text" id="rgbInput" value="0, 103, 184" spellcheck="false" autocomplete="off"><button class="btn small" data-copy="rgbInput">复制</button></div>
+        <div class="field"><label for="hslInput">HSL</label><input type="text" id="hslInput" value="" spellcheck="false" autocomplete="off"><button class="btn small" data-copy="hslInput">复制</button></div>
+        <div class="field"><label for="cmykInput">CMYK</label><input type="text" id="cmykInput" value="" spellcheck="false" autocomplete="off"><button class="btn small" data-copy="cmykInput">复制</button></div>
+        <div class="picker-row">
+          <input type="color" id="colorPicker" value="#0067b8" aria-label="取色器">
+          <button class="btn" id="eyeBtn">屏幕取色</button>
+          <button class="btn" id="randomBtn">随机颜色</button>
+          <span class="hint" id="eyeHint"></span>
+        </div>
+        <div class="hint">格式示例：#0067B8 · 0, 103, 184 · 206, 100%, 36% · 100%, 44%, 0%, 28%</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 配色 -->
+  <section class="card">
+    <h2>配色方案</h2>
+    <p class="sub">以当前色生成。点击色块复制 HEX，点色块右上角「用」设为当前色。</p>
+    <div id="schemes"></div>
+  </section>
+
+  <!-- 渐变 -->
+  <section class="card">
+    <h2>渐变生成器</h2>
+    <p class="sub">调整色标与角度，实时预览并生成 CSS。</p>
+    <div class="grad-preview" id="gradPreview"></div>
+    <div class="grad-controls">
+      <span class="ctl"><label for="gradType">类型</label>
+        <select id="gradType"><option value="linear">线性</option><option value="radial">径向</option></select></span>
+      <span class="ctl" id="angleCtl"><label for="angleRange">角度</label>
+        <input type="range" id="angleRange" min="0" max="360" step="1" value="90">
+        <input type="number" id="angleInput" min="0" max="360" step="1" value="90"><span>°</span></span>
+      <button class="btn small" id="gradFromCurrent">当前色设为起点</button>
+      <button class="btn small" id="addStopBtn">+ 添加色标</button>
+    </div>
+    <div id="stopsList"></div>
+    <label for="gradCss" style="display:block;margin:12px 0 6px">CSS 代码</label>
+    <textarea class="cssbox" id="gradCss" readonly rows="3"></textarea>
+    <div style="margin-top:10px"><button class="btn primary" id="copyCssBtn">复制 CSS</button></div>
+  </section>
+
+  <!-- 对比度 -->
+  <section class="card">
+    <h2>对比度检查</h2>
+    <p class="sub">WCAG 2.x 对比度：小字 AA ≥ 4.5、AAA ≥ 7；大字（≥ 18pt 或 14pt 粗体）AA ≥ 3、AAA ≥ 4.5。</p>
+    <div class="contrast-grid">
+      <div>
+        <div class="ccolor"><label for="fgHex" style="width:64px">前景色</label>
+          <input type="color" id="fgPicker" value="#000000" aria-label="前景取色">
+          <input type="text" id="fgHex" value="#000000" spellcheck="false">
+          <button class="btn small" id="fgFromCurrent">用当前色</button></div>
+        <div class="ccolor"><label for="bgHex" style="width:64px">背景色</label>
+          <input type="color" id="bgPicker" value="#ffffff" aria-label="背景取色">
+          <input type="text" id="bgHex" value="#FFFFFF" spellcheck="false">
+          <button class="btn small" id="swapBtn">交换</button></div>
+        <div class="ratio"><span id="ratioValue">21.00</span> <small>: 1</small></div>
+        <div class="badges">
+          <div class="badge"><span>AA · 小字</span><b id="badgeAaNormal">—</b></div>
+          <div class="badge"><span>AA · 大字</span><b id="badgeAaLarge">—</b></div>
+          <div class="badge"><span>AAA · 小字</span><b id="badgeAaaNormal">—</b></div>
+          <div class="badge"><span>AAA · 大字</span><b id="badgeAaaLarge">—</b></div>
+        </div>
+      </div>
+      <div class="sample" id="contrastPreview">
+        <p class="big">大字示例 Heading</p>
+        <p class="normal">正文示例：印造所宽幅印刷，清晰可读才算合格的配色。</p>
+        <p class="small">小字示例 Small text 12px — 0123456789</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- 颜色数学 ---------- */
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function rgbToHex(r,g,b){
+  return "#"+[r,g,b].map(function(v){return clamp(Math.round(v),0,255).toString(16).padStart(2,"0");}).join("").toUpperCase();
+}
+function hexToRgb(hex){
+  if(typeof hex!=="string")return null;
+  var s=hex.trim().replace(/^#/,"");
+  if(/^[0-9a-fA-F]{3}$/.test(s))s=s.split("").map(function(c){return c+c;}).join("");
+  if(!/^[0-9a-fA-F]{6}$/.test(s))return null;
+  return {r:parseInt(s.slice(0,2),16),g:parseInt(s.slice(2,4),16),b:parseInt(s.slice(4,6),16)};
+}
+function rgbToHsl(r,g,b){
+  r/=255;g/=255;b/=255;
+  var max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2,h=0,s=0,d=max-min;
+  if(d!==0){
+    s=l>0.5?d/(2-max-min):d/(max+min);
+    if(max===r)h=((g-b)/d+(g<b?6:0))*60;
+    else if(max===g)h=((b-r)/d+2)*60;
+    else h=((r-g)/d+4)*60;
+  }
+  return {h:Math.round(h)%360,s:Math.round(s*100),l:Math.round(l*100)};
+}
+function hslToRgb(h,s,l){
+  h=((h%360)+360)%360;s=clamp(s,0,100)/100;l=clamp(l,0,100)/100;
+  var c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,r,g,b;
+  if(h<60){r=c;g=x;b=0;}else if(h<120){r=x;g=c;b=0;}else if(h<180){r=0;g=c;b=x;}
+  else if(h<240){r=0;g=x;b=c;}else if(h<300){r=x;g=0;b=c;}else{r=c;g=0;b=x;}
+  return {r:Math.round((r+m)*255),g:Math.round((g+m)*255),b:Math.round((b+m)*255)};
+}
+function rgbToCmyk(r,g,b){
+  r/=255;g/=255;b/=255;
+  var k=1-Math.max(r,g,b);
+  if(k>=1)return {c:0,m:0,y:0,k:100};
+  return {c:Math.round((1-r-k)/(1-k)*100),m:Math.round((1-g-k)/(1-k)*100),
+          y:Math.round((1-b-k)/(1-k)*100),k:Math.round(k*100)};
+}
+function cmykToRgb(c,m,y,k){
+  c=clamp(c,0,100)/100;m=clamp(m,0,100)/100;y=clamp(y,0,100)/100;k=clamp(k,0,100)/100;
+  return {r:Math.round(255*(1-c)*(1-k)),g:Math.round(255*(1-m)*(1-k)),b:Math.round(255*(1-y)*(1-k))};
+}
+function parseNums(str){
+  var m=String(str).match(/-?\d+(?:\.\d+)?/g);
+  return m?m.map(Number):null;
+}
+function luminance(r,g,b){
+  function f(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}
+  return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
+}
+function contrastRatio(c1,c2){
+  var l1=luminance(c1.r,c1.g,c1.b),l2=luminance(c2.r,c2.g,c2.b);
+  if(l1<l2){var t=l1;l1=l2;l2=t;}
+  return (l1+0.05)/(l2+0.05);
+}
+function complementary(rgb){
+  var hsl=rgbToHsl(rgb.r,rgb.g,rgb.b);
+  return hslToRgb(hsl.h+180,hsl.s,hsl.l);
+}
+
+/* ---------- 工具 ---------- */
+var $=function(id){return document.getElementById(id);};
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},1600);
+}
+function copyText(text){
+  function done(){toast("已复制 "+text);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallback();});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done();}catch(e){toast("复制失败，请手动复制");}
+    document.body.removeChild(ta);
+  }
+}
+
+/* ---------- 当前色与互转 ---------- */
+var current={r:0,g:103,b:184};
+function formats(rgb){
+  var hsl=rgbToHsl(rgb.r,rgb.g,rgb.b),cmyk=rgbToCmyk(rgb.r,rgb.g,rgb.b);
+  return {
+    hex:rgbToHex(rgb.r,rgb.g,rgb.b),
+    rgb:rgb.r+", "+rgb.g+", "+rgb.b,
+    hsl:hsl.h+", "+hsl.s+"%, "+hsl.l+"%",
+    cmyk:cmyk.c+"%, "+cmyk.m+"%, "+cmyk.y+"%, "+cmyk.k+"%"
+  };
+}
+function setCurrent(rgb,sourceId){
+  current={r:clamp(Math.round(rgb.r),0,255),g:clamp(Math.round(rgb.g),0,255),b:clamp(Math.round(rgb.b),0,255)};
+  var f=formats(current);
+  var map={hexInput:f.hex,rgbInput:f.rgb,hslInput:f.hsl,cmykInput:f.cmyk};
+  Object.keys(map).forEach(function(id){
+    if(id!==sourceId){$(id).value=map[id];$(id).classList.remove("invalid");}
+  });
+  $("colorPicker").value=f.hex.toLowerCase();
+  var box=$("previewBox");
+  box.style.background=f.hex;
+  var dark=contrastRatio(current,{r:255,g:255,b:255})>=contrastRatio(current,{r:0,g:0,b:0});
+  box.style.color=dark?"#ffffff":"#000000";
+  $("previewHex").textContent=f.hex;
+  $("previewRgb").textContent="rgb("+f.rgb+")";
+  renderSchemes();
+}
+function bindField(id,parse){
+  var el=$(id);
+  el.addEventListener("input",function(){
+    var rgb=parse(el.value);
+    if(rgb){el.classList.remove("invalid");setCurrent(rgb,id);}
+    else el.classList.add("invalid");
+  });
+  el.addEventListener("blur",function(){setCurrent(current);});
+}
+bindField("hexInput",function(v){return hexToRgb(v);});
+bindField("rgbInput",function(v){
+  var n=parseNums(v);if(!n||n.length<3)return null;
+  if(n.slice(0,3).some(function(x){return x<0||x>255;}))return null;
+  return {r:n[0],g:n[1],b:n[2]};
+});
+bindField("hslInput",function(v){
+  var n=parseNums(v);if(!n||n.length<3)return null;
+  if(n[1]<0||n[1]>100||n[2]<0||n[2]>100)return null;
+  return hslToRgb(n[0],n[1],n[2]);
+});
+bindField("cmykInput",function(v){
+  var n=parseNums(v);if(!n||n.length<4)return null;
+  if(n.slice(0,4).some(function(x){return x<0||x>100;}))return null;
+  return cmykToRgb(n[0],n[1],n[2],n[3]);
+});
+$("colorPicker").addEventListener("input",function(){
+  var rgb=hexToRgb(this.value);if(rgb)setCurrent(rgb);
+});
+document.querySelectorAll("[data-copy]").forEach(function(btn){
+  btn.addEventListener("click",function(){copyText($(btn.getAttribute("data-copy")).value);});
+});
+if(window.EyeDropper){
+  $("eyeBtn").addEventListener("click",function(){
+    new window.EyeDropper().open().then(function(res){
+      var rgb=hexToRgb(res.sRGBHex);if(rgb)setCurrent(rgb);
+    }).catch(function(){/* 用户取消 */});
+  });
+}else{
+  $("eyeBtn").disabled=true;
+  $("eyeHint").textContent="当前浏览器不支持屏幕取色";
+}
+$("randomBtn").addEventListener("click",function(){
+  setCurrent(hslToRgb(Math.floor(Math.random()*360),55+Math.floor(Math.random()*40),35+Math.floor(Math.random()*30)));
+});
+
+/* ---------- 配色方案 ---------- */
+function schemeDefs(hsl){
+  function rot(dh){
+    if(dh===0)return {r:current.r,g:current.g,b:current.b}; /* 基色保持精确值，避免 HSL 取整漂移 */
+    return hslToRgb(hsl.h+dh,hsl.s,hsl.l);
+  }
+  function shade(l){return hslToRgb(hsl.h,hsl.s,l);}
+  return [
+    {name:"互补",note:"色相 +180°",colors:[rot(0),rot(180)]},
+    {name:"分裂互补",note:"+150° / +210°",colors:[rot(0),rot(150),rot(210)]},
+    {name:"类比",note:"相邻色相",colors:[rot(-40),rot(-20),rot(0),rot(20),rot(40)]},
+    {name:"三角",note:"每 120°",colors:[rot(0),rot(120),rot(240)]},
+    {name:"四角",note:"每 90°",colors:[rot(0),rot(90),rot(180),rot(270)]},
+    {name:"单色深浅",note:"同色相明度阶梯",colors:[shade(15),shade(30),shade(45),shade(60),shade(78)]}
+  ];
+}
+function renderSchemes(){
+  var hsl=rgbToHsl(current.r,current.g,current.b);
+  var wrap=$("schemes");wrap.innerHTML="";
+  schemeDefs(hsl).forEach(function(sch){
+    var row=document.createElement("div");row.className="scheme";row.setAttribute("data-scheme",sch.name);
+    var name=document.createElement("div");name.className="sname";
+    name.innerHTML=sch.name+"<span>"+sch.note+"</span>";
+    var sw=document.createElement("div");sw.className="swatches";
+    sch.colors.forEach(function(c){
+      var hex=rgbToHex(c.r,c.g,c.b);
+      var btn=document.createElement("button");btn.className="swatch";btn.type="button";
+      btn.setAttribute("data-hex",hex);btn.title="点击复制 "+hex;
+      btn.innerHTML='<span class="chip" style="display:block;background:'+hex+'">'+
+        '<span class="use" data-use="'+hex+'">用</span></span>'+
+        '<span class="shex">'+hex+'</span><span class="srgb">'+c.r+", "+c.g+", "+c.b+"</span>";
+      btn.addEventListener("click",function(e){
+        var use=e.target.closest?e.target.closest("[data-use]"):null;
+        if(use){e.stopPropagation();var rgb=hexToRgb(hex);if(rgb)setCurrent(rgb);toast("已设为当前色 "+hex);}
+        else copyText(hex);
+      });
+      sw.appendChild(btn);
+    });
+    row.appendChild(name);row.appendChild(sw);wrap.appendChild(row);
+  });
+}
+
+/* ---------- 渐变 ---------- */
+var stops=[{color:"#0067B8",pos:0},{color:"#00B7C3",pos:100}];
+function gradientCss(){
+  var sorted=stops.slice().sort(function(a,b){return a.pos-b.pos;});
+  var parts=sorted.map(function(s){return s.color.toUpperCase()+" "+Math.round(s.pos)+"%";}).join(", ");
+  if($("gradType").value==="radial")return "radial-gradient(circle, "+parts+")";
+  return "linear-gradient("+$("angleInput").value+"deg, "+parts+")";
+}
+function renderGradient(){
+  var css=gradientCss();
+  $("gradPreview").style.background=css;
+  $("gradCss").value="background: "+css+";";
+  $("angleCtl").style.opacity=$("gradType").value==="radial"?"0.4":"1";
+  $("angleRange").disabled=$("angleInput").disabled=$("gradType").value==="radial";
+}
+function renderStops(){
+  var list=$("stopsList");list.innerHTML="";
+  stops.forEach(function(stop,i){
+    var row=document.createElement("div");row.className="stop";
+    row.innerHTML='<label style="width:52px">色标 '+(i+1)+'</label>';
+    var picker=document.createElement("input");picker.type="color";picker.value=stop.color.toLowerCase();
+    picker.setAttribute("aria-label","色标 "+(i+1)+" 取色");
+    var hex=document.createElement("input");hex.type="text";hex.value=stop.color.toUpperCase();hex.spellcheck=false;
+    var pos=document.createElement("input");pos.type="number";pos.min=0;pos.max=100;pos.value=stop.pos;
+    pos.setAttribute("aria-label","色标 "+(i+1)+" 位置百分比");
+    var pct=document.createElement("span");pct.textContent="%";
+    var del=document.createElement("button");del.className="btn small";del.textContent="删除";
+    del.disabled=stops.length<=2;
+    picker.addEventListener("input",function(){stop.color=picker.value.toUpperCase();hex.value=stop.color;renderGradient();});
+    hex.addEventListener("input",function(){
+      var rgb=hexToRgb(hex.value);
+      if(rgb){hex.classList.remove("invalid");stop.color=rgbToHex(rgb.r,rgb.g,rgb.b);picker.value=stop.color.toLowerCase();renderGradient();}
+      else hex.classList.add("invalid");
+    });
+    pos.addEventListener("input",function(){
+      var v=Number(pos.value);if(!isNaN(v)){stop.pos=clamp(v,0,100);renderGradient();}
+    });
+    del.addEventListener("click",function(){
+      if(stops.length>2){stops.splice(i,1);renderStops();renderGradient();}
+    });
+    row.appendChild(picker);row.appendChild(hex);row.appendChild(pos);row.appendChild(pct);row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+$("addStopBtn").addEventListener("click",function(){
+  var sorted=stops.slice().sort(function(a,b){return a.pos-b.pos;});
+  var a=sorted[sorted.length-2]||sorted[0],b=sorted[sorted.length-1];
+  var ca=hexToRgb(a.color),cb=hexToRgb(b.color);
+  var mid={r:(ca.r+cb.r)/2,g:(ca.g+cb.g)/2,b:(ca.b+cb.b)/2};
+  stops.push({color:rgbToHex(mid.r,mid.g,mid.b),pos:Math.round((a.pos+b.pos)/2)});
+  renderStops();renderGradient();
+});
+$("angleRange").addEventListener("input",function(){$("angleInput").value=this.value;renderGradient();});
+$("angleInput").addEventListener("input",function(){
+  var v=clamp(Number(this.value)||0,0,360);$("angleRange").value=v;renderGradient();
+});
+$("gradType").addEventListener("change",renderGradient);
+$("copyCssBtn").addEventListener("click",function(){copyText($("gradCss").value);});
+$("gradFromCurrent").addEventListener("click",function(){
+  stops[0].color=rgbToHex(current.r,current.g,current.b);
+  renderStops();renderGradient();toast("起点已设为 "+stops[0].color);
+});
+
+/* ---------- 对比度 ---------- */
+var fg={r:0,g:0,b:0},bg={r:255,g:255,b:255};
+function setBadge(id,pass){
+  var el=$(id);el.textContent=pass?"通过 ✓":"不通过 ✗";
+  el.className=pass?"pass":"fail";
+}
+function renderContrast(){
+  var ratio=contrastRatio(fg,bg);
+  $("ratioValue").textContent=ratio.toFixed(2);
+  setBadge("badgeAaNormal",ratio>=4.5);
+  setBadge("badgeAaLarge",ratio>=3);
+  setBadge("badgeAaaNormal",ratio>=7);
+  setBadge("badgeAaaLarge",ratio>=4.5);
+  var box=$("contrastPreview");
+  box.style.background=rgbToHex(bg.r,bg.g,bg.b);
+  box.style.color=rgbToHex(fg.r,fg.g,fg.b);
+}
+function syncContrastInputs(){
+  $("fgHex").value=rgbToHex(fg.r,fg.g,fg.b);$("fgPicker").value=rgbToHex(fg.r,fg.g,fg.b).toLowerCase();
+  $("bgHex").value=rgbToHex(bg.r,bg.g,bg.b);$("bgPicker").value=rgbToHex(bg.r,bg.g,bg.b).toLowerCase();
+  $("fgHex").classList.remove("invalid");$("bgHex").classList.remove("invalid");
+}
+function bindContrast(hexId,pickerId,setter){
+  $(pickerId).addEventListener("input",function(){
+    var rgb=hexToRgb(this.value);if(rgb){setter(rgb);syncContrastInputs();renderContrast();}
+  });
+  $(hexId).addEventListener("input",function(){
+    var rgb=hexToRgb(this.value);
+    if(rgb){this.classList.remove("invalid");setter(rgb);$(pickerId).value=rgbToHex(rgb.r,rgb.g,rgb.b).toLowerCase();renderContrast();}
+    else this.classList.add("invalid");
+  });
+  $(hexId).addEventListener("blur",syncContrastInputs);
+}
+bindContrast("fgHex","fgPicker",function(c){fg=c;});
+bindContrast("bgHex","bgPicker",function(c){bg=c;});
+$("swapBtn").addEventListener("click",function(){
+  var t=fg;fg=bg;bg=t;syncContrastInputs();renderContrast();
+});
+$("fgFromCurrent").addEventListener("click",function(){
+  fg={r:current.r,g:current.g,b:current.b};syncContrastInputs();renderContrast();
+});
+
+/* ---------- 初始化 / 暴露给验证 ---------- */
+setCurrent(current);
+renderStops();renderGradient();
+syncContrastInputs();renderContrast();
+window.ColorTool={
+  hexToRgb:hexToRgb,rgbToHex:rgbToHex,rgbToHsl:rgbToHsl,hslToRgb:hslToRgb,
+  rgbToCmyk:rgbToCmyk,cmykToRgb:cmykToRgb,contrastRatio:contrastRatio,complementary:complementary,
+  getCurrent:function(){return {r:current.r,g:current.g,b:current.b};}
+};
+</script>
+</body>
+</html>

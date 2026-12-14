@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>证件照制作 - 印造所工具箱</title>
+<meta name="tool-name" content="证件照制作">
+<meta name="tool-desc" content="上传照片按一寸、二寸、护照等规格裁切，换红蓝白底色，排版 5 寸/6 寸/A4 打印版下载">
+<meta name="description" content="上传照片按一寸、二寸、护照等规格裁切，换红蓝白底色，排版 5 寸/6 寸/A4 打印版下载">
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;background:#fff;color:#201f1e;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:28px 24px 40px}
+  .back{font-size:13px;color:#0067b8;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  h1{font-size:32px;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .sub{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+  .card{border:1px solid #e6e6e6;border-radius:12px;padding:20px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.05);background:#fff}
+  .card h2{font-size:15px;font-weight:600;margin:0 0 12px}
+  .card h2:not(:first-child){margin-top:20px}
+  label.f{display:block;font-size:12.5px;color:#605e5c;margin:12px 0 5px}
+  input[type=number],select{width:100%;border:1px solid #d2d0ce;border-radius:6px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#201f1e;outline:none}
+  input:focus,select:focus{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hint{font-size:12px;color:#a19f9d;margin-top:6px}
+  .note{font-size:12.5px;color:#605e5c;background:#f3f2f1;border:1px solid #e6e6e6;border-radius:8px;padding:8px 10px;margin-top:10px}
+  hr.sep{border:0;border-top:1px solid #e6e6e6;margin:18px 0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d2d0ce;background:#fff;color:#201f1e;border-radius:6px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+  .btn:hover{background:#f3f2f1}
+  .btn.primary{background:#0067b8;border-color:#0067b8;color:#fff;font-weight:600}
+  .btn.primary:hover{background:#005da6}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.block{width:100%}
+  .btn.sm{padding:5px 12px;font-size:13px}
+  /* 规格 / 底色按钮 */
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .opts button{border:1px solid #d2d0ce;background:#fff;border-radius:8px;padding:8px 4px;font:inherit;font-size:13px;color:#201f1e;cursor:pointer;line-height:1.35}
+  .opts button small{display:block;font-size:11px;color:#a19f9d}
+  .opts button:hover{border-color:#0067b8}
+  .opts button.on{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8;color:#0067b8;font-weight:600}
+  .opts button.on small{color:#0067b8}
+  .bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .bgs button{border:1px solid #d2d0ce;background:#fff;border-radius:8px;padding:7px 2px;font:inherit;font-size:12.5px;cursor:pointer;color:#201f1e}
+  .bgs button i{display:block;width:22px;height:22px;border-radius:50%;border:1px solid #d2d0ce;margin:0 auto 4px}
+  .bgs button.on{border-color:#0067b8;box-shadow:0 0 0 1px #0067b8;color:#0067b8;font-weight:600}
+  .check{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+  .check input{accent-color:#0067b8;width:15px;height:15px;margin:0}
+  input[type=range]{width:100%;accent-color:#0067b8;margin:6px 0 2px}
+  .flexline{display:flex;align-items:center;gap:10px}
+  .flexline input[type=range]{flex:1}
+  .rangeval{font-size:12.5px;color:#605e5c;white-space:nowrap;min-width:38px;text-align:right}
+  /* 裁切舞台 */
+  .stage{position:relative;height:500px;border:1px dashed #c8c6c4;border-radius:10px;background:#faf9f8;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  .stage.drag{border-color:#0067b8;background:#eff6fc}
+  .stage img{position:absolute;display:none;pointer-events:none}
+  .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#a19f9d;font-size:14px;text-align:center;padding:20px}
+  .placeholder b{color:#605e5c;font-weight:600}
+  #cropBox{position:absolute;display:none;border:2px solid #0067b8;cursor:move;box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
+  #cropBox .grid-v{position:absolute;top:0;height:100%;width:1px;background:rgba(255,255,255,.55);pointer-events:none}
+  #cropBox .grid-h{position:absolute;left:0;width:100%;height:1px;background:rgba(255,255,255,.55);pointer-events:none}
+  #cropHandle{position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;border-radius:50%;background:#0067b8;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:nwse-resize;touch-action:none}
+  .stagebar{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .stagebar .grow{flex:1;min-width:140px}
+  /* 预览 */
+  .previews{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start}
+  .pv{text-align:center}
+  .pv canvas{max-width:100%;height:auto;border:1px solid #e6e6e6;border-radius:6px;background:#fff;display:block;margin:0 auto}
+  .pv .cap{font-size:11.5px;color:#a19f9d;margin-top:5px;line-height:1.4}
+  .pv-empty{border:1px dashed #e6e6e6;border-radius:6px;color:#a19f9d;font-size:12px;padding:28px 6px}
+  .meta{font-size:12.5px;color:#605e5c;margin:12px 0 0;min-height:18px}
+  .dlrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  footer{margin-top:32px;padding-top:16px;border-top:1px solid #e6e6e6;font-size:12px;color:#a19f9d;text-align:center}
+  @media (max-width:860px){
+    .wrap{padding:20px 16px 32px}
+    h1{font-size:26px}
+    .grid{grid-template-columns:1fr}
+    .stage{height:380px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>证件照制作</h1>
+  <p class="sub">按规格裁切、换底色、排版打印版。纯本地处理，照片不上传。</p>
+
+  <div class="grid">
+    <!-- 左：上传与裁切 -->
+    <div class="card">
+      <h2>1. 上传并裁切</h2>
+      <div class="stage" id="stage">
+        <img id="srcImg" alt="">
+        <div class="placeholder" id="placeholder">
+          <b>拖放照片到这里，或点击下方按钮上传</b>
+          <span>建议用纯色背景、光线均匀的正面照，换底效果更好</span>
+        </div>
+        <div id="cropBox">
+          <span class="grid-v" style="left:33.33%"></span>
+          <span class="grid-v" style="left:66.66%"></span>
+          <span class="grid-h" style="top:33.33%"></span>
+          <span class="grid-h" style="top:66.66%"></span>
+          <div id="cropHandle" title="拖动缩放"></div>
+        </div>
+      </div>
+      <div class="stagebar">
+        <label class="btn primary" for="fileInput" style="cursor:pointer">上传照片</label>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <button type="button" class="btn sm" id="rotateBtn" disabled>旋转 90°</button>
+        <div class="grow flexline">
+          <span style="font-size:12.5px;color:#605e5c;white-space:nowrap">裁切框</span>
+          <input type="range" id="zoomRange" min="20" max="100" step="1" value="92" disabled aria-label="裁切框大小">
+        </div>
+      </div>
+      <p class="hint">拖动裁切框移动位置，拖右下角圆点或滑杆缩放；滚轮也可缩放。</p>
+
+      <hr class="sep">
+      <h2>预览与下载</h2>
+      <div class="previews">
+        <div class="pv">
+          <canvas id="singleCanvas" width="295" height="413" hidden></canvas>
+          <div class="pv-empty" id="singleEmpty">单张<br>预览</div>
+          <div class="cap" id="singleCap">单张</div>
+        </div>
+        <div class="pv">
+          <canvas id="layoutCanvas" width="1051" height="1500" hidden></canvas>
+          <div class="pv-empty" id="layoutEmpty" style="padding:44px 6px">排版打印版预览</div>
+          <div class="cap" id="layoutCap">排版打印版</div>
+        </div>
+      </div>
+      <p class="meta" id="metaInfo"></p>
+      <div class="dlrow">
+        <button type="button" class="btn primary" id="downloadSingle" disabled>下载单张 JPG</button>
+        <button type="button" class="btn primary" id="downloadLayout" disabled>下载排版版 JPG</button>
+      </div>
+    </div>
+
+    <!-- 右：规格 / 底色 / 排版 -->
+    <div class="card">
+      <h2>2. 规格（300 DPI）</h2>
+      <div class="opts" id="specOpts">
+        <button type="button" data-spec="one" class="on">一寸<small>25×35mm · 295×413</small></button>
+        <button type="button" data-spec="smallOne">小一寸<small>22×32mm · 260×378</small></button>
+        <button type="button" data-spec="two">二寸<small>35×49mm · 413×579</small></button>
+        <button type="button" data-spec="smallTwo">小二寸<small>35×45mm · 413×531</small></button>
+        <button type="button" data-spec="passport">护照<small>33×48mm · 390×567</small></button>
+        <button type="button" data-spec="custom">自定义<small>宽高 mm</small></button>
+      </div>
+      <div class="row2" id="customRow" hidden>
+        <div><label class="f" for="customW">宽（mm）</label><input type="number" id="customW" value="25" min="10" max="120" step="1"></div>
+        <div><label class="f" for="customH">高（mm）</label><input type="number" id="customH" value="35" min="10" max="160" step="1"></div>
+      </div>
+
+      <h2>3. 底色</h2>
+      <div class="bgs" id="bgOpts">
+        <button type="button" data-bg="original" class="on"><i style="background:repeating-conic-gradient(#e6e6e6 0% 25%,#fff 0% 50%) 0 0/10px 10px"></i>原图</button>
+        <button type="button" data-bg="#FF0000"><i style="background:#FF0000"></i>红底</button>
+        <button type="button" data-bg="#438EDB"><i style="background:#438EDB"></i>蓝底</button>
+        <button type="button" data-bg="#FFFFFF"><i style="background:#FFFFFF"></i>白底</button>
+      </div>
+      <div id="tolRow" hidden>
+        <label class="f" for="tolRange">换底容差（背景越杂越大，边缘吃色越明显）</label>
+        <div class="flexline">
+          <input type="range" id="tolRange" min="12" max="90" step="1" value="36">
+          <span class="rangeval" id="tolVal">36</span>
+        </div>
+      </div>
+      <div class="note">换底为本地色键抠图：适合纯色背景照片，复杂背景效果有限（头发边缘、与背景同色衣物可能不干净）。</div>
+
+      <h2>4. 排版打印版</h2>
+      <label class="f" for="paperSel" style="margin-top:0">相纸</label>
+      <select id="paperSel">
+        <option value="5" selected>5 寸（89×127mm）</option>
+        <option value="6">6 寸（102×152mm）</option>
+        <option value="a4">A4（210×297mm）</option>
+      </select>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="cutCheck" checked> 显示裁切线</label>
+      <p class="hint">按 300 DPI 自动排满，照片间距 2mm；打印时选「实际大小 / 100%」，不要选「适应页面」。</p>
+    </div>
+  </div>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var DPI = 300, MM = DPI / 25.4;
+  function mmPx(mm){ return Math.round(mm * MM); }
+
+  var SPECS = {
+    one:      { name:"一寸",   w:25, h:35 },
+    smallOne: { name:"小一寸", w:22, h:32 },
+    two:      { name:"二寸",   w:35, h:49 },
+    smallTwo: { name:"小二寸", w:35, h:45 },
+    passport: { name:"护照",   w:33, h:48 },
+    custom:   { name:"自定义", w:25, h:35 }
+  };
+  var PAPERS = {
+    "5":  { name:"5寸", w:89,  h:127 },
+    "6":  { name:"6寸", w:102, h:152 },
+    "a4": { name:"A4",  w:210, h:297 }
+  };
+
+  var state = {
+    img: null,            // HTMLImageElement
+    specKey: "one",
+    bg: "original",       // original | #RRGGBB
+    crop: null,           // {x,y,w,h} 归一化（相对原图宽高）
+    layoutCount: 0,
+    objectUrl: ""
+  };
+
+  function spec(){
+    if (state.specKey === "custom") {
+      var w = clamp(parseFloat($("customW").value) || 25, 10, 120);
+      var h = clamp(parseFloat($("customH").value) || 35, 10, 160);
+      return { name:"自定义", w:w, h:h };
+    }
+    return SPECS[state.specKey];
+  }
+  function specPx(){ var s = spec(); return { w:mmPx(s.w), h:mmPx(s.h) }; }
+  function clamp(v, a, b){ return Math.min(b, Math.max(a, v)); }
+
+  /* ---------- 裁切框几何 ---------- */
+  function ratio(){ var s = spec(); return s.w / s.h; }
+  // crop.w 归一化上限（h 不超 1）
+  function maxCropW(){
+    var iw = state.img.naturalWidth, ih = state.img.naturalHeight;
+    return Math.min(1, ratio() * ih / iw);
+  }
+  function cropHForW(w){
+    return w * state.img.naturalWidth / (ratio() * state.img.naturalHeight);
+  }
+  function resetCrop(){
+    if (!state.img) return;
+    var w = maxCropW() * 0.92, h = cropHForW(w);
+    state.crop = { x:(1 - w) / 2, y:(1 - h) / 2, w:w, h:h };
+    $("zoomRange").value = 92;
+  }
+  function setCropW(w, cx, cy){
+    // 以 (cx,cy) 为中心改宽，位置钳制在图内
+    w = clamp(w, maxCropW() * 0.15, maxCropW());
+    var h = cropHForW(w);
+    state.crop = {
+      w:w, h:h,
+      x:clamp(cx - w / 2, 0, 1 - w),
+      y:clamp(cy - h / 2, 0, 1 - h)
+    };
+    $("zoomRange").value = Math.round(w / maxCropW() * 100);
+  }
+
+  function displayRect(){
+    var stage = $("stage");
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    var iw = state.img.naturalWidth, ih = state.img.naturalHeight;
+    var scale = Math.min(sw / iw, sh / ih);
+    var dw = iw * scale, dh = ih * scale;
+    return { left:(sw - dw) / 2, top:(sh - dh) / 2, w:dw, h:dh };
+  }
+  function layoutStage(){
+    if (!state.img || !state.crop) return;
+    var d = displayRect(), img = $("srcImg"), box = $("cropBox");
+    img.style.left = d.left + "px"; img.style.top = d.top + "px";
+    img.style.width = d.w + "px"; img.style.height = d.h + "px";
+    box.style.left = (d.left + state.crop.x * d.w) + "px";
+    box.style.top = (d.top + state.crop.y * d.h) + "px";
+    box.style.width = (state.crop.w * d.w) + "px";
+    box.style.height = (state.crop.h * d.h) + "px";
+  }
+
+  /* ---------- 换底：边缘洪水填充色键 ---------- */
+  function hexRgb(hex){
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function replaceBg(ctx, W, H, targetHex, tol){
+    var imageData = ctx.getImageData(0, 0, W, H);
+    var data = imageData.data;
+    // 背景色估计：边框像素逐通道中位数（肩膀占下边也不易带偏）
+    var rs = [], gs = [], bs = [];
+    function sample(x, y){
+      var i = (y * W + x) * 4;
+      rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+    }
+    for (var x = 0; x < W; x++){ sample(x, 0); sample(x, H - 1); }
+    for (var y = 1; y < H - 1; y++){ sample(0, y); sample(W - 1, y); }
+    function median(a){ a.sort(function(p, q){ return p - q; }); return a[a.length >> 1]; }
+    var bgR = median(rs), bgG = median(gs), bgB = median(bs);
+
+    function distAt(idx){
+      var i = idx * 4;
+      var dr = data[i] - bgR, dg = data[i + 1] - bgG, db = data[i + 2] - bgB;
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+    // 从四边洪水填充：只替换与边框连通且颜色接近背景的区域
+    var visited = new Uint8Array(W * H);
+    var stack = new Int32Array(W * H);
+    var sp = 0;
+    function push(idx){
+      if (!visited[idx] && distAt(idx) <= tol){ visited[idx] = 1; stack[sp++] = idx; }
+    }
+    for (var x2 = 0; x2 < W; x2++){ push(x2); push((H - 1) * W + x2); }
+    for (var y2 = 0; y2 < H; y2++){ push(y2 * W); push(y2 * W + W - 1); }
+    while (sp > 0){
+      var idx = stack[--sp];
+      var px = idx % W, py = (idx / W) | 0;
+      if (px > 0) push(idx - 1);
+      if (px < W - 1) push(idx + 1);
+      if (py > 0) push(idx - W);
+      if (py < H - 1) push(idx + W);
+    }
+    var t = hexRgb(targetHex);
+    var soft = tol * 0.55; // dist<=soft 全换，soft..tol 渐变羽化
+    for (var j = 0; j < W * H; j++){
+      if (!visited[j]) continue;
+      var a = clamp((distAt(j) - soft) / Math.max(1, tol - soft), 0, 1);
+      var i2 = j * 4;
+      data[i2]     = Math.round(t[0] * (1 - a) + data[i2] * a);
+      data[i2 + 1] = Math.round(t[1] * (1 - a) + data[i2 + 1] * a);
+      data[i2 + 2] = Math.round(t[2] * (1 - a) + data[i2 + 2] * a);
+      data[i2 + 3] = 255;
+    }
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  /* ---------- 生成单张 / 排版 ---------- */
+  function buildSingle(){
+    var px = specPx();
+    var cv = document.createElement("canvas");
+    cv.width = px.w; cv.height = px.h;
+    var ctx = cv.getContext("2d");
+    var iw = state.img.naturalWidth, ih = state.img.naturalHeight, c = state.crop;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, px.w, px.h);
+    ctx.drawImage(state.img, c.x * iw, c.y * ih, c.w * iw, c.h * ih, 0, 0, px.w, px.h);
+    if (state.bg !== "original") {
+      replaceBg(ctx, px.w, px.h, state.bg, parseInt($("tolRange").value, 10) || 36);
+    }
+    return cv;
+  }
+  function buildLayout(single){
+    var paper = PAPERS[$("paperSel").value];
+    var pw = mmPx(paper.w), ph = mmPx(paper.h);
+    var gap = mmPx(2);
+    var cols = Math.floor((pw + gap) / (single.width + gap));
+    var rows = Math.floor((ph + gap) / (single.height + gap));
+    var scale = 1;
+    if (cols < 1 || rows < 1){ // 单张比相纸还大：缩到一页一张
+      cols = 1; rows = 1;
+      scale = Math.min(pw / single.width, ph / single.height);
+    }
+    var dw = Math.round(single.width * scale), dh = Math.round(single.height * scale);
+    var gridW = cols * dw + (cols - 1) * gap;
+    var gridH = rows * dh + (rows - 1) * gap;
+    var x0 = Math.round((pw - gridW) / 2), y0 = Math.round((ph - gridH) / 2);
+    var cv = document.createElement("canvas");
+    cv.width = pw; cv.height = ph;
+    var ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, pw, ph);
+    for (var r = 0; r < rows; r++){
+      for (var c = 0; c < cols; c++){
+        ctx.drawImage(single, x0 + c * (dw + gap), y0 + r * (dh + gap), dw, dh);
+      }
+    }
+    if ($("cutCheck").checked){
+      ctx.strokeStyle = "#b8b8b8"; ctx.lineWidth = 2;
+      ctx.setLineDash([10, 8]);
+      for (var r2 = 0; r2 < rows; r2++){
+        for (var c2 = 0; c2 < cols; c2++){
+          ctx.strokeRect(x0 + c2 * (dw + gap) + 1, y0 + r2 * (dh + gap) + 1, dw - 2, dh - 2);
+        }
+      }
+      ctx.setLineDash([]);
+    }
+    state.layoutCount = cols * rows;
+    state.layoutCols = cols; state.layoutRows = rows;
+    return cv;
+  }
+
+  var renderTimer = null;
+  function render(){
+    if (!state.img || !state.crop) return;
+    var single = buildSingle();
+    var sc = $("singleCanvas");
+    sc.width = single.width; sc.height = single.height;
+    sc.getContext("2d").drawImage(single, 0, 0);
+    sc.hidden = false; $("singleEmpty").hidden = true;
+
+    var layout = buildLayout(single);
+    var lc = $("layoutCanvas");
+    lc.width = layout.width; lc.height = layout.height;
+    lc.getContext("2d").drawImage(layout, 0, 0);
+    lc.hidden = false; $("layoutEmpty").hidden = true;
+
+    var s = spec(), px = specPx(), paper = PAPERS[$("paperSel").value];
+    $("singleCap").textContent = "单张 " + px.w + "×" + px.h + "px";
+    $("layoutCap").textContent = paper.name + "排版 " + layout.width + "×" + layout.height + "px · " + state.layoutCount + " 张";
+    $("metaInfo").textContent = s.name + " " + s.w + "×" + s.h + "mm · " + px.w + "×" + px.h +
+      "px @300DPI · " + paper.name + "相纸排 " + state.layoutCols + "×" + state.layoutRows + " = " + state.layoutCount + " 张";
+    $("downloadSingle").disabled = false;
+    $("downloadLayout").disabled = false;
+  }
+  function renderSoon(){
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, 90);
+  }
+
+  /* ---------- 载入图片 ---------- */
+  function setImage(img){
+    state.img = img;
+    var el = $("srcImg");
+    el.src = img.src;
+    el.style.display = "block";
+    $("placeholder").style.display = "none";
+    $("cropBox").style.display = "block";
+    $("rotateBtn").disabled = false;
+    $("zoomRange").disabled = false;
+    resetCrop();
+    layoutStage();
+    render();
+  }
+  function loadFile(file){
+    if (!file) return;
+    if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+    state.objectUrl = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){ setImage(img); };
+    img.src = state.objectUrl;
+  }
+  function loadDataUrl(dataUrl){
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      img.onload = function(){ setImage(img); resolve(img); };
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+  }
+  $("fileInput").addEventListener("change", function(){
+    loadFile($("fileInput").files[0]);
+  });
+  var stage = $("stage");
+  ["dragenter", "dragover"].forEach(function(ev){
+    stage.addEventListener(ev, function(e){ e.preventDefault(); stage.classList.add("drag"); });
+  });
+  ["dragleave", "drop"].forEach(function(ev){
+    stage.addEventListener(ev, function(e){ e.preventDefault(); stage.classList.remove("drag"); });
+  });
+  stage.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+  $("rotateBtn").addEventListener("click", function(){
+    if (!state.img) return;
+    var iw = state.img.naturalWidth, ih = state.img.naturalHeight;
+    var cv = document.createElement("canvas");
+    cv.width = ih; cv.height = iw;
+    var ctx = cv.getContext("2d");
+    ctx.translate(ih / 2, iw / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(state.img, -iw / 2, -ih / 2);
+    loadDataUrl(cv.toDataURL("image/png"));
+  });
+
+  /* ---------- 裁切框拖动 / 缩放 ---------- */
+  var drag = null;
+  $("cropBox").addEventListener("pointerdown", function(e){
+    if (!state.img) return;
+    e.preventDefault();
+    drag = {
+      mode: e.target.id === "cropHandle" ? "resize" : "move",
+      startX: e.clientX, startY: e.clientY,
+      crop: { x:state.crop.x, y:state.crop.y, w:state.crop.w, h:state.crop.h },
+      rect: displayRect()
+    };
+    $("cropBox").setPointerCapture(e.pointerId);
+  });
+  $("cropBox").addEventListener("pointermove", function(e){
+    if (!drag) return;
+    var dx = (e.clientX - drag.startX) / drag.rect.w;
+    var dy = (e.clientY - drag.startY) / drag.rect.h;
+    var c0 = drag.crop;
+    if (drag.mode === "move"){
+      state.crop.x = clamp(c0.x + dx, 0, 1 - c0.w);
+      state.crop.y = clamp(c0.y + dy, 0, 1 - c0.h);
+    } else {
+      var wFromDy = c0.w + dy * ratio() * state.img.naturalHeight / state.img.naturalWidth;
+      var w = Math.abs(dx) >= Math.abs(wFromDy - c0.w) ? c0.w + dx : wFromDy;
+      var maxByPos = Math.min(1 - c0.x, (1 - c0.y) * ratio() * state.img.naturalHeight / state.img.naturalWidth);
+      w = clamp(w, maxCropW() * 0.15, Math.min(maxCropW(), maxByPos));
+      state.crop.w = w;
+      state.crop.h = cropHForW(w);
+      $("zoomRange").value = Math.round(w / maxCropW() * 100);
+    }
+    layoutStage();
+    renderSoon();
+  });
+  ["pointerup", "pointercancel"].forEach(function(ev){
+    $("cropBox").addEventListener(ev, function(){
+      if (drag){ drag = null; render(); }
+    });
+  });
+  stage.addEventListener("wheel", function(e){
+    if (!state.img) return;
+    e.preventDefault();
+    var c = state.crop;
+    var factor = e.deltaY < 0 ? 1.06 : 1 / 1.06;
+    setCropW(c.w * factor, c.x + c.w / 2, c.y + c.h / 2);
+    layoutStage(); renderSoon();
+  }, { passive:false });
+  $("zoomRange").addEventListener("input", function(){
+    if (!state.img) return;
+    var c = state.crop;
+    setCropW(maxCropW() * (parseInt($("zoomRange").value, 10) / 100), c.x + c.w / 2, c.y + c.h / 2);
+    layoutStage(); renderSoon();
+  });
+  window.addEventListener("resize", layoutStage);
+
+  /* ---------- 规格 / 底色 / 排版选项 ---------- */
+  $("specOpts").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-spec]");
+    if (!btn) return;
+    Array.prototype.forEach.call($("specOpts").querySelectorAll("button"), function(b){
+      b.classList.toggle("on", b === btn);
+    });
+    state.specKey = btn.getAttribute("data-spec");
+    $("customRow").hidden = state.specKey !== "custom";
+    if (state.img){
+      // 保持裁切中心，宽尽量沿用
+      var c = state.crop, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      setCropW(Math.min(c.w, maxCropW()), cx, cy);
+      layoutStage();
+    }
+    render();
+  });
+  ["customW", "customH"].forEach(function(id){
+    $(id).addEventListener("input", function(){
+      if (state.specKey !== "custom" || !state.img){ renderSoon(); return; }
+      var c = state.crop, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      setCropW(Math.min(c.w, maxCropW()), cx, cy);
+      layoutStage(); renderSoon();
+    });
+  });
+  $("bgOpts").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-bg]");
+    if (!btn) return;
+    Array.prototype.forEach.call($("bgOpts").querySelectorAll("button"), function(b){
+      b.classList.toggle("on", b === btn);
+    });
+    state.bg = btn.getAttribute("data-bg");
+    $("tolRow").hidden = state.bg === "original";
+    render();
+  });
+  $("tolRange").addEventListener("input", function(){
+    $("tolVal").textContent = $("tolRange").value;
+    renderSoon();
+  });
+  $("paperSel").addEventListener("change", render);
+  $("cutCheck").addEventListener("change", render);
+
+  /* ---------- 下载（JPG，写入 300 DPI 标记） ---------- */
+  function patchJpegDpi(buffer){
+    var bytes = new Uint8Array(buffer);
+    // JFIF APP0: FF D8 FF E0 len(2) "JFIF\0" ver(2) units(1) Xdensity(2) Ydensity(2)
+    if (bytes.length > 18 && bytes[0] === 0xFF && bytes[1] === 0xD8 &&
+        bytes[2] === 0xFF && bytes[3] === 0xE0 &&
+        bytes[6] === 0x4A && bytes[7] === 0x46 && bytes[8] === 0x49 && bytes[9] === 0x46) {
+      bytes[13] = 1;                 // units = dots per inch
+      bytes[14] = (DPI >> 8) & 255; bytes[15] = DPI & 255;
+      bytes[16] = (DPI >> 8) & 255; bytes[17] = DPI & 255;
+    }
+    return new Blob([bytes], { type:"image/jpeg" });
+  }
+  function downloadCanvas(canvas, filename){
+    canvas.toBlob(function(blob){
+      if (!blob) return;
+      blob.arrayBuffer().then(function(buf){
+        var out = patchJpegDpi(buf);
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(out);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      });
+    }, "image/jpeg", 0.95);
+  }
+  $("downloadSingle").addEventListener("click", function(){
+    var px = specPx();
+    downloadCanvas($("singleCanvas"), "idphoto-" + state.specKey + "-" + px.w + "x" + px.h + ".jpg");
+  });
+  $("downloadLayout").addEventListener("click", function(){
+    var paperFile = { "5":"5inch", "6":"6inch", "a4":"a4" }[$("paperSel").value];
+    downloadCanvas($("layoutCanvas"), "idphoto-print-" + state.specKey + "-" +
+      paperFile + "-" + state.layoutCount + "pcs.jpg");
+  });
+
+  // 供自动化验证 / 调试
+  window.__idphoto = {
+    state: state, SPECS: SPECS, PAPERS: PAPERS,
+    specPx: specPx, mmPx: mmPx,
+    loadDataUrl: loadDataUrl, render: render,
+    buildSingle: buildSingle, buildLayout: buildLayout
+  };
+})();
+</script>
+</body>
+</html>

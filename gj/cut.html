@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>板材裁切计算 · 印造所工具箱</title>
+<meta name="tool-name" content="板材裁切计算">
+<meta name="tool-desc" content="原料板排版裁切计算：算需要几块板、利用率，并画出每块板的裁切布局图，纯本地处理">
+<meta name="description" content="原料板排版裁切计算：算需要几块板、利用率，并画出每块板的裁切布局图，纯本地处理">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230067b8'/%3E%3Crect x='14' y='14' width='42' height='42' fill='%23fff'/%3E%3Crect x='60' y='14' width='26' height='72' fill='%23bcd9f2'/%3E%3Crect x='14' y='60' width='42' height='26' fill='%23bcd9f2'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:#fff;color:#201f1e;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:15px;line-height:1.55}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 40px}
+  .back{font-size:13px;color:#0067b8;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  h1{font-size:32px;font-weight:600;margin:10px 0 6px;letter-spacing:-.01em}
+  .sub{color:#605e5c;margin:0 0 24px;font-size:15px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+  .card{background:#fff;border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06),0 0.3px 0.9px rgba(0,0,0,.05);padding:18px}
+  .card h2{font-size:16px;font-weight:600;margin:0 0 14px}
+  .card + .card{margin-top:16px}
+  label.f{display:block;font-size:13px;color:#605e5c;margin:0 0 4px}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1;min-width:0}
+  .field{margin-bottom:12px}
+  input[type=number],select{width:100%;height:36px;padding:6px 10px;border:1px solid #8a8886;border-radius:6px;font:inherit;font-size:14px;background:#fff;color:#201f1e}
+  input[type=number]:focus,select:focus{outline:2px solid #0067b8;outline-offset:-1px;border-color:#0067b8}
+  input:disabled{background:#f3f2f1;color:#a19f9d;border-color:#e6e6e6}
+  .unit{font-size:12px;color:#a19f9d}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;padding:4px 0}
+  .check input{width:17px;height:17px;accent-color:#0067b8;margin:0}
+  button{font:inherit;cursor:pointer;border-radius:6px}
+  .btn-primary{background:#0067b8;color:#fff;border:1px solid #0067b8;padding:9px 22px;font-size:15px;font-weight:600;width:100%}
+  .btn-primary:hover{background:#005da6;border-color:#005da6}
+  .btn-ghost{background:#fff;color:#201f1e;border:1px solid #8a8886;padding:7px 14px;font-size:14px}
+  .btn-ghost:hover{background:#f3f2f1}
+  .btn-ghost.on{background:#0067b8;border-color:#0067b8;color:#fff}
+  .btn-small{padding:5px 10px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{font-size:12px;font-weight:600;color:#605e5c;text-align:left;padding:4px 6px;border-bottom:1px solid #e6e6e6;white-space:nowrap}
+  td{padding:5px 6px;vertical-align:middle}
+  td input[type=number]{height:34px;padding:4px 8px}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:4px;border:1.5px solid;vertical-align:-2px}
+  .del{background:none;border:none;color:#a19f9d;font-size:17px;line-height:1;padding:4px 6px;border-radius:6px}
+  .del:hover{color:#c50f1f;background:#fdf3f4}
+  .hint{font-size:12.5px;color:#a19f9d;margin:10px 0 0}
+  .err{display:none;background:#fdf3f4;border:1px solid #f3c2c7;color:#a4262c;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+  .err.show{display:block}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0}
+  .stat{background:#fff;border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.06);padding:14px 18px}
+  .stat .v{font-size:28px;font-weight:600;line-height:1.15}
+  .stat .v small{font-size:15px;font-weight:400;color:#605e5c}
+  .stat .k{font-size:13px;color:#605e5c;margin-top:2px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+  .toolbar .sp{flex:1}
+  .board-nav{display:none;align-items:center;gap:8px;font-size:14px}
+  .board-nav.show{display:flex}
+  .boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .boards.single{grid-template-columns:minmax(0,520px);justify-content:center}
+  .board-card{border:1px solid #e6e6e6;border-radius:12px;padding:12px;background:#fff}
+  .board-cap{font-size:13.5px;color:#323130;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .board-cap b{font-weight:600}
+  .board-cap span{color:#605e5c}
+  svg.board-svg{display:block;width:100%;height:auto;background:#faf9f8;border:1px solid #d2d0ce;border-radius:4px}
+  .empty{color:#a19f9d;text-align:center;padding:36px 12px;font-size:14px}
+  .ok{color:#107c10;font-weight:600}
+  .bad{color:#c50f1f;font-weight:600}
+  footer{margin-top:32px;padding-top:16px;border-top:1px solid #e6e6e6;font-size:12.5px;color:#a19f9d;text-align:center}
+  @media (max-width:760px){
+    .wrap{padding:20px 16px 32px}
+    h1{font-size:26px}
+    .grid{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+    .stat .v{font-size:23px}
+    .boards{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+    td,th{padding:4px 3px}
+  }
+  @media print{
+    .back,.btn-primary,.toolbar,.del,footer{display:none!important}
+    .card,.stat{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/gj/">← 工具箱</a>
+  <h1>板材裁切计算</h1>
+  <p class="sub">输入原料板和成品规格，算出需要几块板、利用率，并画出每块板的裁切布局。纯本地计算，不上传。</p>
+
+  <div class="err" id="errBox" role="alert"></div>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2>原料板</h2>
+        <div class="field">
+          <label class="f" for="boardPreset">常用规格</label>
+          <select id="boardPreset">
+            <option value="1220x2440" selected>1220 × 2440 mm</option>
+            <option value="920x2440">920 × 2440 mm</option>
+            <option value="1220x1220">1220 × 1220 mm</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label class="f" for="boardW">板宽 <span class="unit">mm</span></label>
+            <input type="number" id="boardW" value="1220" min="1" step="1" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label class="f" for="boardH">板长 <span class="unit">mm</span></label>
+            <input type="number" id="boardH" value="2440" min="1" step="1" inputmode="decimal">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label class="f" for="margin">板边距（修边）<span class="unit">mm/边</span></label>
+            <input type="number" id="margin" value="0" min="0" step="1" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label class="f" for="kerf">锯缝宽度 <span class="unit">mm</span></label>
+            <input type="number" id="kerf" value="3" min="0" step="0.5" inputmode="decimal">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="allowRotate" checked> 成品可旋转 90° 摆放</label>
+        <p class="hint" id="usableHint"></p>
+      </section>
+
+      <section class="card">
+        <button class="btn-primary" id="calcBtn" type="button">计算排版</button>
+        <p class="hint">修改输入会自动重新计算。排版按可下锯的直切（断头台式）方式优化，多策略取最省板的一种，不保证数学最优。</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>成品规格</h2>
+      <table>
+        <thead><tr><th></th><th>长 mm</th><th>宽 mm</th><th>数量</th><th></th></tr></thead>
+        <tbody id="piecesBody"></tbody>
+      </table>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-ghost btn-small" id="addPiece" type="button">＋ 添加规格</button>
+      </div>
+      <div id="specSummary" style="margin-top:16px"></div>
+    </section>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat"><div class="v" id="summaryBoards">–</div><div class="k">需要原料板</div></div>
+    <div class="stat"><div class="v" id="summaryUtil">–</div><div class="k">总利用率（按整板）</div></div>
+    <div class="stat"><div class="v" id="summaryWaste">–</div><div class="k">废料率</div></div>
+    <div class="stat"><div class="v" id="summaryPieces">–</div><div class="k">成品已排 / 需要</div></div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">裁切布局</h2>
+      <span class="sp"></span>
+      <div class="board-nav" id="boardNav">
+        <button class="btn-ghost btn-small" id="prevBoard" type="button">‹ 上一板</button>
+        <span id="boardNavLabel"></span>
+        <button class="btn-ghost btn-small" id="nextBoard" type="button">下一板 ›</button>
+      </div>
+      <button class="btn-ghost btn-small on" id="viewAll" type="button">全部并列</button>
+      <button class="btn-ghost btn-small" id="viewSingle" type="button">逐板查看</button>
+      <button class="btn-ghost btn-small" id="printBtn" type="button">打印</button>
+    </div>
+    <div class="boards" id="boardsWrap"></div>
+    <p class="hint">图中尺寸为成品实际尺寸（长×宽），块间已预留锯缝；虚线为修边后的可用区。拿布局图下锯前请再核对一遍尺寸。</p>
+  </section>
+
+  <footer>纯本地处理，文件不上传服务器 · 印造所工具箱</footer>
+</div>
+
+<script>
+"use strict";
+var PALETTE = [
+  {fill:"#dbeafe", stroke:"#2563eb"},
+  {fill:"#dcfce7", stroke:"#16a34a"},
+  {fill:"#fef3c7", stroke:"#d97706"},
+  {fill:"#fce7f3", stroke:"#db2777"},
+  {fill:"#ede9fe", stroke:"#7c3aed"},
+  {fill:"#ccfbf1", stroke:"#0d9488"},
+  {fill:"#ffedd5", stroke:"#ea580c"},
+  {fill:"#e0e7ff", stroke:"#4f46e5"},
+  {fill:"#ecfccb", stroke:"#65a30d"},
+  {fill:"#f3e8ff", stroke:"#9333ea"}
+];
+var MAX_PIECES = 1000;
+
+function $(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(v); return isFinite(n) ? n : NaN; }
+function fmt(n){
+  if (!isFinite(n)) return "–";
+  return (Math.round(n * 10) / 10).toString().replace(/\.0$/, "");
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ---------- 成品行 ---------- */
+function addPieceRow(len, wid, qty){
+  var tbody = $("piecesBody");
+  var tr = document.createElement("tr");
+  tr.className = "piece-row";
+  tr.innerHTML =
+    '<td><span class="dot"></span></td>' +
+    '<td><input type="number" data-field="len" min="1" step="1" inputmode="decimal" aria-label="成品长 mm"></td>' +
+    '<td><input type="number" data-field="wid" min="1" step="1" inputmode="decimal" aria-label="成品宽 mm"></td>' +
+    '<td><input type="number" data-field="qty" min="0" step="1" inputmode="numeric" aria-label="数量"></td>' +
+    '<td><button type="button" class="del" title="删除此规格" aria-label="删除此规格">×</button></td>';
+  tr.querySelector('[data-field=len]').value = len;
+  tr.querySelector('[data-field=wid]').value = wid;
+  tr.querySelector('[data-field=qty]').value = qty;
+  tr.querySelector(".del").addEventListener("click", function(){
+    tr.remove();
+    if (!$("piecesBody").children.length) addPieceRow(600, 400, 1);
+    refreshDots(); schedule();
+  });
+  tr.addEventListener("input", schedule);
+  tbody.appendChild(tr);
+  refreshDots();
+}
+function refreshDots(){
+  var rows = $("piecesBody").querySelectorAll(".piece-row");
+  for (var i = 0; i < rows.length; i++){
+    var c = PALETTE[i % PALETTE.length];
+    var dot = rows[i].querySelector(".dot");
+    dot.style.background = c.fill;
+    dot.style.borderColor = c.stroke;
+  }
+}
+
+/* ---------- 输入 ---------- */
+function readInput(){
+  var boardW = num($("boardW").value), boardH = num($("boardH").value);
+  var margin = num($("margin").value), kerf = num($("kerf").value);
+  var allowRotate = $("allowRotate").checked;
+  var specs = [], rows = $("piecesBody").querySelectorAll(".piece-row");
+  for (var i = 0; i < rows.length; i++){
+    var len = num(rows[i].querySelector('[data-field=len]').value);
+    var wid = num(rows[i].querySelector('[data-field=wid]').value);
+    var qty = Math.floor(num(rows[i].querySelector('[data-field=qty]').value));
+    specs.push({len:len, wid:wid, qty:qty, idx:i});
+  }
+  return {boardW:boardW, boardH:boardH, margin:margin, kerf:kerf, allowRotate:allowRotate, specs:specs};
+}
+
+function validate(inp){
+  if (!(inp.boardW > 0) || !(inp.boardH > 0)) return "请填写有效的原料板宽和长。";
+  if (!(inp.margin >= 0)) return "板边距不能为负数。";
+  if (!(inp.kerf >= 0)) return "锯缝宽度不能为负数。";
+  if (inp.boardW - 2 * inp.margin <= 0 || inp.boardH - 2 * inp.margin <= 0)
+    return "板边距太大，可用区已经没有了，请减小边距。";
+  var total = 0, any = false;
+  for (var i = 0; i < inp.specs.length; i++){
+    var s = inp.specs[i];
+    if (!(s.len > 0) || !(s.wid > 0)) return "第 " + (i + 1) + " 种成品的长宽要大于 0。";
+    if (!(s.qty >= 0)) return "第 " + (i + 1) + " 种成品的数量不能为负数。";
+    if (s.qty > 0) any = true;
+    total += s.qty;
+  }
+  if (!any) return "请至少填写一种成品并给出数量。";
+  if (total > MAX_PIECES) return "成品总数 " + total + " 块超过上限 " + MAX_PIECES + " 块，请分批计算。";
+  return "";
+}
+
+/* ---------- 排版算法 ----------
+   断头台式（guillotine）装箱 + 条带（shelf）装箱，多策略组合全跑一遍，
+   取板数最少者；板数相同时取各板利用率平方和最大者（余料集中在最后一板，
+   整块余料更可用）。锯缝处理：可用区和成品各加一个锯缝宽再排，
+   这样块间恰好留一个锯缝、贴边不浪费。 */
+function orientations(piece, allowRotate){
+  var list = [{w:piece.wid, h:piece.len, rotated:false}];
+  if (allowRotate && piece.len !== piece.wid)
+    list.push({w:piece.len, h:piece.wid, rotated:true});
+  return list;
+}
+function fitsBoard(piece, uw, uh, allowRotate){
+  var os = orientations(piece, allowRotate);
+  for (var i = 0; i < os.length; i++)
+    if (os[i].w <= uw && os[i].h <= uh) return true;
+  return false;
+}
+
+function pruneFree(rects){
+  var out = [];
+  for (var i = 0; i < rects.length; i++){
+    var a = rects[i];
+    if (a.w <= 0.001 || a.h <= 0.001) continue;
+    var contained = false;
+    for (var j = 0; j < rects.length; j++){
+      if (i === j) continue;
+      var b = rects[j];
+      if (a.x >= b.x - 0.001 && a.y >= b.y - 0.001 &&
+          a.x + a.w <= b.x + b.w + 0.001 && a.y + a.h <= b.y + b.h + 0.001 &&
+          (b.w * b.h > a.w * a.h || j < i)){ contained = true; break; }
+    }
+    if (!contained) out.push(a);
+  }
+  return out;
+}
+function mergeFree(rects){
+  var changed = true, guard = 0;
+  while (changed && guard++ < 50){
+    changed = false;
+    outer:
+    for (var i = 0; i < rects.length; i++){
+      for (var j = i + 1; j < rects.length; j++){
+        var a = rects[i], b = rects[j], m = null;
+        if (Math.abs(a.x - b.x) < 0.001 && Math.abs(a.w - b.w) < 0.001){
+          if (Math.abs(a.y + a.h - b.y) < 0.001) m = {x:a.x, y:a.y, w:a.w, h:a.h + b.h};
+          else if (Math.abs(b.y + b.h - a.y) < 0.001) m = {x:a.x, y:b.y, w:a.w, h:a.h + b.h};
+        } else if (Math.abs(a.y - b.y) < 0.001 && Math.abs(a.h - b.h) < 0.001){
+          if (Math.abs(a.x + a.w - b.x) < 0.001) m = {x:a.x, y:a.y, w:a.w + b.w, h:a.h};
+          else if (Math.abs(b.x + b.w - a.x) < 0.001) m = {x:b.x, y:a.y, w:a.w + b.w, h:a.h};
+        }
+        if (m){ rects.splice(j, 1); rects[i] = m; changed = true; break outer; }
+      }
+    }
+  }
+  return rects;
+}
+
+function packGuillotine(pieces, uw, uh, kerf, allowRotate, placeRule, splitRule){
+  var EW = uw + kerf, EH = uh + kerf;
+  var boards = [];
+  function newBoard(){
+    var b = {placements:[], free:[{x:0, y:0, w:EW, h:EH}]};
+    boards.push(b); return b;
+  }
+  for (var p = 0; p < pieces.length; p++){
+    var piece = pieces[p], os = orientations(piece, allowRotate);
+    var best = null;
+    for (var bi = 0; bi < boards.length; bi++){
+      var free = boards[bi].free;
+      for (var fi = 0; fi < free.length; fi++){
+        var f = free[fi];
+        for (var oi = 0; oi < os.length; oi++){
+          var ew = os[oi].w + kerf, eh = os[oi].h + kerf;
+          if (ew > f.w + 0.001 || eh > f.h + 0.001) continue;
+          var dw = f.w - ew, dh = f.h - eh, score;
+          if (placeRule === "BAF") score = f.w * f.h - ew * eh;
+          else if (placeRule === "BSSF") score = Math.min(dw, dh);
+          else score = Math.max(dw, dh); /* BLSF */
+          if (!best || score < best.score - 0.001 ||
+              (Math.abs(score - best.score) <= 0.001 && bi < best.bi))
+            best = {score:score, bi:bi, fi:fi, o:os[oi], ew:ew, eh:eh};
+        }
+      }
+    }
+    if (!best){
+      newBoard();
+      best = null;
+      var f0 = boards[boards.length - 1].free[0];
+      for (var o2 = 0; o2 < os.length; o2++){
+        var ew2 = os[o2].w + kerf, eh2 = os[o2].h + kerf;
+        if (ew2 <= f0.w + 0.001 && eh2 <= f0.h + 0.001){
+          /* 新板上优先选贴合短边、给长边留整条余料的方向 */
+          var s2 = Math.min(f0.w - ew2, f0.h - eh2);
+          if (!best || s2 < best.score)
+            best = {score:s2, bi:boards.length - 1, fi:0, o:os[o2], ew:ew2, eh:eh2};
+        }
+      }
+      if (!best) continue; /* 单块都放不下，上层已过滤，理论上不会到这 */
+    }
+    var board = boards[best.bi], fr = board.free[best.fi];
+    board.placements.push({specIdx:piece.specIdx, len:piece.len, wid:piece.wid,
+      x:fr.x, y:fr.y, w:best.o.w, h:best.o.h, rotated:best.o.rotated});
+    var dw2 = fr.w - best.ew, dh2 = fr.h - best.eh, splitH;
+    if (splitRule === "SAS") splitH = fr.w <= fr.h;
+    else if (splitRule === "LAS") splitH = fr.w > fr.h;
+    else if (splitRule === "SLAS") splitH = dw2 <= dh2;
+    else splitH = dw2 > dh2; /* LLAS */
+    var rest = [];
+    if (splitH){
+      rest.push({x:fr.x + best.ew, y:fr.y, w:dw2, h:best.eh});
+      rest.push({x:fr.x, y:fr.y + best.eh, w:fr.w, h:dh2});
+    } else {
+      rest.push({x:fr.x + best.ew, y:fr.y, w:dw2, h:fr.h});
+      rest.push({x:fr.x, y:fr.y + best.eh, w:best.ew, h:dh2});
+    }
+    board.free.splice(best.fi, 1);
+    board.free = mergeFree(pruneFree(board.free.concat(rest)));
+  }
+  return boards;
+}
+
+function packShelf(pieces, uw, uh, kerf, allowRotate){
+  var EW = uw + kerf, EH = uh + kerf;
+  var boards = [];
+  for (var p = 0; p < pieces.length; p++){
+    var piece = pieces[p], os = orientations(piece, allowRotate);
+    var best = null;
+    for (var bi = 0; bi < boards.length; bi++){
+      var shelves = boards[bi].shelves;
+      for (var si = 0; si < shelves.length; si++){
+        var sh = shelves[si];
+        for (var oi = 0; oi < os.length; oi++){
+          var ew = os[oi].w + kerf, eh = os[oi].h + kerf;
+          if (eh <= sh.h + 0.001 && sh.x + ew <= EW + 0.001){
+            var score = sh.h - eh;
+            if (!best || score < best.score) best = {score:score, bi:bi, si:si, o:os[oi], ew:ew, eh:eh};
+          }
+        }
+      }
+    }
+    if (best){
+      var b1 = boards[best.bi], s1 = b1.shelves[best.si];
+      b1.placements.push({specIdx:piece.specIdx, len:piece.len, wid:piece.wid,
+        x:s1.x, y:s1.y, w:best.o.w, h:best.o.h, rotated:best.o.rotated});
+      s1.x += best.ew;
+      continue;
+    }
+    /* 开新条带：优先在已有板上，方向选矮的（条带更薄） */
+    var placed = false;
+    var sorted = os.slice().sort(function(a, b){ return a.h - b.h; });
+    for (var b2 = 0; b2 < boards.length && !placed; b2++){
+      var bd = boards[b2];
+      for (var o3 = 0; o3 < sorted.length; o3++){
+        var ew3 = sorted[o3].w + kerf, eh3 = sorted[o3].h + kerf;
+        if (ew3 <= EW + 0.001 && bd.usedH + eh3 <= EH + 0.001){
+          bd.shelves.push({x:ew3, y:bd.usedH, h:eh3});
+          bd.placements.push({specIdx:piece.specIdx, len:piece.len, wid:piece.wid,
+            x:0, y:bd.usedH, w:sorted[o3].w, h:sorted[o3].h, rotated:sorted[o3].rotated});
+          bd.usedH += eh3; placed = true; break;
+        }
+      }
+    }
+    if (!placed){
+      var nb = {placements:[], shelves:[], usedH:0};
+      boards.push(nb);
+      for (var o4 = 0; o4 < sorted.length; o4++){
+        var ew4 = sorted[o4].w + kerf, eh4 = sorted[o4].h + kerf;
+        if (ew4 <= EW + 0.001 && eh4 <= EH + 0.001){
+          nb.shelves.push({x:ew4, y:0, h:eh4});
+          nb.placements.push({specIdx:piece.specIdx, len:piece.len, wid:piece.wid,
+            x:0, y:0, w:sorted[o4].w, h:sorted[o4].h, rotated:sorted[o4].rotated});
+          nb.usedH = eh4; break;
+        }
+      }
+    }
+  }
+  return boards;
+}
+
+var SORTS = {
+  area: function(a, b){ return b.len * b.wid - a.len * a.wid; },
+  maxSide: function(a, b){ return Math.max(b.len, b.wid) - Math.max(a.len, a.wid); },
+  len: function(a, b){ return b.len - a.len || b.wid - a.wid; },
+  wid: function(a, b){ return b.wid - a.wid || b.len - a.len; },
+  peri: function(a, b){ return (b.len + b.wid) - (a.len + a.wid); }
+};
+
+function solve(inp){
+  var uw = inp.boardW - 2 * inp.margin, uh = inp.boardH - 2 * inp.margin;
+  var pieces = [], unplaceable = {};
+  inp.specs.forEach(function(s){
+    for (var i = 0; i < s.qty; i++){
+      var piece = {len:s.len, wid:s.wid, specIdx:s.idx};
+      if (fitsBoard(piece, uw, uh, inp.allowRotate)) pieces.push(piece);
+      else unplaceable[s.idx] = (unplaceable[s.idx] || 0) + 1;
+    }
+  });
+  if (!pieces.length) return {boards:[], unplaceable:unplaceable, uw:uw, uh:uh};
+
+  var boardArea = inp.boardW * inp.boardH;
+  function quality(boards){
+    var sq = 0;
+    boards.forEach(function(b){
+      var used = 0;
+      b.placements.forEach(function(pl){ used += pl.w * pl.h; });
+      var u = used / boardArea; sq += u * u;
+    });
+    return sq;
+  }
+  var best = null;
+  function consider(boards){
+    if (!boards.length) return;
+    var q = quality(boards);
+    if (!best || boards.length < best.boards.length ||
+        (boards.length === best.boards.length && q > best.q + 1e-9))
+      best = {boards:boards, q:q};
+  }
+  var sortNames = pieces.length > 300 ? ["area", "maxSide"] : Object.keys(SORTS);
+  var placeRules = ["BAF", "BSSF", "BLSF"];
+  var splitRules = ["SAS", "LAS", "SLAS", "LLAS"];
+  sortNames.forEach(function(sn){
+    var sorted = pieces.slice().sort(SORTS[sn]);
+    placeRules.forEach(function(pr){
+      splitRules.forEach(function(sr){
+        consider(packGuillotine(sorted, uw, uh, inp.kerf, inp.allowRotate, pr, sr));
+      });
+    });
+    consider(packShelf(sorted, uw, uh, inp.kerf, inp.allowRotate));
+  });
+  return {boards:best.boards, unplaceable:unplaceable, uw:uw, uh:uh};
+}
+
+/* ---------- 渲染 ---------- */
+var viewMode = "all", curBoard = 0, lastResult = null, lastInput = null;
+
+function boardSVG(inp, board, uw, uh){
+  var W = inp.boardW, H = inp.boardH, m = inp.margin;
+  var parts = [];
+  parts.push('<svg class="board-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="裁切布局图">');
+  if (m > 0)
+    parts.push('<rect x="' + m + '" y="' + m + '" width="' + uw + '" height="' + uh +
+      '" fill="#ffffff" stroke="#a19f9d" stroke-width="' + Math.max(W, H) / 400 +
+      '" stroke-dasharray="' + (Math.max(W, H) / 60) + ' ' + (Math.max(W, H) / 90) + '"/>');
+  board.placements.forEach(function(pl){
+    var c = PALETTE[pl.specIdx % PALETTE.length];
+    var x = m + pl.x, y = m + pl.y;
+    var sw = Math.max(W, H) / 500;
+    parts.push('<rect class="piece-rect" data-spec="' + pl.specIdx + '" x="' + x + '" y="' + y +
+      '" width="' + pl.w + '" height="' + pl.h + '" fill="' + c.fill +
+      '" stroke="' + c.stroke + '" stroke-width="' + sw + '"/>');
+    var label = fmt(pl.len) + "×" + fmt(pl.wid);
+    var fs = Math.min(Math.min(pl.w, pl.h) * 0.22, Math.max(W, H) / 28);
+    /* 文字放不下就缩小；实在太小只标长边 */
+    var estW = label.length * fs * 0.58;
+    if (estW > pl.w * 0.94) fs = fs * (pl.w * 0.94) / estW;
+    if (fs >= Math.max(W, H) / 160 && pl.h > fs * 1.6){
+      parts.push('<text x="' + (x + pl.w / 2) + '" y="' + (y + pl.h / 2) +
+        '" font-size="' + fs + '" fill="#323130" text-anchor="middle" dominant-baseline="central">' +
+        esc(label) + '</text>');
+    }
+  });
+  parts.push("</svg>");
+  return parts.join("");
+}
+
+function render(inp, res){
+  lastInput = inp; lastResult = res;
+  var boardArea = inp.boardW * inp.boardH;
+  var placedBySpec = {}, placedTotal = 0, placedArea = 0;
+  res.boards.forEach(function(b){
+    b.placements.forEach(function(pl){
+      placedBySpec[pl.specIdx] = (placedBySpec[pl.specIdx] || 0) + 1;
+      placedTotal++; placedArea += pl.w * pl.h;
+    });
+  });
+  var needTotal = inp.specs.reduce(function(a, s){ return a + s.qty; }, 0);
+  var nBoards = res.boards.length;
+  var util = nBoards ? placedArea / (nBoards * boardArea) * 100 : 0;
+
+  $("summaryBoards").innerHTML = nBoards + ' <small>块</small>';
+  $("summaryUtil").textContent = nBoards ? fmt(util) + "%" : "–";
+  $("summaryWaste").textContent = nBoards ? fmt(100 - util) + "%" : "–";
+  $("summaryPieces").innerHTML = placedTotal + ' <small>/ ' + needTotal + ' 块</small>';
+  $("usableHint").textContent = "可用区 " + fmt(res.uw) + " × " + fmt(res.uh) + " mm（扣边距后）";
+
+  /* 每种成品完成情况 */
+  var rows = inp.specs.filter(function(s){ return s.qty > 0; }).map(function(s){
+    var placed = placedBySpec[s.idx] || 0;
+    var missing = s.qty - placed;
+    var c = PALETTE[s.idx % PALETTE.length];
+    var status;
+    if (missing <= 0) status = '<span class="ok">✓ 已排完</span>';
+    else if (res.unplaceable[s.idx])
+      status = '<span class="bad">缺 ' + missing + ' 块（单块大于可用区' +
+        (inp.allowRotate ? "" : "，或开启旋转后可放") + '）</span>';
+    else status = '<span class="bad">缺 ' + missing + ' 块</span>';
+    return "<tr><td><span class=\"dot\" style=\"background:" + c.fill + ";border-color:" + c.stroke +
+      "\"></span></td><td>" + fmt(s.len) + "×" + fmt(s.wid) + "</td><td>需要 " + s.qty +
+      "</td><td>已排 " + placed + "</td><td>" + status + "</td></tr>";
+  }).join("");
+  $("specSummary").innerHTML = rows
+    ? '<table><thead><tr><th></th><th>规格 mm</th><th>数量</th><th>已排</th><th>状态</th></tr></thead><tbody>' + rows + "</tbody></table>"
+    : "";
+
+  /* 布局图 */
+  var wrap = $("boardsWrap");
+  if (!nBoards){
+    wrap.className = "boards";
+    wrap.innerHTML = '<div class="empty">没有可排的成品——检查成品尺寸是否大于原料板可用区。</div>';
+    $("boardNav").className = "board-nav";
+    window.__cutResult = {boards:0, util:0, placed:0, need:needTotal};
+    return;
+  }
+  if (curBoard >= nBoards) curBoard = nBoards - 1;
+  if (curBoard < 0) curBoard = 0;
+  var showIdx = viewMode === "single" ? [curBoard] : res.boards.map(function(_, i){ return i; });
+  wrap.className = "boards" + (viewMode === "single" ? " single" : "");
+  wrap.innerHTML = showIdx.map(function(i){
+    var b = res.boards[i];
+    var used = 0;
+    b.placements.forEach(function(pl){ used += pl.w * pl.h; });
+    var bu = used / boardArea * 100;
+    return '<div class="board-card"><p class="board-cap"><b>第 ' + (i + 1) + ' 板</b>' +
+      '<span>' + b.placements.length + ' 块 · 利用率 ' + fmt(bu) + '%</span></p>' +
+      boardSVG(inp, b, res.uw, res.uh) + "</div>";
+  }).join("");
+  $("boardNav").className = "board-nav" + (viewMode === "single" && nBoards > 1 ? " show" : "");
+  $("boardNavLabel").textContent = (curBoard + 1) + " / " + nBoards;
+  $("viewAll").className = "btn-ghost btn-small" + (viewMode === "all" ? " on" : "");
+  $("viewSingle").className = "btn-ghost btn-small" + (viewMode === "single" ? " on" : "");
+
+  window.__cutResult = {
+    boards:nBoards, util:util, waste:100 - util,
+    placed:placedTotal, need:needTotal,
+    perBoard:res.boards.map(function(b){ return b.placements.length; })
+  };
+}
+
+function calculate(){
+  var inp = readInput();
+  var err = validate(inp);
+  var box = $("errBox");
+  if (err){
+    box.textContent = err;
+    box.className = "err show";
+    $("boardsWrap").innerHTML = '<div class="empty">修正上面的输入后自动重新计算。</div>';
+    $("summaryBoards").textContent = "–";
+    $("summaryUtil").textContent = "–";
+    $("summaryWaste").textContent = "–";
+    $("summaryPieces").textContent = "–";
+    $("specSummary").innerHTML = "";
+    window.__cutResult = null;
+    return;
+  }
+  box.className = "err";
+  box.textContent = "";
+  render(inp, solve(inp));
+}
+
+var timer = null;
+function schedule(){
+  clearTimeout(timer);
+  timer = setTimeout(calculate, 150);
+}
+
+/* ---------- 事件 ---------- */
+$("boardPreset").addEventListener("change", function(){
+  var v = this.value;
+  if (v !== "custom"){
+    var p = v.split("x");
+    $("boardW").value = p[0];
+    $("boardH").value = p[1];
+  }
+  schedule();
+});
+["boardW", "boardH"].forEach(function(id){
+  $(id).addEventListener("input", function(){
+    var key = $("boardW").value + "x" + $("boardH").value;
+    var sel = $("boardPreset"), found = false;
+    for (var i = 0; i < sel.options.length; i++)
+      if (sel.options[i].value === key) found = true;
+    sel.value = found ? key : "custom";
+    schedule();
+  });
+});
+["margin", "kerf", "allowRotate"].forEach(function(id){
+  $(id).addEventListener("input", schedule);
+  $(id).addEventListener("change", schedule);
+});
+$("addPiece").addEventListener("click", function(){
+  addPieceRow(600, 400, 4);
+  schedule();
+});
+$("calcBtn").addEventListener("click", calculate);
+$("viewAll").addEventListener("click", function(){
+  viewMode = "all";
+  if (lastInput && lastResult) render(lastInput, lastResult);
+});
+$("viewSingle").addEventListener("click", function(){
+  viewMode = "single";
+  if (lastInput && lastResult) render(lastInput, lastResult);
+});
+$("prevBoard").addEventListener("click", function(){
+  curBoard--;
+  if (lastInput && lastResult) render(lastInput, lastResult);
+});
+$("nextBoard").addEventListener("click", function(){
+  curBoard++;
+  if (lastInput && lastResult) render(lastInput, lastResult);
+});
+$("printBtn").addEventListener("click", function(){ window.print(); });
+
+addPieceRow(900, 600, 8);
+calculate();
+</script>
+</body>
+</html>
