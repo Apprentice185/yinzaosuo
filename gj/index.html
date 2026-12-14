@@ -62,10 +62,14 @@
       linear-gradient(150deg, #f3f3f3 0%, #e9eef3 58%, #dde7f0 100%);
   }
   .card .visual .glyph {
-    font-size: 76px; font-weight: 600; color: #111111; line-height: 1;
-    text-shadow: 0 10px 28px rgba(0,0,0,.14); transition: transform .35s cubic-bezier(.2,.8,.2,1);
+    width: 84px; height: 84px; border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #ffffff, #eef3f8);
+    box-shadow: 0 14px 30px rgba(0,60,110,.16), inset 0 0 0 1px rgba(0,103,184,.14);
+    color: var(--blue); transition: transform .35s cubic-bezier(.2,.8,.2,1);
   }
-  .card:hover .visual .glyph { transform: scale(1.07); }
+  .card .visual .glyph svg { width: 44px; height: 44px; }
+  .card:hover .visual .glyph { transform: translateY(-3px) scale(1.05); }
   .card .visual .no {
     position: absolute; right: 16px; bottom: 12px;
     font-size: 12px; color: #8a8886; letter-spacing: .14em; font-family: ui-monospace, Menlo, monospace;
@@ -185,6 +189,39 @@
     for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return PALETTE[h % PALETTE.length];
   }
+
+  // 工具图标：Fluent 式线性 SVG，按文件名匹配；新工具可在页面写 tool-icon meta 指定图标名
+  const ICONS = {
+    layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    images: '<path d="m22 8-6.4 6.4a2 2 0 0 1-2.8 0L9 10.6"/><path d="M2 18V6a2 2 0 0 1 2-2h12"/><rect x="6" y="10" width="16" height="12" rx="2"/>',
+    beads: '<circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>',
+    scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    ruler: '<path d="M21.3 8.7 15.3 2.7a1 1 0 0 0-1.4 0L2.7 13.9a1 1 0 0 0 0 1.4l6 6a1 1 0 0 0 1.4 0L21.3 10a1 1 0 0 0 0-1.3Z"/><path d="m7.5 10.5 2 2M10.5 7.5l2 2M13.5 4.5l2 2"/>',
+    palette: '<circle cx="12" cy="12" r="10"/><circle cx="8" cy="9" r="1.2"/><circle cx="15.5" cy="8" r="1.2"/><circle cx="7.5" cy="15" r="1.2"/><path d="M12 22a2.5 2.5 0 0 1 0-5h2.5a4.5 4.5 0 0 0 0-9"/>',
+    archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+    type: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+    table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+    hash: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+    id: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 16.5c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2M14 9h5M14 13h5"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z"/>',
+    calc: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 19h.01M12 19h.01M15.5 19h.01"/>',
+    tool: '<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/>'
+  };
+  const ICON_BY_FILE = {
+    'bcs.html': 'layout', 'ys.html': 'image', 'pd': 'beads', 'pdf.html': 'file',
+    'qr.html': 'qr', 'cut.html': 'scissors', 'img.html': 'images', 'unit.html': 'ruler',
+    'color.html': 'palette', 'zip.html': 'archive', 'text.html': 'type', 'table.html': 'table',
+    'md5.html': 'hash', 'idphoto.html': 'id', 'favicon.html': 'star'
+  };
+  function iconFor(t) {
+    const slug = (t.path || '').replace(/^\/gj\//, '').replace(/\/$/, '');
+    if (!t.path && !t.icon) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS.calc}</svg>`;
+    const name = (t.icon && ICONS[t.icon]) ? t.icon : (ICON_BY_FILE[slug] || 'tool');
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+  }
   function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -196,7 +233,7 @@
     grid.innerHTML = list.map((t, i) => `
       <a class="card" href="${escapeHtml(t.href)}">
         <div class="visual">
-          <span class="glyph">${escapeHtml(t.name.trim().charAt(0) || '工')}</span>
+          <span class="glyph">${iconFor(t)}</span>
           <span class="no">NO. ${String(i + 1).padStart(2, '0')}</span>
         </div>
         <div class="body">
@@ -221,6 +258,7 @@
       const meta = n => doc.querySelector(`meta[name="${n}"]`)?.getAttribute('content')?.trim();
       return {
         hide: meta('tool-hide') === '1',
+        icon: meta('tool-icon') || '',
         name: meta('tool-name') || doc.title.trim() || fallbackName,
         desc: meta('tool-desc') || meta('description') || ''
       };
@@ -241,12 +279,12 @@
         if (item.type === 'file' && /\.html?$/i.test(item.name) && item.name.toLowerCase() !== 'index.html') {
           const href = './' + encodeURIComponent(item.name);
           jobs.push(readMeta(href, item.name.replace(/\.html?$/i, '')).then(m => {
-            if (!m.hide) found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name });
+            if (!m.hide) found.push({ href, name: m.name, desc: m.desc, icon: m.icon, path: '/gj/' + item.name });
           }));
         } else if (item.type === 'dir' && item.name !== 'private') {
           const href = './' + encodeURIComponent(item.name) + '/';
           jobs.push(readMeta(href, item.name).then(m => {
-            if (!m.hide) found.push({ href, name: m.name, desc: m.desc, path: '/gj/' + item.name + '/' });
+            if (!m.hide) found.push({ href, name: m.name, desc: m.desc, icon: m.icon, path: '/gj/' + item.name + '/' });
           }));
         }
       }
@@ -297,7 +335,7 @@
       grid.innerHTML = decrypted.map((t, i) => `
         <a class="card" href="#" data-private="${i}">
           <div class="visual">
-            <span class="glyph">${escapeHtml(t.name.trim().charAt(0) || '工')}</span>
+            <span class="glyph">${iconFor(t)}</span>
             <span class="no">NO. ${String(i + 1).padStart(2, '0')}</span>
           </div>
           <div class="body">
