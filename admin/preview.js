@@ -166,10 +166,10 @@
   ];
 
   var RELATED_MEDIA_FALLBACK = {
-    "YS-GLOSS-PHOTO-PAPER": { name_en: "Gloss Photo Paper", name_zh: "光面写真相纸" },
+    "YS-GLOSS-PHOTO-PAPER": { name_en: "Printed Gloss Photo Paper", name_zh: "光面写真相纸" },
     "YS-SATIN-PHOTO-PAPER": { name_en: "Satin Photo Paper", name_zh: "绸面写真相纸" },
-    "YS-SYNTHETIC-PAPER": { name_en: "Outdoor PP Synthetic Paper", name_zh: "户外PP合成纸" },
-    "YS-ADHESIVE-VINYL": { name_en: "Self-Adhesive Vinyl", name_zh: "自粘背胶" },
+    "YS-SYNTHETIC-PAPER": { name_en: "Printed PP Synthetic Paper", name_zh: "户外PP合成纸" },
+    "YS-ADHESIVE-VINYL": { name_en: "Printed Self-Adhesive Vinyl (SAV)", name_zh: "自粘背胶" },
     "YS-OUTDOOR-PVC-RIGID-FILM": { name_en: "Outdoor PVC Printing Film", name_zh: "户外PVC喷绘膜" },
     "YS-PVC-BANNER": { name_en: "Printed PVC Banners", name_zh: "PVC 横幅喷绘" },
     "YS-PVC-MESH": { name_en: "Printed PVC Mesh Banners", name_zh: "PVC 网格布喷绘" }

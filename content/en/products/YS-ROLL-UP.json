@@ -1,16 +1,16 @@
 {
   "id": "YS-ROLL-UP",
   "hidden": false,
-  "title": "Pull-Up Banner Stands",
+  "title": "Pull-Up Banner Stand",
   "image": "/pic/display-stands.jpg",
   "desc": "Choose stand hardware, replacement printed graphics, or a complete pull-up (retractable / roll-up) display kit.",
   "intro": "Choose stand hardware, replacement printed graphics, or a complete pull-up (retractable / roll-up) display kit.",
   "materials": [],
   "crafts": [],
-  "name": "Pull-Up Banner Stands",
+  "name": "Pull-Up Banner Stand",
   "detail_image": "/pic/display-stands.jpg",
   "detail_desc": "Choose stand hardware, replacement printed graphics, or a complete pull-up (retractable / roll-up) display kit.",
-  "detail_seo_title": "Pull-Up Banner Stands (Retractable / Roll-Up) & Replacement Graphics | YINZAOSUO",
+  "detail_seo_title": "Pull-Up Banner Stands (Roll-Up / Retractable) & Replacement Graphics | YINZAOSUO",
   "detail_seo_description": "Trade supply of pull-up banner stand hardware (retractable / roll-up), replacement printed graphics and complete display kits. Specifications depend on the selected model.",
   "detail": {
     "lead": "A pull-up banner (retractable / roll-up) is a portable display format with a graphic that retracts into its base. It is suited to indoor promotions that need quick setup and repeat use. Hardware, replacement graphics, or a complete kit can be supplied according to the project.",
@@ -38,5 +38,6 @@
     "artwork": "You may supply print-ready artwork. File dimensions and bleed should be checked against the selected graphic size. Basic file checks and minor adjustments can be assisted; extensive changes or original design are confirmed separately.",
     "brief": "Please specify the intended use, quantity, whether you need hardware, a replacement graphic or a complete kit, the graphic size or a reference model, artwork and destination.",
     "caveat": "Base construction, support poles, graphic dimensions and accessories vary by model. Confirm the selected model and graphic compatibility before ordering; universal interchangeability is not assumed."
-  }
+  },
+  "seo_title": "Pull-Up Banner Stands (Roll-Up / Retractable) & Replacement Graphics | YINZAOSUO"
 }

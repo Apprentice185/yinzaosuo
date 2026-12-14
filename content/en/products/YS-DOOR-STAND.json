@@ -1,16 +1,16 @@
 {
   "id": "YS-DOOR-STAND",
   "hidden": false,
-  "title": "Double-Post Tension Banner Stands",
+  "title": "Double-Post Tension Banner Stand",
   "image": "/pic/display-stands.jpg",
   "desc": "Double-post tension banner frames supplied as hardware, printed graphics, or a complete display set.",
   "intro": "Double-post tension banner frames supplied as hardware, printed graphics, or a complete display set.",
   "materials": [],
   "crafts": [],
-  "name": "Double-Post Tension Banner Stands",
+  "name": "Double-Post Tension Banner Stand",
   "detail_image": "/pic/display-stands.jpg",
   "detail_desc": "Double-post tension banner frames supplied as hardware, printed graphics, or a complete display set.",
-  "detail_seo_title": "Double-Post Tension Banner Stands | Event Frames & Graphics | YINZAOSUO",
+  "detail_seo_title": "Double-Post Tension Banner Stand | Event Frames & Graphics | YINZAOSUO",
   "detail_seo_description": "Double-post tension banner frames supplied as hardware, printed graphics or complete sets. Dimensions and installation requirements depend on the selected model.",
   "detail": {
     "lead": "A double-post tension banner stand uses a two-post frame with the graphic tensioned between the posts to create a freestanding display area. It can be used for event entrances, backdrop graphics and indoor promotions. Hardware, printed graphics or a complete configuration can be supplied to suit the project.",
@@ -38,5 +38,6 @@
     "artwork": "Please provide artwork after the frame and graphic dimensions are confirmed. If the graphic requires panels or sections, confirm the layout and installation orientation before production. Basic file checks and minor adjustments can be assisted; extensive changes or original design are confirmed separately.",
     "brief": "Please share the installation setting, overall dimensions or a reference image, quantity, whether you need hardware and printed graphics, artwork, installation method and destination.",
     "caveat": "Door-type stands may use different frame constructions, connectors and graphic attachment methods. Dimensions, stability requirements, installation conditions and transport packing must be confirmed for the selected model and intended environment."
-  }
+  },
+  "seo_title": "Double-Post Tension Banner Stand | Event Frames & Graphics | YINZAOSUO"
 }
