@@ -13,9 +13,10 @@
   "detail_seo_title": "Printed PVC Mesh Banners | Outdoor Trade Supply | YINZAOSUO",
   "detail_seo_description": "Custom PVC mesh banners for outdoor fencing, construction sites and large-format displays. Dimensions and finishing are confirmed per project.",
   "detail": {
-    "lead": "Custom printed PVC mesh banners for construction-site fencing, site hoardings and large building-facade graphics. The perforated mesh lets wind pass through, so large graphics carry far less wind load; the trade-off is a semi-transparent image, which makes mesh the wrong choice where a fully opaque graphic is required.",
+    "lead": "Custom printed PVC mesh banners for construction-site fencing, site hoardings and large building-facade graphics. The perforated mesh lets wind pass through, so large graphics carry far less wind load; the trade-off is a semi-transparent image, which makes mesh the wrong choice where a fully opaque graphic is required. Two weaves are available: 12×12 premium fine weave keeps a fuller image at closer viewing distances, while 9×9 standard weave opens the mesh further for maximum airflow on exposed sites. Australian trade figures put airflow at roughly 20% for 12×12 and 30% for 9×9; openness definitions vary by supplier, so the weave for your site is confirmed per order.",
     "highlights": [
       "Perforated mesh reduces wind load on large-format graphics",
+      "Two weaves: 12×12 premium fine weave and 9×9 standard weave (Australian trade airflow figures roughly 20% / 30%)",
       "Made to the dimensions of your project",
       "Hemming, eyelets, rope finishing and pole pockets available",
       "Custom trimming to finished size",
@@ -38,10 +39,16 @@
       "Production and dispatch timing confirmed per order",
       "Sea freight to Australian main ports is around 40 days as a reference",
       "Photos of the finished mesh banners and the export packing are sent for your confirmation before dispatch",
-      "Rolled packing; banners are trimmed to the finished size before rolling"
+      "Standard packing: rolled on a rigid paper tube and packed in cartons, trimmed to the finished size first; alternative packing can be confirmed per order"
     ],
     "artwork": "Print-ready artwork can be supplied by the buyer. Basic file checks and minor adjustments are available at no extra cost; extensive artwork changes or original design work are quoted separately.",
     "brief": "Please share finished dimensions, quantity, artwork, installation method, finishing details, delivery format and destination.",
-    "caveat": "Mesh graphics are perforated and semi-transparent, and are not suitable where a fully opaque image is required. Fence height, fixing method and local wind conditions all affect suitability, so please confirm the installation environment when ordering. Dimensions and pricing are confirmed per order; no list prices are published."
-  }
+    "caveat": "Mesh graphics are perforated and semi-transparent, and are not suitable where a fully opaque image is required. Fence height, fixing method and local wind conditions all affect suitability, so please confirm the installation environment when ordering. Dimensions and pricing are confirmed per order; no list prices are published.",
+    "guide": {
+      "title": "PVC Mesh for Construction Fencing: How to Choose It (and When Not to Use Solid Banner)",
+      "path": "/articles/pvc-mesh-construction-fencing-guide/"
+    }
+  },
+  "seo_title": "Printed PVC Mesh Banners Wholesale | 12x12 & 9x9 Mesh | YINZAOSUO",
+  "seo_description": "Custom-printed PVC mesh banners in 12x12 premium fine weave and 9x9 standard weave for construction fencing, hoardings and building wraps. Wind passes through the perforated mesh; dimensions and pricing confirmed per order."
 }

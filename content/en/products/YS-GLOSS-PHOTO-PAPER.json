@@ -31,7 +31,7 @@
   "detail_seo_title": "Printed Gloss Photo Paper Wholesale | Specs, Pricing & Custom Printing | YINZAOSUO",
   "detail_seo_description": "Printed Gloss Photo Paper in 1520mm rolls, 50 m per roll. Gloss or matte lamination and trade quantities available. Pricing confirmed per quotation. Enquire now.",
   "detail": {
-    "lead": "Gloss photo paper is suited to posters, promotional graphics and indoor displays where a glossy surface appearance is preferred.",
+    "lead": "Gloss photo paper gives posters and display graphics a high-gloss, photo-like surface with rich colour and sharp detail. It is used for exhibition prints and art photography, acrylic sandwich panels, and roll-up, X-banner and door-stand graphics where the image is the hero. Supplied in 1.5m-wide rolls and printed to your finished size; specifications and pricing are confirmed per quotation.",
     "highlights": [
       "Roll width: 1520mm",
       "Media specification: 200gsm",
@@ -42,7 +42,10 @@
     "applications": [
       "Posters and promotional graphics",
       "Retail and point-of-sale displays",
-      "Indoor advertising and event graphics"
+      "Indoor advertising and event graphics",
+      "Exhibition prints and art photography",
+      "Acrylic sandwich panels",
+      "Roll-up, X-banner and door-stand graphics"
     ],
     "finishing": [
       "Large-format inkjet printing",
@@ -58,6 +61,10 @@
     ],
     "artwork": "Please provide print-ready artwork, finished dimensions, quantity, roll or cut-sheet requirements and destination. File dimensions and bleed can be checked before production.",
     "brief": "Please specify the media type, width, quantity or area, lamination, ink option, packing requirements and destination country or region.",
-    "caveat": "Minimum order quantity and pricing are not listed on this page: they are confirmed against the actual specification of each order, so please state your required specification when enquiring. Freight, duties and final delivery dates must be confirmed for the destination and shipping arrangement."
+    "caveat": "Minimum order quantity and pricing are not listed on this page: they are confirmed against the actual specification of each order, so please state your required specification when enquiring. Freight, duties and final delivery dates must be confirmed for the destination and shipping arrangement.",
+    "guide": {
+      "title": "Large Format Print Media Guide: Photo Paper, PP, Vinyl & PVC Film",
+      "path": "/articles/large-format-print-media-selection-guide/"
+    }
   }
 }

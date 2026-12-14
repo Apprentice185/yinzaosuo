@@ -155,24 +155,43 @@
     }
   };
 
-  var RELATED_MEDIA_IDS = [
-    "YS-GLOSS-PHOTO-PAPER",
-    "YS-SATIN-PHOTO-PAPER",
+  var RELATED_MEDIA_GROUPS = [
+    ["YS-ADHESIVE-VINYL", "YS-SYNTHETIC-PAPER", "YS-GLOSS-PHOTO-PAPER", "YS-ONE-WAY-VISION", "YS-LIGHTBOX-FILM", "YS-COLD-LAMINATION-FILM"],
+    ["YS-PVC-BANNER", "YS-PVC-MESH"],
+    ["YS-PVC-FOAM-BOARD", "YS-KT-BOARD"]
+  ];
+  var RELATED_MEDIA_FILLERS = [
+    "YS-PVC-FOAM-BOARD",
+    "YS-ONE-WAY-VISION",
     "YS-SYNTHETIC-PAPER",
     "YS-ADHESIVE-VINYL",
-    "YS-OUTDOOR-PVC-RIGID-FILM",
     "YS-PVC-BANNER",
     "YS-PVC-MESH"
   ];
+  var RELATED_MEDIA_IDS = RELATED_MEDIA_GROUPS.reduce(function (acc, g) { return acc.concat(g); }, []);
+  function relatedMediaIdsFor(currentId) {
+    var group = null;
+    RELATED_MEDIA_GROUPS.forEach(function (g) { if (g.indexOf(currentId) !== -1) group = g; });
+    if (!group) return [];
+    var seen = {};
+    return group.concat(RELATED_MEDIA_FILLERS).filter(function (otherId) {
+      if (otherId === currentId || seen[otherId]) return false;
+      seen[otherId] = true;
+      return true;
+    }).slice(0, 6);
+  }
 
   var RELATED_MEDIA_FALLBACK = {
-    "YS-GLOSS-PHOTO-PAPER": { name_en: "Printed Gloss Photo Paper", name_zh: "光面写真相纸" },
-    "YS-SATIN-PHOTO-PAPER": { name_en: "Satin Photo Paper", name_zh: "绸面写真相纸" },
-    "YS-SYNTHETIC-PAPER": { name_en: "Printed PP Synthetic Paper", name_zh: "户外PP合成纸" },
     "YS-ADHESIVE-VINYL": { name_en: "Printed Self-Adhesive Vinyl (SAV)", name_zh: "自粘背胶" },
-    "YS-OUTDOOR-PVC-RIGID-FILM": { name_en: "Outdoor PVC Printing Film", name_zh: "户外PVC喷绘膜" },
-    "YS-PVC-BANNER": { name_en: "Printed PVC Banners", name_zh: "PVC 横幅喷绘" },
-    "YS-PVC-MESH": { name_en: "Printed PVC Mesh Banners", name_zh: "PVC 网格布喷绘" }
+    "YS-SYNTHETIC-PAPER": { name_en: "Printed PP Synthetic Paper", name_zh: "PP合成纸" },
+    "YS-GLOSS-PHOTO-PAPER": { name_en: "Printed Gloss Photo Paper", name_zh: "高光相纸" },
+    "YS-ONE-WAY-VISION": { name_en: "One-Way Vision Film (Perforated Window Film)", name_zh: "单透贴" },
+    "YS-LIGHTBOX-FILM": { name_en: "Printed Backlit Lightbox Film", name_zh: "灯箱片" },
+    "YS-COLD-LAMINATION-FILM": { name_en: "Cold Lamination Film", name_zh: "冷裱膜" },
+    "YS-PVC-BANNER": { name_en: "Printed PVC Banners", name_zh: "PVC喷绘布" },
+    "YS-PVC-MESH": { name_en: "Printed PVC Mesh Banners", name_zh: "PVC网格布" },
+    "YS-PVC-FOAM-BOARD": { name_en: "PVC Foam Board (Rigid PVC Sheet)", name_zh: "PVC板" },
+    "YS-KT-BOARD": { name_en: "Foam Core Board (KT Board)", name_zh: "KT板" }
   };
 
   function makeProductPreview(lang) {
@@ -222,7 +241,7 @@
         products.forEach(function (item) { byId[item.id] = item; });
         var related = null;
         if (RELATED_MEDIA_IDS.indexOf(id) !== -1) {
-          var cards = RELATED_MEDIA_IDS.filter(function (otherId) { return otherId !== id; }).map(function (otherId) {
+          var cards = relatedMediaIdsFor(id).map(function (otherId) {
             var found = byId[otherId];
             var fallback = RELATED_MEDIA_FALLBACK[otherId] || {};
             var name = (found && (found.name || found.title)) || fallback["name_" + lang] || otherId;

@@ -44,21 +44,26 @@
       "Production and dispatch timing confirmed per order",
       "Sea freight to Australian main ports is around 40 days as a reference",
       "Photos of the finished graphics and the export packing are sent for your confirmation before dispatch",
-      "Standard packing: rolls packed for transport; alternative packing can be confirmed per order"
+      "Standard packing: rolled on a rigid paper tube and packed in cartons; alternative packing can be confirmed per order"
     ],
     "finishing": [
       "Large-format printing on the white face",
       "Cut to finished glass size",
       "Optional protective overlamination",
-      "Roll packing"
+      "Rolled on a paper tube, carton packed"
     ],
     "highlights": [
       "Full printed graphic seen from outside",
       "View out and daylight kept from inside",
       "White print face with black adhesive side",
+      "Roll width 1.5m; finished graphics cut to your glass size",
       "Two standard perforation ratios: 60/40 and 70/30",
       "Perforation ratio, roll width and pricing confirmed per quotation"
     ],
-    "lead": "One-way vision perforated film turns glass into advertising space without closing it off: passers-by see the printed graphic, while people inside keep their view and daylight. Two standard perforation ratios are available: 70/30 keeps more printable surface, so the graphic reads fuller; 60/40 opens more of the film, giving a clearer view out and more daylight inside. Choose the ratio for the glazing and the viewing distance; roll width and pricing are confirmed per order."
+    "lead": "One-way vision perforated film turns glass into advertising space without closing it off: passers-by see the printed graphic, while people inside keep their view and daylight. Two standard perforation ratios are available: 70/30 keeps more printable surface, so the graphic reads fuller; 60/40 opens more of the film, giving a clearer view out and more daylight inside. Choose the ratio for the glazing and the viewing distance; roll width and pricing are confirmed per order.",
+    "guide": {
+      "title": "One-Way Vision Film: How to Choose the Perforation Ratio (60/40 vs 70/30)",
+      "path": "/articles/one-way-vision-film-perforation-guide/"
+    }
   }
 }

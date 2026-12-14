@@ -1,9 +1,10 @@
 {
   "products": [
-    "YS-GLOSS-PHOTO-PAPER",
-    "YS-SATIN-PHOTO-PAPER",
+    "YS-PVC-FOAM-BOARD",
+    "YS-ONE-WAY-VISION",
     "YS-SYNTHETIC-PAPER",
     "YS-ADHESIVE-VINYL",
-    "YS-OUTDOOR-PVC-RIGID-FILM"
+    "YS-PVC-BANNER",
+    "YS-PVC-MESH"
   ]
 }

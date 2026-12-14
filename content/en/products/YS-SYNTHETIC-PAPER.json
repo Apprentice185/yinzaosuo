@@ -31,9 +31,11 @@
   "detail_seo_title": "Printed PP Synthetic Paper Wholesale | Specs, Pricing & Custom Printing | YINZAOSUO",
   "detail_seo_description": "Printed PP Synthetic Paper in 1520mm rolls, 50 m per roll. Gloss or matte lamination and trade quantities available. Pricing confirmed per quotation. Enquire now.",
   "detail": {
-    "lead": "PP synthetic paper looks and prints like paper but resists tearing and water, and stays flat and rigid in the frame. It is a standard choice for roll-up banners and display-stand graphics, and also suits restaurant menus, posters and other graphics that are handled and reused every day. Available as media rolls or as printed finished graphics; specifications and pricing are confirmed per enquiry.",
+    "lead": "PP synthetic paper looks and prints like paper but resists tearing and water, and stays flat and rigid in the frame. It is a standard choice for roll-up banners and display-stand graphics, and also suits restaurant menus, posters and other graphics that are handled and reused every day. Available as media rolls or as printed finished graphics; specifications and pricing are confirmed per enquiry. It has no adhesive backing — finished graphics are mounted, framed or hung — and is printed with eco-solvent inks, so the surface resists water and fading in normal display use.",
     "highlights": [
       "Synthetic paper: tear-resistant, water-resistant, stays flat",
+      "No adhesive backing: mount, frame or hang the finished graphic",
+      "Roll width 1.5m (1520mm), 180gsm, 50m rolls; finished size cut to order",
       "Standard media for roll-up and display-stand graphics",
       "Suits restaurant menus, posters and other frequently handled graphics",
       "Supplied as media rolls or as printed finished graphics",
@@ -42,7 +44,8 @@
     "applications": [
       "Posters and promotional graphics",
       "Retail and point-of-sale displays",
-      "Advertising display graphics"
+      "Advertising display graphics",
+      "Hanging banners and roll-up / display-stand graphics"
     ],
     "finishing": [
       "Large-format inkjet printing",
@@ -58,6 +61,10 @@
     ],
     "artwork": "Please provide print-ready artwork, finished dimensions, quantity, roll or cut-sheet requirements and destination. File dimensions and bleed can be checked before production.",
     "brief": "Please specify the media type, width, quantity or area, lamination, ink option, packing requirements and destination country or region.",
-    "caveat": "Media weight, roll width and roll length are listed in the specifications above; minimum order quantity and pricing are confirmed against the actual specification of each order, so please state the intended use and required specification when enquiring. Suitability for long-term outdoor use depends on the finishing and the actual environment, and should be confirmed for the intended use."
+    "caveat": "Media weight, roll width and roll length are listed in the specifications above; minimum order quantity and pricing are confirmed against the actual specification of each order, so please state the intended use and required specification when enquiring. Suitability for long-term outdoor use depends on the finishing and the actual environment, and should be confirmed for the intended use.",
+    "guide": {
+      "title": "Large Format Print Media Guide: Photo Paper, PP, Vinyl & PVC Film",
+      "path": "/articles/large-format-print-media-selection-guide/"
+    }
   }
 }

@@ -17,6 +17,7 @@
     "highlights": [
       "520 model (typically about 250–300 gsm) for seasonal and event banners; 550 model (typically about 320–440 gsm) recommended for longer postings and larger faces — 520/550 are model names, actual weight confirmed per order",
       "Black-back blockout option — opaque black reverse, for double-sided graphics and anti-show-through use",
+      "Roll widths up to 3m (520 model) and 5m (550 model and black-back blockout); larger faces are made from joined panels",
       "Custom dimensions based on your project brief",
       "Hemming, eyelets, rope finishing and pole pockets available",
       "Cut to the requested finished size"
@@ -38,10 +39,16 @@
       "Production and dispatch timing confirmed per order",
       "Sea freight to Australian main ports is around 40 days as a reference",
       "Photos of the finished banners and the export packing are sent for your confirmation before dispatch",
-      "Rolled packing; banners are trimmed to the finished size before rolling"
+      "Standard packing: folded and stacked for transport, trimmed to the finished size first; rolled packing can be confirmed per order"
     ],
     "artwork": "Print-ready artwork can be supplied by the buyer. Basic file checks and minor adjustments are available at no extra cost; extensive artwork changes or original design work are quoted separately.",
     "brief": "Please share finished width and height, quantity, artwork, finishing positions (including eyelet spacing if specified), delivery format and destination.",
-    "caveat": "Material and construction are confirmed against the application: short-term event use and long-term outdoor exposure call for different choices, so share the installation position and display period and we will recommend accordingly. Finished dimensions, material and pricing are confirmed per order; no list prices are published."
-  }
+    "caveat": "Material and construction are confirmed against the application: short-term event use and long-term outdoor exposure call for different choices, so share the installation position and display period and we will recommend accordingly. Finished dimensions, material and pricing are confirmed per order; no list prices are published.",
+    "guide": {
+      "title": "PVC Banner Weight Guide: 520 and 550 Models, Actual GSM and Black-Back Blockout",
+      "path": "/articles/pvc-banner-weight-guide/"
+    }
+  },
+  "seo_title": "Custom Printed PVC Banners (Frontlit Flex Banner) Wholesale | YINZAOSUO",
+  "seo_description": "Custom-printed frontlit PVC banners in 520 model, 550 model and black-back blockout flex, produced to your finished dimensions with hemming, eyelets and pole pockets. 520/550 are model names; actual weight confirmed per order."
 }

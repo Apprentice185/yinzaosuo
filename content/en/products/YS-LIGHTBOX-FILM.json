@@ -43,7 +43,9 @@
     "caveat": "Film type, width and price are confirmed for the specific lightbox and order; no list prices are published.",
     "delivery": [
       "Production and dispatch timing confirmed per order",
-      "Sea freight to Australian main ports is around 40 days as a reference"
+      "Sea freight to Australian main ports is around 40 days as a reference",
+      "Photos of the finished graphics and the export packing are sent for your confirmation before dispatch",
+      "Standard packing: rolled on a rigid paper tube and packed in cartons; alternative packing can be confirmed per order"
     ],
     "finishing": [
       "Large-format printing",
@@ -53,9 +55,14 @@
     "highlights": [
       "Common types available: backlit film, soft-film lightbox media and more",
       "Rich, even colour under backlighting",
+      "Roll width up to 1.5m; finished graphics cut to the frame size",
       "Produced and trimmed to the actual frame size",
       "Types, widths and prices confirmed per enquiry"
     ],
-    "lead": "Lightbox graphics live or die by their backlighting: even translucency and rich colour matter most. The film type is matched to the lightbox — slim, fabric-frame, free-standing or shopfront — and produced to the actual frame size."
+    "lead": "Lightbox graphics live or die by their backlighting: even translucency and rich colour matter most. The film type is matched to the lightbox — slim, fabric-frame, free-standing or shopfront — and produced to the actual frame size.",
+    "guide": {
+      "title": "Large Format Print Media Guide: Photo Paper, PP, Vinyl & PVC Film",
+      "path": "/articles/large-format-print-media-selection-guide/"
+    }
   }
 }

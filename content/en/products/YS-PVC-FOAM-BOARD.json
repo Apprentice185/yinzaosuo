@@ -39,12 +39,12 @@
     ],
     "artwork": "Please provide print-ready artwork, finished dimensions, quantity, required board thickness and destination. File dimensions and bleed can be checked before production.",
     "brief": "Please specify the board thickness, sheet size, quantity, printing or cutting requirements, packing requirements and destination country or region.",
-    "caveat": "The sheet size above is the maximum; panels are cut to your finished dimensions. Density, minimum order quantity and pricing are not listed on this page: they are confirmed against the actual specification of each order, so please state your required specification when enquiring.",
+    "caveat": "The 1220×2440mm figure is the raw sheet size; finished panels are cut to your dimensions (maximum seamless panel 1200×2400mm). Density, minimum order quantity and pricing are not listed on this page: they are confirmed against the actual specification of each order, so please state your required specification when enquiring.",
     "delivery": [
       "Production and dispatch timing confirmed per order",
       "Sea freight to Australian main ports is around 40 days as a reference",
       "Photos of the finished panels and the export packing are sent for your confirmation before dispatch",
-      "Standard packing: flat stacked sheets with protected faces; alternative packing can be confirmed per order"
+      "Standard packing: sheets stacked flat and packed in cartons with protected faces; alternative packing can be confirmed per order"
     ],
     "finishing": [
       "Direct UV flatbed printing",
@@ -56,9 +56,13 @@
       "Material: rigid PVC foam board",
       "Smooth flat surface for direct UV printing",
       "Cuts and routes cleanly for letters and panels",
-      "Thicknesses 3mm, 5mm and 10mm; full sheet 1200×2400mm (maximum size), cut to size",
+      "Thicknesses 3mm, 5mm and 10mm; raw sheet 1220×2440mm, cut to your finished size",
       "Density and pricing confirmed per quotation"
     ],
-    "lead": "Rigid PVC foam board for sign panels, cut lettering and display work. The smooth, even surface takes direct UV flatbed printing and router cutting cleanly. Common thicknesses are 3mm, 5mm and 10mm; the full sheet is 1200×2400mm (maximum size) and panels are cut to your dimensions. Density and pricing are confirmed for each order."
+    "lead": "Rigid PVC foam board for sign panels, cut lettering and display work. The smooth, even surface takes direct UV flatbed printing and router cutting cleanly. Common thicknesses are 3mm, 5mm and 10mm; the raw sheet is 1220×2440mm and panels are cut to your finished dimensions. Density and pricing are confirmed for each order.",
+    "guide": {
+      "title": "PVC Foam Board: How to Choose Thickness, Density and Finish for Signage and Displays",
+      "path": "/articles/pvc-foam-board-buying-guide/"
+    }
   }
 }

@@ -893,27 +893,45 @@ function buildSitemap(data) {
 // Core trade media that cross-link to each other at the bottom of their
 // generated product pages. Display-stand hardware (roll-up, X-banner,
 // door stand) is deliberately excluded: it is not print media.
-const RELATED_MEDIA_IDS = [
-  'YS-GLOSS-PHOTO-PAPER',
-  'YS-SATIN-PHOTO-PAPER',
+// Grouped by media family, main-push products first within each group.
+// Cold lamination film stays in the roll-media group but never leads it.
+const RELATED_MEDIA_GROUPS = [
+  ['YS-ADHESIVE-VINYL', 'YS-SYNTHETIC-PAPER', 'YS-GLOSS-PHOTO-PAPER', 'YS-ONE-WAY-VISION', 'YS-LIGHTBOX-FILM', 'YS-COLD-LAMINATION-FILM'],
+  ['YS-PVC-BANNER', 'YS-PVC-MESH'],
+  ['YS-PVC-FOAM-BOARD', 'YS-KT-BOARD']
+];
+// Cross-group fillers, main-push order, used to top a short group up to 6 cards.
+const RELATED_MEDIA_FILLERS = [
+  'YS-PVC-FOAM-BOARD',
+  'YS-ONE-WAY-VISION',
   'YS-SYNTHETIC-PAPER',
   'YS-ADHESIVE-VINYL',
-  'YS-OUTDOOR-PVC-RIGID-FILM',
   'YS-PVC-BANNER',
   'YS-PVC-MESH'
 ];
+const RELATED_MEDIA_IDS = RELATED_MEDIA_GROUPS.flat();
+
+function relatedMediaIdsFor(currentId) {
+  const group = RELATED_MEDIA_GROUPS.find(g => g.includes(currentId));
+  if (!group) return [];
+  const ordered = [...group, ...RELATED_MEDIA_FILLERS];
+  return [...new Set(ordered)].filter(otherId => otherId !== currentId).slice(0, 6);
+}
 
 // Name fallback used only when the caller does not pass the catalogue
 // (writeProductPages always passes it, so production pages use the
 // catalogue records themselves).
 const RELATED_MEDIA_FALLBACK = {
-  'YS-GLOSS-PHOTO-PAPER': { name_en: 'Printed Gloss Photo Paper', name_zh: '光面写真相纸' },
-  'YS-SATIN-PHOTO-PAPER': { name_en: 'Satin Photo Paper', name_zh: '绸面写真相纸' },
-  'YS-SYNTHETIC-PAPER': { name_en: 'Printed PP Synthetic Paper', name_zh: '户外PP合成纸' },
   'YS-ADHESIVE-VINYL': { name_en: 'Printed Self-Adhesive Vinyl (SAV)', name_zh: '自粘背胶' },
-  'YS-OUTDOOR-PVC-RIGID-FILM': { name_en: 'Outdoor PVC Printing Film', name_zh: '户外PVC喷绘膜' },
-  'YS-PVC-BANNER': { name_en: 'Printed PVC Banners', name_zh: 'PVC 横幅喷绘' },
-  'YS-PVC-MESH': { name_en: 'Printed PVC Mesh Banners', name_zh: 'PVC 网格布喷绘' }
+  'YS-SYNTHETIC-PAPER': { name_en: 'Printed PP Synthetic Paper', name_zh: 'PP合成纸' },
+  'YS-GLOSS-PHOTO-PAPER': { name_en: 'Printed Gloss Photo Paper', name_zh: '高光相纸' },
+  'YS-ONE-WAY-VISION': { name_en: 'One-Way Vision Film (Perforated Window Film)', name_zh: '单透贴' },
+  'YS-LIGHTBOX-FILM': { name_en: 'Printed Backlit Lightbox Film', name_zh: '灯箱片' },
+  'YS-COLD-LAMINATION-FILM': { name_en: 'Cold Lamination Film', name_zh: '冷裱膜' },
+  'YS-PVC-BANNER': { name_en: 'Printed PVC Banners', name_zh: 'PVC喷绘布' },
+  'YS-PVC-MESH': { name_en: 'Printed PVC Mesh Banners', name_zh: 'PVC网格布' },
+  'YS-PVC-FOAM-BOARD': { name_en: 'PVC Foam Board (Rigid PVC Sheet)', name_zh: 'PVC板' },
+  'YS-KT-BOARD': { name_en: 'Foam Core Board (KT Board)', name_zh: 'KT板' }
 };
 
 function renderRelatedMedia(record, records) {
@@ -921,8 +939,7 @@ function renderRelatedMedia(record, records) {
   if (!RELATED_MEDIA_IDS.includes(currentId)) return '';
   const isEnglish = !isChineseBuild;
   const byId = new Map((Array.isArray(records) ? records : []).map(item => [String(item.id), item]));
-  const cards = RELATED_MEDIA_IDS
-    .filter(otherId => otherId !== currentId)
+  const cards = relatedMediaIdsFor(currentId)
     .map(otherId => {
       const found = byId.get(otherId);
       const fallback = RELATED_MEDIA_FALLBACK[otherId] || {};
@@ -1018,9 +1035,11 @@ function renderStaticProduct(record, template, records) {
     html = html.replace(/<p id="productArtwork"><\/p>/, `<p id="productArtwork">${escapeHtml(detail.artwork || '')}</p>`);
     html = html.replace(/<p id="productBrief"><\/p>/, `<p id="productBrief">${escapeHtml(detail.brief || '')}</p>`);
     html = html.replace(/<p class="product-information-caveat" id="productCaveat"><\/p>/, `<p class="product-information-caveat" id="productCaveat">${escapeHtml(detail.caveat || '')}</p>`);
+    let faqRendered = false;
     if (Array.isArray(detail.faq) && detail.faq.length) {
       const faqItems = detail.faq.filter(entry => entry && entry.q && entry.a);
       if (faqItems.length) {
+        faqRendered = true;
         const faqHtml = faqItems.map(entry => `<div class="product-faq-item"><h3>${escapeHtml(entry.q)}</h3><p>${escapeHtml(entry.a)}</p></div>`).join('');
         const guideHtml = detail.guide && detail.guide.path
           ? `<p class="product-guide-link">${escapeHtml(isEnglish ? 'Read the guide: ' : '延伸阅读：')}<a href="${escapeHtml(detail.guide.path)}">${escapeHtml(detail.guide.title || detail.guide.path)}</a></p>`
@@ -1029,6 +1048,11 @@ function renderStaticProduct(record, template, records) {
         const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqItems.map(entry => ({ '@type': 'Question', name: entry.q, acceptedAnswer: { '@type': 'Answer', text: entry.a } })) };
         html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(faqLd).replace(/<\//g, '<\\/')}</script><style>.product-faq{max-width:900px;margin:0 auto;padding:8px 20px 40px}.product-faq h2{font-size:24px;margin:24px 0 8px}.product-faq-item{border-top:1px solid #e2e2e2;padding:14px 0}.product-faq-item h3{font-size:16px;margin:0 0 6px}.product-faq-item p{margin:0;line-height:1.65;color:#444}.product-guide-link{margin:0 0 8px;font-size:15px}</style></head>`);
       }
+    }
+    if (!faqRendered && detail.guide && detail.guide.path) {
+      const guideHtml = `<p class="product-guide-link">${escapeHtml(isEnglish ? 'Read the guide: ' : '延伸阅读：')}<a href="${escapeHtml(detail.guide.path)}">${escapeHtml(detail.guide.title || detail.guide.path)}</a></p>`;
+      html = html.replace('</main>', `<section class="product-faq">${guideHtml}</section></main>`);
+      html = html.replace('</head>', '<style>.product-faq{max-width:900px;margin:0 auto;padding:8px 20px 40px}.product-guide-link{margin:0 0 8px;font-size:15px}</style></head>');
     }
   } else {
     html = html.replace(/<section class="product-information" id="productInformation"[^>]*>/, '<section class="product-information" id="productInformation" hidden>');

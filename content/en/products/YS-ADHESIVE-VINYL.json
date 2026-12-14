@@ -34,6 +34,7 @@
     "lead": "Self-adhesive vinyl with a peel-and-stick backing for full vehicle wraps and vehicle graphics, window and glass graphics, wall graphics and display-board graphics. Two media types are available: polymeric vinyl for vehicle wraps and longer-term graphics, and monomeric vinyl for flat surfaces and short-term promotions. Media type, roll width and pricing are confirmed per enquiry.",
     "highlights": [
       "Two media types: polymeric and monomeric vinyl",
+      "Roll width 1.5m (1520mm); finished graphics up to 50m long, cut to size",
       "Full vehicle wraps and vehicle-side advertising",
       "Window and glass graphics, wall graphics and display-board graphics",
       "Supplied as media rolls or as printed finished graphics",
@@ -54,10 +55,14 @@
       "Production and dispatch timing confirmed per order",
       "Sea freight to Australian main ports is around 40 days as a reference",
       "Photos of the finished graphics and the export packing are sent for your confirmation before dispatch",
-      "Standard packing: rolls on a rigid paper tube; alternative packing can be confirmed per order"
+      "Standard packing: rolled on a rigid paper tube and packed in cartons; alternative packing can be confirmed per order"
     ],
     "artwork": "Please provide print-ready artwork, finished dimensions, quantity, roll or cut-sheet requirements and destination. File dimensions and bleed can be checked before production.",
     "brief": "Please specify the media type, width, quantity or area, lamination, ink option, packing requirements and destination country or region.",
-    "caveat": "Roll width and roll length are listed in the specifications above; face-film thickness, minimum order quantity and pricing are confirmed against the actual specification of each order, so please state the media type and intended use (vehicle, glass, wall or board) when enquiring. Suitability for long-term outdoor use depends on the media type (polymeric or monomeric) and the installation environment."
+    "caveat": "Roll width and roll length are listed in the specifications above; face-film thickness, minimum order quantity and pricing are confirmed against the actual specification of each order, so please state the media type and intended use (vehicle, glass, wall or board) when enquiring. Suitability for long-term outdoor use depends on the media type (polymeric or monomeric) and the installation environment.",
+    "guide": {
+      "title": "120gsm vs 140gsm Release Liner on Self-Adhesive Vinyl",
+      "path": "/articles/self-adhesive-vinyl-release-liner-120gsm-140gsm/"
+    }
   }
 }
