@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="tool-name" content="截图转透明底印刷图">
+<meta name="tool-desc" content="截图自动去黑边框、白底转透明，按厘米尺寸和 PPI 导出 PNG 印刷文件">
+<title>截图转透明底印刷图 · 印造所工具箱</title>
+<meta name="description" content="截图自动去黑边框、白底转透明，按厘米尺寸和 PPI 导出 PNG 印刷文件">
+<style>
+  *{box-sizing:border-box} body{margin:0;font:14px/1.5 -apple-system,"Microsoft YaHei",sans-serif;color:#1b1b1b;background:#fff}
+  header{padding:20px 24px 4px} h1{font-size:20px;font-weight:600;margin:0}
+  main{display:flex;gap:20px;padding:16px 24px 24px;flex-wrap:wrap}
+  #drop{flex:1 1 420px;min-height:340px;border:1.5px dashed #c8c8c8;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    background:repeating-conic-gradient(#f3f3f3 0 25%,#fff 0 50%) 0 0/20px 20px;text-align:center;color:#666;padding:16px}
+  #drop.over{border-color:#0067c0;color:#0067c0}
+  #drop img{max-width:100%;max-height:62vh;display:block}
+  .panel{flex:0 1 260px;display:flex;flex-direction:column;gap:12px}
+  label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#444}
+  input[type=number]{width:76px;padding:5px 7px;border:1px solid #ccc;border-radius:4px;font:inherit}
+  select{padding:5px 7px;border:1px solid #ccc;border-radius:4px;font:inherit}
+  input[type=range]{flex:1}
+  .row{display:flex;gap:8px;align-items:center}
+  button{background:#0067c0;color:#fff;border:0;border-radius:4px;padding:10px 16px;font:inherit;cursor:pointer}
+  button:disabled{background:#ccc;cursor:default}
+  button.ghost{background:#fff;color:#0067c0;border:1px solid #0067c0}
+  #info{color:#666;font-size:13px;min-height:20px}
+</style>
+</head>
+<body>
+<header><a href="./" style="font-size:13px;color:#0067b8;text-decoration:none">← 印造所工具箱</a><h1 style="margin-top:10px">截图转透明底印刷图</h1></header>
+<main>
+  <div id="drop"><div>把截图拖进来，或点击选择<br>自动去黑边框 · 白底转透明</div></div>
+  <div class="panel">
+    <label>成品宽 cm <input id="w" type="number" value="70" min="1" step="0.5"></label>
+    <label>成品高 cm <input id="h" type="number" value="35" min="1" step="0.5"></label>
+    <label>PPI <select id="ppi"><option>72</option><option selected>150</option><option>300</option></select></label>
+    <label>去白强度 <input id="strength" type="range" min="0" max="100" value="50"><span id="sv">50</span></label>
+    <label>四周留白 % <input id="margin" type="number" value="2" min="0" max="30" step="0.5"></label>
+    <div class="row">
+      <button id="swap" class="ghost" type="button">宽高互换</button>
+      <button id="dl" type="button" disabled>导出 PNG</button>
+    </div>
+    <div id="info"></div>
+  </div>
+</main>
+<input id="file" type="file" accept="image/*" hidden>
+<script>
+const $=id=>document.getElementById(id);
+let src=null, srcName='transparent';
+const drop=$('drop'), file=$('file');
+drop.onclick=()=>file.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');load(e.dataTransfer.files[0])};
+file.onchange=()=>load(file.files[0]);
+document.onpaste=e=>{const f=[...e.clipboardData.files][0]; if(f) load(f)};
+function load(f){
+  if(!f) return;
+  srcName=f.name.replace(/\.[^.]+$/,'')||'transparent';
+  const img=new Image();
+  img.onload=()=>{src=img; render(); URL.revokeObjectURL(img.src)};
+  img.src=URL.createObjectURL(f);
+}
+// 剥掉截图四周的黑色边框：整行/整列 80% 以上是深色就继续往里剥
+function peelFrame(d,w,h){
+  const lum=(x,y)=>{const i=(y*w+x)*4;return (d[i]+d[i+1]+d[i+2])/3};
+  let top=0,bottom=h-1,left=0,right=w-1,peeled=0;
+  const peel=(thr,frac)=>{
+    const row=y=>{let n=0;for(let x=left;x<=right;x++)if(lum(x,y)<thr)n++;return n/(right-left+1)>=frac};
+    const col=x=>{let n=0;for(let y=top;y<=bottom;y++)if(lum(x,y)<thr)n++;return n/(bottom-top+1)>=frac};
+    while(bottom-top>10&&row(top)){top++;peeled++}
+    while(bottom-top>10&&row(bottom)){bottom--;peeled++}
+    while(right-left>10&&col(left)){left++;peeled++}
+    while(right-left>10&&col(right)){right--;peeled++}
+  };
+  peel(70,0.8);
+  if(peeled){peel(200,0.5);top+=3;bottom-=3;left+=3;right-=3} // 去边框内沿的细线和压缩痕
+  return {top,bottom,left,right};
+}
+function process(){
+  const c=document.createElement('canvas'); c.width=src.naturalWidth; c.height=src.naturalHeight;
+  const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(src,0,0);
+  const im=ctx.getImageData(0,0,c.width,c.height), d=im.data;
+  const f=peelFrame(d,c.width,c.height);
+  const white=225+($('strength').value/100)*30; // 去白强度：白点 225~255
+  let minX=1e9,minY=1e9,maxX=-1,maxY=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+    const i=(y*c.width+x)*4;
+    if(x<f.left||x>f.right||y<f.top||y>f.bottom){d[i+3]=0;continue}
+    const m=Math.min(d[i],d[i+1],d[i+2]);
+    let a=m>=white?0:Math.pow((white-m)/white,0.85);
+    a=Math.min(1,a*(d[i+3]/255));
+    if(a<=0.004){d[i+3]=0;continue}
+    for(let k=0;k<3;k++)d[i+k]=Math.max(0,Math.min(255,(d[i+k]-(1-a)*255)/a)); // 去白边污染
+    d[i+3]=a*255;
+    if(a>0.05){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+  }
+  ctx.putImageData(im,0,0);
+  return {canvas:c,bbox:{minX,minY,maxX,maxY},frame:f};
+}
+function compose(){
+  const {canvas,bbox}=process();
+  const ppi=+$('ppi').value, W=Math.round($('w').value/2.54*ppi), H=Math.round($('h').value/2.54*ppi);
+  const out=document.createElement('canvas'); out.width=W; out.height=H;
+  const ctx=out.getContext('2d');
+  const bw=bbox.maxX-bbox.minX+1, bh=bbox.maxY-bbox.minY+1;
+  const m=1-2*($('margin').value/100);
+  const s=Math.min(W*m/bw,H*m/bh);
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(canvas,bbox.minX,bbox.minY,bw,bh,(W-bw*s)/2,(H-bh*s)/2,bw*s,bh*s);
+  return out;
+}
+function render(){
+  if(!src)return;
+  const out=compose();
+  drop.innerHTML=''; const img=new Image(); img.src=out.toDataURL(); drop.appendChild(img);
+  $('dl').disabled=false;
+  $('info').textContent=`导出 ${out.width}×${out.height}px · ${$('w').value}×${$('h').value}cm @ ${$('ppi').value}PPI · 透明底`;
+}
+// 给 PNG 写入 pHYs 块，让印刷软件认 PPI
+function withPpi(buf,ppi){
+  const b=new Uint8Array(buf), ppm=Math.round(ppi/0.0254);
+  const chunk=new Uint8Array(21), dv=new DataView(chunk.buffer);
+  dv.setUint32(0,9); chunk.set([112,72,89,115],4); // pHYs
+  dv.setUint32(8,ppm); dv.setUint32(12,ppm); chunk[16]=1;
+  let crc=0xffffffff; const table=[];
+  for(let n=0;n<256;n++){let v=n;for(let k=0;k<8;k++)v=v&1?0xedb88320^(v>>>1):v>>>1;table[n]=v}
+  for(let i=4;i<17;i++)crc=table[(crc^chunk[i])&255]^(crc>>>8);
+  dv.setUint32(17,(crc^0xffffffff)>>>0);
+  const ihdrEnd=8+4+4+13+4; // PNG 签名 + IHDR
+  const out=new Uint8Array(b.length+21);
+  out.set(b.subarray(0,ihdrEnd)); out.set(chunk,ihdrEnd); out.set(b.subarray(ihdrEnd),ihdrEnd+21);
+  return out;
+}
+$('dl').onclick=()=>{
+  const out=compose();
+  out.toBlob(async blob=>{
+    const bytes=withPpi(await blob.arrayBuffer(),+$('ppi').value);
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+    a.download=`${srcName}-${$('w').value}x${$('h').value}cm-transparent.png`;
+    a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  },'image/png');
+};
+$('swap').onclick=()=>{[$('w').value,$('h').value]=[$('h').value,$('w').value];render()};
+['w','h','ppi','margin'].forEach(id=>$(id).oninput=render);
+$('strength').oninput=()=>{$('sv').textContent=$('strength').value;render()};
+</script>
+</body>
+</html>
