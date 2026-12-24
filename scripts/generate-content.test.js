@@ -151,7 +151,12 @@ test('static product output includes SEO metadata, canonical URL and readable pr
   assert.ok(html.includes('<link rel="canonical" href="https://yinzaosuo.com/products/ys-gloss-photo-paper/">'));
   assert.ok(html.includes('<h1 id="productName">Gloss Photo Paper</h1>'));
   assert.ok(html.includes('1520 mm width'));
-  assert.doesNotMatch(html, /"@type":"Product"/);
+  // Owner-verified guide prices (2026-12-25) restore Product offers;
+  // pages without a parseable USD price still emit no Product block.
+  assert.match(html, /"@type":"Product"/);
+  assert.match(html, /"@type":"Offer"/);
+  assert.match(html, /"priceCurrency":"USD","price":18\.6/);
+  assert.match(html, /"availability":"https:\/\/schema\.org\/InStock"/);
   assert.doesNotMatch(html, /id="productStructuredData"/);
   assert.ok(!html.includes('hreflang='));
 });

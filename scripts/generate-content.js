@@ -979,12 +979,13 @@ function renderStaticProduct(record, template, records) {
   const category = record.category_label
     || (record.category === 'wideformat' ? (isEnglish ? 'Photo & Wide-Format Print Media' : '写真与大幅面印刷材料') : record.category)
     || (isEnglish ? 'Print Media' : '印刷材料');
-  const price = record.price && (!isEnglish || /^USD\s/i.test(record.price)) ? record.price : '';
-  // NOTE (2026-11-16): no Product JSON-LD here. Google's Product rich result
-  // requires offers/review/aggregateRating; these are quote-only B2B pages
-  // with no published price, so emitting a bare Product block makes GSC
-  // report "Product snippet: 1 invalid item" on every product page.
-  // Restore it only together with a real, published offers.price.
+  const price = record.price && (!isEnglish || /^(From\s+)?USD\s/i.test(record.price)) ? record.price : '';
+  // Product JSON-LD only when a real published guide price exists
+  // (owner-verified 2026-12-25, USD per sqm). A bare Product block without
+  // offers made GSC report "Product snippet: 1 invalid item" (2026-11-16),
+  // so pages without a parseable USD price emit no Product block at all.
+  const priceMatch = isEnglish && price ? price.match(/USD\s*([\d]+(?:\.\d+)?)/i) : null;
+  const priceValue = priceMatch ? Number(priceMatch[1]) : null;
   const baseUrl = `${siteUrl}${sitePrefix || ''}/`;
   let html = /<base\b/i.test(template)
     ? template
@@ -1003,7 +1004,31 @@ function renderStaticProduct(record, template, records) {
   html = html.replace(/<p class="eyebrow" id="productCategory">[\s\S]*?<\/p>/, `<p class="eyebrow" id="productCategory">${escapeHtml(category)}</p>`);
   html = html.replace(/<h1 id="productName">[\s\S]*?<\/h1>/, `<h1 id="productName">${escapeHtml(name)}</h1>`);
   html = html.replace(/<p class="product-detail-intro" id="productIntro">[\s\S]*?<\/p>/, `<p class="product-detail-intro" id="productIntro">${escapeHtml(intro)}</p>`);
-  html = html.replace(/<strong class="product-detail-price" id="productPrice">[\s\S]*?<\/strong>/, `<strong class="product-detail-price" id="productPrice">${escapeHtml(price || (isEnglish ? 'Request a quote' : '欢迎询价'))}</strong>`);
+  html = html.replace(/<strong class="product-detail-price" id="productPrice">[\s\S]*?<\/strong>/, `<strong class="product-detail-price" id="productPrice">${escapeHtml(price || (isEnglish ? 'Request a quote' : '欢迎询价'))}</strong>${priceValue ? `<p class="product-price-note">${escapeHtml('Reference starting price per square metre. Final price is confirmed in quotation by specification, quantity and shipping.')}</p><style>.product-price-note{margin:6px 0 0;font-size:13px;line-height:1.5;color:#666}</style>` : ''}`);
+  if (priceValue) {
+    const productLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name,
+      description,
+      ...(imageUrl ? { image: imageUrl } : {}),
+      brand: { '@type': 'Brand', name: 'YINZAOSUO' },
+      offers: {
+        '@type': 'Offer',
+        url: canonicalUrl,
+        priceCurrency: 'USD',
+        price: priceValue,
+        availability: 'https://schema.org/InStock',
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: priceValue,
+          priceCurrency: 'USD',
+          unitText: 'sqm'
+        }
+      }
+    };
+    html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(productLd).replace(/<\//g, '<\\/')}</script></head>`);
+  }
   html = html.replace(/<div class="product-detail-image" id="productImage"><\/div>/, `<div class="product-detail-image" id="productImage">${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" decoding="async">` : ''}</div>`);
   if (imageCredit) {
     html = html.replace(/(<div class="product-detail-image" id="productImage">[\s\S]*?<\/div>)/, `$1<p class="product-image-credit">${escapeHtml(imageCredit)}</p>`);
