@@ -1,0 +1,66 @@
+{
+  "id": "YS-DOUBLE-SIDED-BANNER",
+  "hidden": false,
+  "sort_order": 11,
+  "show_in_archive": true,
+  "category": "wideformat",
+  "category_title": "Photo & Wide-Format Print Media",
+  "category_desc": "Photo papers, PP synthetic paper, self-adhesive vinyl and PVC print media for trade printers and sign makers.",
+  "category_num": "01",
+  "category_label": "Photo & Wide-Format Print Media",
+  "title": "Double-Sided PVC Banner – Printed Both Sides",
+  "image": "assets/images/products/ys-double-sided-banner.webp",
+  "desc": "Double-sided banner material printed on both faces for hanging mall banners, building advertising and two-sided signage. Matte surface, strong tear resistance, up to 3m roll width, cut to order. Core construction and pricing confirmed per quotation.",
+  "intro": "Double-sided banner material printed on both faces for hanging mall banners, building advertising and two-sided signage. Matte surface, strong tear resistance, up to 3m roll width, cut to order. Core construction and pricing confirmed per quotation.",
+  "materials": [
+    "Matte double-sided banner material",
+    "Roll width up to 3m"
+  ],
+  "crafts": [
+    "Printed on both sides",
+    "Cut to finished size",
+    "Rolled on a paper tube, carton packed"
+  ],
+  "seo_title": "Double-Sided Banner Printing | Printed Both Sides | YINZAOSUO",
+  "seo_description": "Double-sided banner material printed on both faces for hanging mall banners, building advertising and two-sided signage. Matte surface, strong tear resistance, up to 3m roll width, cut to order. Core construction and pricing confirmed per quotation.",
+  "name": "Double-Sided PVC Banner – Printed Both Sides",
+  "detail_image": "assets/images/products/ys-double-sided-banner.webp",
+  "detail_desc": "Double-sided banner material printed on both faces for hanging mall banners, building advertising and two-sided signage. Matte surface, strong tear resistance, up to 3m roll width, cut to order. Core construction and pricing confirmed per quotation.",
+  "detail_seo_title": "Double-Sided Banner Printing | Printed Both Sides | YINZAOSUO",
+  "detail_seo_description": "Double-sided banner material printed on both faces for hanging mall banners, building advertising and two-sided signage. Matte surface, strong tear resistance, up to 3m roll width, cut to order. Core construction and pricing confirmed per quotation.",
+  "detail": {
+    "lead": "One hanging banner, two working faces. This matte banner material is printed on both sides for mall atrium drops, building advertising and two-sided signage, with good colour rendition and strong tear resistance indoors and out.",
+    "highlights": [
+      "Printed on both sides — two messages, one banner",
+      "Matte surface with good colour rendition",
+      "Strong tear resistance; ageing-, cold- and heat-resistant",
+      "Roll width up to 3m; long side cut to order",
+      "Rolled on a paper tube and carton packed",
+      "Core construction (blockout layer), weight grade and pricing confirmed per quotation"
+    ],
+    "applications": [
+      "Mall atrium and hanging banners",
+      "Building and facade advertising",
+      "Two-sided outdoor signage",
+      "Exhibition and event hanging graphics"
+    ],
+    "finishing": [
+      "Printed on both sides",
+      "Cut to finished size",
+      "Rolled on a paper tube, carton packed"
+    ],
+    "delivery": [
+      "Production and dispatch timing confirmed per order",
+      "Sea freight to Australian main ports is around 40 days as a reference",
+      "Photos of the finished graphics and the export packing are sent for your confirmation before dispatch",
+      "Standard packing as listed above; alternative packing can be confirmed per order"
+    ],
+    "artwork": "Please provide print-ready artwork, finished dimensions, quantity and destination. File dimensions and bleed can be checked before production.",
+    "brief": "Please specify the finished size, quantity, material requirements, packing requirements and destination country or region.",
+    "caveat": "Whether the supplied construction includes a black blockout core — so neither face shows through to the other — depends on the grade ordered; confirm the core construction against your artwork when enquiring.",
+    "guide": {
+      "title": "Large-Format Print Media Selection Guide",
+      "path": "/articles/large-format-print-media-selection-guide/"
+    }
+  }
+}

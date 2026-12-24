@@ -1,0 +1,66 @@
+{
+  "id": "YS-ACRYLIC-SHEET",
+  "hidden": false,
+  "sort_order": 1.1,
+  "show_in_archive": true,
+  "category": "wideformat",
+  "category_title": "Photo & Wide-Format Print Media",
+  "category_desc": "Photo papers, PP synthetic paper, self-adhesive vinyl and PVC print media for trade printers and sign makers.",
+  "category_num": "01",
+  "category_label": "Photo & Wide-Format Print Media",
+  "title": "Acrylic Sheet (Perspex)",
+  "image": "assets/images/products/ys-acrylic-sheet.webp",
+  "desc": "Acrylic sheet (perspex) up to 1.2×2.4m, UV-printed and cut to size for signs, shopfront lettering and display panels. High light transmission, weather-resistant, stacked and carton packed. Thickness and pricing confirmed per quotation.",
+  "intro": "Acrylic sheet (perspex) up to 1.2×2.4m, UV-printed and cut to size for signs, shopfront lettering and display panels. High light transmission, weather-resistant, stacked and carton packed. Thickness and pricing confirmed per quotation.",
+  "materials": [
+    "Acrylic sheet (perspex)",
+    "Up to 1.2×2.4m"
+  ],
+  "crafts": [
+    "UV printing",
+    "Cut to size",
+    "Stacked and carton packed with surface protection"
+  ],
+  "seo_title": "Acrylic Sheet (Perspex) Wholesale | Printed & Cut to Size | YINZAOSUO",
+  "seo_description": "Acrylic sheet (perspex) up to 1.2×2.4m, UV-printed and cut to size for signs, shopfront lettering and display panels. High light transmission, weather-resistant, stacked and carton packed. Thickness and pricing confirmed per quotation.",
+  "name": "Acrylic Sheet (Perspex)",
+  "detail_image": "assets/images/products/ys-acrylic-sheet.webp",
+  "detail_desc": "Acrylic sheet (perspex) up to 1.2×2.4m, UV-printed and cut to size for signs, shopfront lettering and display panels. High light transmission, weather-resistant, stacked and carton packed. Thickness and pricing confirmed per quotation.",
+  "detail_seo_title": "Acrylic Sheet (Perspex) Wholesale | Printed & Cut to Size | YINZAOSUO",
+  "detail_seo_description": "Acrylic sheet (perspex) up to 1.2×2.4m, UV-printed and cut to size for signs, shopfront lettering and display panels. High light transmission, weather-resistant, stacked and carton packed. Thickness and pricing confirmed per quotation.",
+  "detail": {
+    "lead": "Clear, glossy and weather-resistant — acrylic sheet (perspex) for signs, shopfront lettering and display panels, supplied UV-printed and cut to size up to 1.2×2.4m. High light transmission makes it the material for backlit and face-lit letter work as well as flat printed panels.",
+    "highlights": [
+      "High light transmission, glossy crystal-like finish",
+      "UV-printed graphics and cut-to-size panels",
+      "Sheet size up to 1.2×2.4m",
+      "Weather-resistant; acid/alkali resistant, lightweight",
+      "Stacked and carton packed with surface protection",
+      "Thickness, colour (clear/coloured) and pricing confirmed per quotation"
+    ],
+    "applications": [
+      "Shopfront and fascia signage",
+      "Backlit and face-lit letter faces",
+      "Display panels and point-of-sale",
+      "Printed decorative panels"
+    ],
+    "finishing": [
+      "UV printing",
+      "Cut to size",
+      "Stacked and carton packed with surface protection"
+    ],
+    "delivery": [
+      "Production and dispatch timing confirmed per order",
+      "Sea freight to Australian main ports is around 40 days as a reference",
+      "Photos of the finished graphics and the export packing are sent for your confirmation before dispatch",
+      "Standard packing as listed above; alternative packing can be confirmed per order"
+    ],
+    "artwork": "Please provide print-ready artwork, finished dimensions, quantity and destination. File dimensions and bleed can be checked before production.",
+    "brief": "Please specify the finished size, quantity, material requirements, packing requirements and destination country or region.",
+    "caveat": "Acrylic scratches more easily than rigid PVC and is heavier to freight; tell us the application and quantity when enquiring so packing and freight can be quoted properly.",
+    "guide": {
+      "title": "Large-Format Print Media Selection Guide",
+      "path": "/articles/large-format-print-media-selection-guide/"
+    }
+  }
+}

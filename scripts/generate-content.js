@@ -896,9 +896,9 @@ function buildSitemap(data) {
 // Grouped by media family, main-push products first within each group.
 // Cold lamination film stays in the roll-media group but never leads it.
 const RELATED_MEDIA_GROUPS = [
-  ['YS-ADHESIVE-VINYL', 'YS-SYNTHETIC-PAPER', 'YS-GLOSS-PHOTO-PAPER', 'YS-ONE-WAY-VISION', 'YS-LIGHTBOX-FILM', 'YS-COLD-LAMINATION-FILM'],
-  ['YS-PVC-BANNER', 'YS-PVC-MESH'],
-  ['YS-PVC-FOAM-BOARD', 'YS-KT-BOARD']
+  ['YS-ADHESIVE-VINYL', 'YS-WHITE-ADHESIVE-VINYL', 'YS-BLOCKOUT-ADHESIVE-VINYL', 'YS-CLEAR-ADHESIVE-VINYL', 'YS-FLOOR-GRAPHIC-FILM', 'YS-FROSTED-WINDOW-FILM', 'YS-SYNTHETIC-PAPER', 'YS-GLOSS-PHOTO-PAPER', 'YS-ONE-WAY-VISION', 'YS-LIGHTBOX-FILM', 'YS-COLD-LAMINATION-FILM', 'YS-MATTE-DISPLAY-FILM'],
+  ['YS-PVC-BANNER', 'YS-PVC-MESH', 'YS-DOUBLE-SIDED-BANNER', 'YS-BACKLIT-KNIFE-COATED'],
+  ['YS-PVC-FOAM-BOARD', 'YS-KT-BOARD', 'YS-ACRYLIC-SHEET']
 ];
 // Cross-group fillers, main-push order, used to top a short group up to 6 cards.
 const RELATED_MEDIA_FILLERS = [
