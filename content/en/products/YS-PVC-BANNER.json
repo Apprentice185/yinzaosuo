@@ -10,8 +10,8 @@
   "name": "Printed PVC Banners",
   "detail_image": "assets/images/products/ys-pvc-banner.webp",
   "detail_desc": "Custom-printed PVC banners produced to your project dimensions, with a choice of practical finishing options.",
-  "detail_seo_title": "Custom PVC Banner Printing | Trade Supply & Finishing | YINZAOSUO",
-  "detail_seo_description": "Custom printed PVC banners for trade projects, with made-to-order dimensions, hemming, eyelets, rope finishing and pole pockets.",
+  "detail_seo_title": "Custom Printed PVC Banners | Frontlit & Black-Back Blockout, Any Size | YINZAOSUO",
+  "detail_seo_description": "Custom printed frontlit PVC banners (520 and 550 models) and black-back blockout banners for hoarding, events and outdoor advertising. Model grades explained, finishing confirmed in quotation.",
   "detail": {
     "lead": "Made-to-order printed PVC banners for shopfront signs, outdoor advertising, events and promotions. Produced to your finished dimensions from your artwork, in 520-model flex banner (500×200D base, typically about 250–300 gsm) for short- to medium-term display, 550-model flex banner (500×500D base, typically about 320–440 gsm) for longer postings and larger faces, or black-back blockout flex, with finishing matched to the way the banner will be installed. Note that 520 and 550 are model names, not weights — actual weight is confirmed in the quotation for each order.",
     "highlights": [
@@ -47,8 +47,40 @@
     "guide": {
       "title": "PVC Banner Weight Guide: 520 and 550 Models, Actual GSM and Black-Back Blockout",
       "path": "/articles/pvc-banner-weight-guide/"
-    }
+    },
+    "faq": [
+      {
+        "q": "What do 520 and 550 mean?",
+        "a": "They are model codes, not gram weights: the 520 model uses a 500x200D base cloth (about 250-300 g/m2 finished) and the 550 model a 500x500D base (about 320-440 g/m2). We quote by actual grade so you can compare like for like."
+      },
+      {
+        "q": "What is black-back blockout banner?",
+        "a": "A frontlit banner with a black back that blocks light and show-through, used where the graphic must stay opaque against bright backgrounds. It is printed on one side; double-sided printing is a different product."
+      },
+      {
+        "q": "Can banners be made in large sizes?",
+        "a": "Yes, large graphics can be joined from wide media. Send finished dimensions and finishing needs and we confirm construction in quotation."
+      }
+    ]
   },
-  "seo_title": "Custom Printed PVC Banners (Frontlit Flex Banner) Wholesale | YINZAOSUO",
-  "seo_description": "Custom-printed frontlit PVC banners in 520 model, 550 model and black-back blockout flex, produced to your finished dimensions with hemming, eyelets and pole pockets. 520/550 are model names; actual weight confirmed per order."
+  "seo_title": "Custom Printed PVC Banners | Frontlit & Black-Back Blockout, Any Size | YINZAOSUO",
+  "seo_description": "Custom printed frontlit PVC banners (520 and 550 models) and black-back blockout banners for hoarding, events and outdoor advertising. Model grades explained, finishing confirmed in quotation.",
+  "sort_order": 0.4,
+  "category": "wideformat",
+  "category_title": "Photo & Wide-Format Print Media",
+  "category_desc": "Photo papers, PP synthetic paper, self-adhesive vinyl and PVC print media for trade printers and sign makers.",
+  "category_num": "01",
+  "category_label": "Photo & Wide-Format Print Media",
+  "show_in_archive": true,
+  "detail_gallery": [
+    {
+      "image": "assets/images/products/ys-pvc-banner.webp"
+    },
+    {
+      "image": "/pic/pvc-mesh-banner.jpg"
+    },
+    {
+      "image": "assets/images/products/ys-double-sided-banner.webp"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "id": "YS-ONE-WAY-VISION",
   "hidden": false,
-  "sort_order": 4,
+  "sort_order": 0.2,
   "show_in_archive": true,
   "category": "wideformat",
   "category_title": "Photo & Wide-Format Print Media",
@@ -23,13 +23,13 @@
     "Optional overlamination",
     "Window application"
   ],
-  "seo_title": "One-Way Vision Film Wholesale | Wide-Format Print Media | YINZAOSUO",
-  "seo_description": "Wholesale one-way vision perforated window film for shopfront graphics, vehicle windows and glass partitions — full print outside, view out from inside. Perforation pattern, roll width and pricing confirmed per quotation.",
+  "seo_title": "One-Way Vision Film Printing for Shop Windows & Vehicles | Perforated, Custom Cut | YINZAOSUO",
+  "seo_description": "Printed one-way vision perforated window film for retail windows, glass frontages and vehicle rear windows. See out, advertise outwards. Sizes and finishing confirmed in quotation.",
   "name": "One-Way Vision Film (Perforated Window Film)",
   "detail_image": "assets/images/products/ys-one-way-vision.webp",
   "detail_desc": "Perforated one-way vision film for shopfront windows, vehicle windows and glass partitions: a full printed graphic outside, an open view from inside. Perforation pattern, roll width and pricing are confirmed per quotation.",
-  "detail_seo_title": "One-Way Vision Film Wholesale | Specs, Pricing & Printing | YINZAOSUO",
-  "detail_seo_description": "Wholesale one-way vision perforated window film for retail windows, vehicle graphics and glass partitions. Perforation pattern, roll widths and pricing are confirmed per quotation. Enquire about bulk orders and international shipping.",
+  "detail_seo_title": "One-Way Vision Film Printing for Shop Windows & Vehicles | Perforated, Custom Cut | YINZAOSUO",
+  "detail_seo_description": "Printed one-way vision perforated window film for retail windows, glass frontages and vehicle rear windows. See out, advertise outwards. Sizes and finishing confirmed in quotation.",
   "detail": {
     "applications": [
       "Shopfront and retail window graphics",
@@ -64,6 +64,31 @@
     "guide": {
       "title": "One-Way Vision Film: How to Choose the Perforation Ratio (60/40 vs 70/30)",
       "path": "/articles/one-way-vision-film-perforation-guide/"
+    },
+    "faq": [
+      {
+        "q": "Can people inside still see out?",
+        "a": "Yes. The perforated film shows your printed graphic from outside while people inside keep a clear view out through the holes."
+      },
+      {
+        "q": "Is one-way vision suitable for vehicle windows?",
+        "a": "It is commonly used on rear windows. Australian rules require at least 35% visible light transmission on front side windows and 20% on rear windows, and film must not cover the main windscreen vision area — confirm your state requirements before ordering for vehicles."
+      },
+      {
+        "q": "Shop window or vehicle — same film?",
+        "a": "The same perforated media family serves both; grade and finishing are confirmed in quotation for your surface and expected service life."
+      }
+    ]
+  },
+  "detail_gallery": [
+    {
+      "image": "assets/images/products/ys-one-way-vision.webp"
+    },
+    {
+      "image": "assets/images/products/ys-clear-adhesive-vinyl.webp"
+    },
+    {
+      "image": "assets/images/products/ys-frosted-window-film.webp"
     }
-  }
+  ]
 }

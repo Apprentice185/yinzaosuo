@@ -79,6 +79,11 @@
   const showcase = window.CMS_CONTENT?.siteSettings?.showcase || {};
   const productsById = new Map((window.CMS_CONTENT?.products || []).map(item => [item.id, item]));
   const CARD_COPY = {
+    'YS-PVC-MESH': { kicker: '01 / MESH BANNER', desc: 'Printed mesh banners for construction hoarding and fencing that let wind through.', specs: '12x12 premium · 9x9 standard · custom panels', visual: 'pvc', label: 'MESH', alt: 'Printed PVC mesh banner on construction fencing' },
+    'YS-ONE-WAY-VISION': { kicker: '02 / WINDOW FILM', desc: 'Perforated window graphics: advertise outside, see out from inside.', specs: '1.5m media · custom cut · shop & vehicle', visual: 'vinyl', label: 'ONE-WAY', alt: 'One-way vision film on a shop window' },
+    'YS-PVC-BANNER': { kicker: '04 / PVC BANNER', desc: 'Frontlit and black-back blockout banners printed to any size.', specs: '520 / 550 models · black-back option', visual: 'pvc', label: 'BANNER', alt: 'Printed PVC banner installed outdoors' },
+    'YS-PVC-FOAM-BOARD': { kicker: '05 / RIGID BOARD', desc: 'Rigid PVC foam board for signage, POS and display panels.', specs: '3 / 5 / 10mm · 1220x2440 sheets · cut to size', visual: 'pvc', label: 'PVC BOARD', alt: 'Printed PVC foam board signage' },
+    'YS-WHITE-ADHESIVE-VINYL': { kicker: '06 / SELF-ADHESIVE', desc: 'Gloss white adhesive vinyl for vehicle, window and panel graphics.', specs: '1.5m media · flat & short-term graphics', visual: 'vinyl', label: 'WHITE VINYL', alt: 'Vehicle graphics in gloss white adhesive vinyl' },
     'YS-GLOSS-PHOTO-PAPER': { kicker: '01 / PHOTO PAPER', desc: 'A bright, glossy surface for posters, promotions and indoor displays.', specs: '1520mm · 200gsm · 50m/roll', visual: 'gloss', label: 'GLOSS', alt: 'Glossy photo posters displayed on a wall' },
     'YS-SATIN-PHOTO-PAPER': { kicker: '02 / PHOTO PAPER', desc: 'A softer surface appearance for posters, retail graphics and displays.', specs: '1520mm · 200gsm · 50m/roll', visual: 'satin', label: 'SATIN', alt: 'Framed satin photo prints in a gallery' },
     'YS-SYNTHETIC-PAPER': { kicker: '03 / SYNTHETIC MEDIA', desc: 'Polypropylene-based print media for posters and promotional graphics.', specs: '1520mm · 180gsm · 50m/roll', visual: 'synthetic', label: 'PP', alt: 'Printed synthetic paper menu on a restaurant table' },

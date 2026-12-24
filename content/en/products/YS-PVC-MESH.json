@@ -10,8 +10,8 @@
   "name": "Printed PVC Mesh Banners",
   "detail_image": "/pic/pvc-mesh-banner.jpg",
   "detail_desc": "Custom-printed mesh banners for outdoor fencing, building wraps and large-format display applications.",
-  "detail_seo_title": "Printed PVC Mesh Banners | Outdoor Trade Supply | YINZAOSUO",
-  "detail_seo_description": "Custom PVC mesh banners for outdoor fencing, construction sites and large-format displays. Dimensions and finishing are confirmed per project.",
+  "detail_seo_title": "Printed PVC Mesh Banners for Construction Hoarding | 12x12 & 9x9 Custom Sizes | YINZAOSUO",
+  "detail_seo_description": "Custom printed PVC mesh banners for construction hoarding, fencing and scaffolding. 12x12 premium and 9x9 standard weave, cut to your panel sizes with finishing confirmed in quotation.",
   "detail": {
     "lead": "Custom printed PVC mesh banners for construction-site fencing, site hoardings and large building-facade graphics. The perforated mesh lets wind pass through, so large graphics carry far less wind load; the trade-off is a semi-transparent image, which makes mesh the wrong choice where a fully opaque graphic is required. Two weaves are available: 12×12 premium fine weave keeps a fuller image at closer viewing distances, while 9×9 standard weave opens the mesh further for maximum airflow on exposed sites. Australian trade figures put airflow at roughly 20% for 12×12 and 30% for 9×9; openness definitions vary by supplier, so the weave for your site is confirmed per order.",
     "highlights": [
@@ -47,8 +47,40 @@
     "guide": {
       "title": "PVC Mesh for Construction Fencing: How to Choose It (and When Not to Use Solid Banner)",
       "path": "/articles/pvc-mesh-construction-fencing-guide/"
-    }
+    },
+    "faq": [
+      {
+        "q": "12x12 or 9x9 mesh — which should I choose?",
+        "a": "12x12 premium fine weave gives a smoother printed image for closer viewing; 9x9 standard weave lets more wind through for exposed fencing and scaffolding. Tell us the viewing distance and wind exposure and we will confirm the grade in quotation."
+      },
+      {
+        "q": "Can mesh banners be made to fence panel sizes?",
+        "a": "Yes. Send your panel dimensions and quantities and the banners are cut and finished to suit, with eyelets or other finishing confirmed in quotation."
+      },
+      {
+        "q": "Is mesh suitable for construction hoarding?",
+        "a": "Yes — printed mesh is the standard hoarding and temporary fencing material because wind passes through instead of loading the fence. Any site-specific compliance requirements are confirmed in quotation."
+      }
+    ]
   },
-  "seo_title": "Printed PVC Mesh Banners Wholesale | 12x12 & 9x9 Mesh | YINZAOSUO",
-  "seo_description": "Custom-printed PVC mesh banners in 12x12 premium fine weave and 9x9 standard weave for construction fencing, hoardings and building wraps. Wind passes through the perforated mesh; dimensions and pricing confirmed per order."
+  "seo_title": "Printed PVC Mesh Banners for Construction Hoarding | 12x12 & 9x9 Custom Sizes | YINZAOSUO",
+  "seo_description": "Custom printed PVC mesh banners for construction hoarding, fencing and scaffolding. 12x12 premium and 9x9 standard weave, cut to your panel sizes with finishing confirmed in quotation.",
+  "sort_order": 0.1,
+  "category": "wideformat",
+  "category_title": "Photo & Wide-Format Print Media",
+  "category_desc": "Photo papers, PP synthetic paper, self-adhesive vinyl and PVC print media for trade printers and sign makers.",
+  "category_num": "01",
+  "category_label": "Photo & Wide-Format Print Media",
+  "show_in_archive": true,
+  "detail_gallery": [
+    {
+      "image": "/pic/pvc-mesh-banner.jpg"
+    },
+    {
+      "image": "assets/images/products/ys-pvc-banner.webp"
+    },
+    {
+      "image": "assets/images/products/ys-double-sided-banner.webp"
+    }
+  ]
 }

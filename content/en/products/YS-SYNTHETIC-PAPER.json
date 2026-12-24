@@ -1,7 +1,7 @@
 {
   "id": "YS-SYNTHETIC-PAPER",
   "hidden": false,
-  "sort_order": 5,
+  "sort_order": 0.3,
   "show_in_archive": true,
   "category": "wideformat",
   "category_title": "Photo & Wide-Format Print Media",
@@ -23,13 +23,13 @@
     "Optional gloss or matte cold lamination",
     "Roll packing with rigid paper tube"
   ],
-  "seo_title": "Printed PP Synthetic Paper Wholesale | Wide-Format Print Media | YINZAOSUO",
-  "seo_description": "PP synthetic paper media for posters and display graphics, supplied in 1520 mm width, 180 gsm and 50 m rolls. For trade printers and sign makers. Enquire about bulk orders and international shipping.",
+  "seo_title": "Synthetic Poster Paper Printing (PP) | Waterproof, Tear-Resistant Posters | YINZAOSUO",
+  "seo_description": "Printed PP synthetic paper for waterproof synthetic posters, hanging banners and pull-up displays. Tear-resistant poster media, custom sizes confirmed in quotation.",
   "name": "Printed PP Synthetic Paper",
   "detail_image": "assets/images/products/ys-synthetic-paper.webp",
   "detail_desc": "Printed PP Synthetic Paper, 1520mm roll width, 180gsm, supplied in 50 m rolls. Pricing is confirmed per quotation.",
-  "detail_seo_title": "Printed PP Synthetic Paper Wholesale | Specs, Pricing & Custom Printing | YINZAOSUO",
-  "detail_seo_description": "Printed PP Synthetic Paper in 1520mm rolls, 50 m per roll. Gloss or matte lamination and trade quantities available. Pricing confirmed per quotation. Enquire now.",
+  "detail_seo_title": "Synthetic Poster Paper Printing (PP) | Waterproof, Tear-Resistant Posters | YINZAOSUO",
+  "detail_seo_description": "Printed PP synthetic paper for waterproof synthetic posters, hanging banners and pull-up displays. Tear-resistant poster media, custom sizes confirmed in quotation.",
   "detail": {
     "lead": "PP synthetic paper looks and prints like paper but resists tearing and water, and stays flat and rigid in the frame. It is a standard choice for roll-up banners and display-stand graphics, and also suits restaurant menus, posters and other graphics that are handled and reused every day. Available as media rolls or as printed finished graphics; specifications and pricing are confirmed per enquiry. It has no adhesive backing — finished graphics are mounted, framed or hung — and is printed with eco-solvent inks, so the surface resists water and fading in normal display use.",
     "highlights": [
@@ -65,6 +65,31 @@
     "guide": {
       "title": "Large Format Print Media Guide: Photo Paper, PP, Vinyl & PVC Film",
       "path": "/articles/large-format-print-media-selection-guide/"
+    },
+    "faq": [
+      {
+        "q": "What is PP synthetic paper used for?",
+        "a": "Waterproof synthetic posters, hanging banners, pull-up display graphics and other poster work that needs tear resistance paper cannot give."
+      },
+      {
+        "q": "Is synthetic paper waterproof?",
+        "a": "The PP base resists water and tearing, which is why it is used for outdoor-facing posters and displays. Expected service life for your placement is confirmed in quotation."
+      },
+      {
+        "q": "Synthetic paper or gloss photo paper?",
+        "a": "Choose synthetic paper for durability and outdoor-facing posters; choose gloss photo paper for maximum gloss and photo detail indoors."
+      }
+    ]
+  },
+  "detail_gallery": [
+    {
+      "image": "assets/images/products/ys-synthetic-paper.webp"
+    },
+    {
+      "image": "assets/images/products/ys-lightbox-film.webp"
+    },
+    {
+      "image": "assets/images/products/ys-matte-display-film.webp"
     }
-  }
+  ]
 }
